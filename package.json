@@ -1,0 +1,25 @@
+{
+  "name": "saa-asema",
+  "version": "1.0.0",
+  "description": "Sääasema",
+  "license": "ISC",
+  "author": "Eppu Peltonen",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "ts-node-dev --poll src/app.ts"
+  },
+  "devDependencies": {
+    "@tsconfig/node-lts": "^22.0.2",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@types/express": "^5.0.3",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "sequelize": "^6.37.7",
+    "sqlite3": "^5.1.7"
+  }
+}
