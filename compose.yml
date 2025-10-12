@@ -11,4 +11,9 @@ services:
             - "${PORT}:${PORT}"
         environment:
             - NODE_ENV=development
+            - PORT=${PORT}
             - PATH_TO_DB_FILE=/db/saa-asema.sqlite
+            - BASE_URL=${BASE_URL}
+            - DEVICE_MAC_ADDRESS=${DEVICE_MAC_ADDRESS}
+            - API_KEY=${API_KEY}
+            - APP_KEY=${APP_KEY}
