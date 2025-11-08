@@ -1,182 +1,159 @@
 import { Model, DataTypes, Sequelize } from "sequelize";
 
-interface WeatherAttributes {
-    id?: number;
+// Ambient weather response type
+type WeatherResponse = {
     dateUtc: number;
-    tempF: number;
-    humidity: number;
-    windSpeedMph: number;
-    windGustMph: number;
-    maxDailyGust: number;
-    windDir: number;
-    windDir_Avg10m: number;
-    uv: number;
-    solarRadiation: number;
-    hourlyRainIn: number;
-    eventRainIn: number;
-    dailyRainIn: number;
-    weeklyRainIn: number;
-    monthlyRainIn: number;
-    yearlyRainIn: number;
-    battOut: number;
-    tempInF: number;
-    humidityIn: number;
-    baromRelIn: number;
-    baromAbsIn: number;
-    battIn: number;
-    feelsLike: number;
-    dewPoint: number;
-    feelsLikeIn: number;
-    dewPointin: number;
-    lastRain: Date;
+    tempF?: number;
+    humidity?: number;
+    windSpeedMph?: number;
+    windGustMph?: number;
+    maxDailyGust?: number;
+    windDir?: number;
+    windDir_Avg10m?: number;
+    uv?: number;
+    solarRadiation?: number;
+    hourlyRainIn?: number;
+    eventRainIn?: number;
+    dailyRainIn?: number;
+    weeklyRainIn?: number;
+    monthlyRainIn?: number;
+    yearlyRainIn?: number;
+    battOut?: number;
+    tempInF?: number;
+    humidityIn?: number;
+    baromRelIn?: number;
+    baromAbsIn?: number;
+    battIn?: number;
+    feelsLike?: number;
+    dewPoint?: number;
+    feelsLikeIn?: number;
+    dewPointin?: number;
+    lastRain?: Date;
     date: Date;
-}
+    passkey?: string;
+    loc?: string;
+};
 
-class Weather extends Model<WeatherAttributes> implements WeatherAttributes {
-    public id!: number;
-    public dateUtc!: number;
-    public tempF!: number;
-    public humidity!: number;
-    public windSpeedMph!: number;
-    public windGustMph!: number;
-    public maxDailyGust!: number;
-    public windDir!: number;
-    public windDir_Avg10m!: number;
-    public uv!: number;
-    public solarRadiation!: number;
-    public hourlyRainIn!: number;
-    public eventRainIn!: number;
-    public dailyRainIn!: number;
-    public weeklyRainIn!: number;
-    public monthlyRainIn!: number;
-    public yearlyRainIn!: number;
-    public battOut!: number;
-    public tempInF!: number;
-    public humidityIn!: number;
-    public baromRelIn!: number;
-    public baromAbsIn!: number;
-    public battIn!: number;
-    public feelsLike!: number;
-    public dewPoint!: number;
-    public feelsLikeIn!: number;
-    public dewPointin!: number;
-    public lastRain!: Date;
-    public date!: Date;
-
-    public readonly createdAt!: Date;
-    public readonly updatedAt!: Date;
+class Weather extends Model {
+    declare id: number;
+    declare epochDateUtc: number;
+    declare tempC: number;
+    declare humidity: number;
+    declare windSpeedKph: number; // instantaneous wind speed, kph
+    declare windGustKph: number; // max wind speed in the last 10 minutes, kph
+    declare maxDailyGustKph: number; // Maximum wind speed in last day, kph
+    declare windDir: number; // instantaneous wind direction, 0-360º
+    declare windDir_Avg10m: number; // Average wind direction, 10 minute average, 0-360º
+    declare uv: number; //Ultra-Violet Radiation Index, integer
+    declare solarRadiation: number; // Solar Radiation, W/m^2
+    declare hourlyRainMm: number;
+    declare eventRainMm: number; // Event rain, mm (current rain)
+    declare dailyRainMm: number;
+    declare weeklyRainMm: number;
+    declare monthlyRainMm: number;
+    declare yearlyRainMm: number;
+    declare battOut: number; // Outdoor battery, 1 = OK, 0 = LOW
+    declare tempInC: number; // Indoor temperature, Celsius
+    declare humidityIn: number; // Indoor humidity, %
+    declare baromRelIn: number; // Relative barometric pressure, inHg
+    declare baromAbsIn: number; // Absolute barometric pressure, inHg
+    declare battIn: number; // Indoor battery, 1 = OK, 0 = LOW
+    declare feelsLike: number;
+    declare dewPoint: number; // Dew Point, Celsius
+    declare feelsLikeIn: number; // Indoor feels like
+    declare dewPointin: number; // Indoor dew point
+    declare lastRain: Date;
+    declare date: Date; // Human Readable Date, string (converted on server from dateutc)
 }
 
 const initWeatherModel = (sequelize: Sequelize) => {
     Weather.init(
         {
-            dateUtc: {
-                type: DataTypes.BIGINT,
-                allowNull: false,
+            id: {
+                type: DataTypes.INTEGER,
+                autoIncrement: true,
+                primaryKey: true,
             },
-            tempF: {
+            epochDateUtc: {
+                type: DataTypes.BIGINT,
+            },
+            tempC: {
                 type: DataTypes.FLOAT,
-                allowNull: false,
             },
             humidity: {
                 type: DataTypes.INTEGER,
-                allowNull: false,
             },
-            windSpeedMph: {
+            windSpeedKph: {
                 type: DataTypes.FLOAT,
-                allowNull: false,
             },
-            windGustMph: {
+            windGustKph: {
                 type: DataTypes.FLOAT,
-                allowNull: false,
             },
-            maxDailyGust: {
+            maxDailyGustKph: {
                 type: DataTypes.FLOAT,
-                allowNull: false,
             },
             windDir: {
                 type: DataTypes.INTEGER,
-                allowNull: false,
             },
             windDir_Avg10m: {
                 type: DataTypes.INTEGER,
-                allowNull: false,
             },
             uv: {
                 type: DataTypes.INTEGER,
-                allowNull: false,
             },
             solarRadiation: {
                 type: DataTypes.FLOAT,
-                allowNull: false,
             },
-            hourlyRainIn: {
+            hourlyRainMm: {
                 type: DataTypes.FLOAT,
-                allowNull: false,
             },
-            eventRainIn: {
+            eventRainMm: {
                 type: DataTypes.FLOAT,
-                allowNull: false,
             },
-            dailyRainIn: {
+            dailyRainMm: {
                 type: DataTypes.FLOAT,
-                allowNull: false,
             },
-            weeklyRainIn: {
+            weeklyRainMm: {
                 type: DataTypes.FLOAT,
-                allowNull: false,
             },
-            monthlyRainIn: {
+            monthlyRainMm: {
                 type: DataTypes.FLOAT,
-                allowNull: false,
             },
-            yearlyRainIn: {
+            yearlyRainMm: {
                 type: DataTypes.FLOAT,
-                allowNull: false,
             },
             battOut: {
                 type: DataTypes.INTEGER,
-                allowNull: false,
             },
-            tempInF: {
+            tempInC: {
                 type: DataTypes.FLOAT,
-                allowNull: false,
             },
             humidityIn: {
                 type: DataTypes.INTEGER,
-                allowNull: false,
             },
             baromRelIn: {
                 type: DataTypes.FLOAT,
-                allowNull: false,
             },
             baromAbsIn: {
                 type: DataTypes.FLOAT,
-                allowNull: false,
             },
             battIn: {
                 type: DataTypes.INTEGER,
-                allowNull: false,
             },
             feelsLike: {
                 type: DataTypes.FLOAT,
-                allowNull: false,
             },
             dewPoint: {
                 type: DataTypes.FLOAT,
-                allowNull: false,
             },
             feelsLikeIn: {
                 type: DataTypes.FLOAT,
-                allowNull: false,
             },
             dewPointin: {
                 type: DataTypes.FLOAT,
-                allowNull: false,
             },
             lastRain: {
                 type: DataTypes.DATE,
-                allowNull: false,
             },
             date: {
                 type: DataTypes.DATE,

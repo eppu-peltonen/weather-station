@@ -1,10 +1,12 @@
+name: saa-asema
 services:
     saa-asema:
         image: node:24-alpine3.22
+        container_name: saa-asema-app
         working_dir: /usr/src/app
         volumes:
             - ./:/usr/src/app
-            - C:\db:/db
+            - ${DB_DIR}:/db
             - /usr/src/app/node_modules
         command: sh -c "npm install && npm start"
         ports:
@@ -12,7 +14,8 @@ services:
         environment:
             - NODE_ENV=development
             - PORT=${PORT}
-            - PATH_TO_DB_FILE=/db/saa-asema.sqlite
+            - DB_PATH=${DB_PATH}
+            - DB_DIR=${DB_DIR}
             - BASE_URL=${BASE_URL}
             - DEVICE_MAC_ADDRESS=${DEVICE_MAC_ADDRESS}
             - API_KEY=${API_KEY}

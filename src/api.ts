@@ -7,12 +7,11 @@ const baseUrl = process.env.BASE_URL;
 const apiKey = process.env.API_KEY;
 const appKey = process.env.APP_KEY;
 
-// Routes
 router.get("/", (req: Request, res: Response) => {
     res.send("Server time: " + new Date().toISOString());
 });
 
-router.get("/weather/devices", async (req: Request, res: Response) => {
+router.get("/weather/latest", async (req: Request, res: Response) => {
     if (!baseUrl || !macAddress || !apiKey || !appKey) {
         return res
             .status(500)
