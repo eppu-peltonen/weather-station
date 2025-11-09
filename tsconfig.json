@@ -1,8 +1,16 @@
 {
-  "extends": "@tsconfig/node-lts/tsconfig.json",
-  "compilerOptions": {
-    "preserveConstEnums": true
-  },
-  "include": ["src/**/*"],
-  "exclude": ["**/*.spec.ts"]
+    "extends": "@tsconfig/node-lts/tsconfig.json",
+    "compilerOptions": {
+        "strict": true,
+        "target": "esnext",
+        "module": "nodenext",
+        "moduleResolution": "nodenext",
+        "preserveConstEnums": true,
+        "noEmit": true,
+        "allowImportingTsExtensions": true,
+        "experimentalDecorators": true,
+        "emitDecoratorMetadata": true
+    },
+    "include": ["src/**/*"],
+    "exclude": ["**/*.spec.ts"]
 }

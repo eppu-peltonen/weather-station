@@ -1,26 +1,29 @@
-import { Sequelize } from "sequelize";
-import { initWeatherModel } from "./models/weather";
+import { Database } from "./types/weather.ts";
+import { Pool } from "pg";
+import { Kysely, PostgresDialect } from "kysely";
 
-const dbFile = process.env.PATH_TO_DB_FILE;
+const host = process.env.DB_HOST || "localhost";
+const dbPort = process.env.DB_PORT ? parseInt(process.env.DB_PORT) : 5432;
+const dbName = process.env.DB_NAME;
+const username = process.env.DB_USER;
+const password = process.env.DB_PASSWORD;
 
-const sequelize = new Sequelize({
-    dialect: "sqlite",
-    storage: dbFile,
+if (!dbName || !username || !password) {
+    throw new Error("DB not configured. Missing environment variables.");
+}
+
+const dialect = new PostgresDialect({
+    pool: new Pool({
+        database: dbName,
+        host: host,
+        user: username,
+        password: password,
+        port: dbPort,
+        max: 10,
+    }),
 });
 
-const connectToDatabase = async () => {
-    try {
-        await sequelize.authenticate();
-        console.log("Connection has been established successfully.");
-
-        // Initialize models
-        initWeatherModel(sequelize);
-
-        // Sync database
-        await sequelize.sync();
-    } catch (error) {
-        console.error("Unable to connect to the database:", error);
-    }
-};
-
-export { connectToDatabase };
+export const db = new Kysely<Database>({
+    dialect,
+    log: ["error"],
+});
