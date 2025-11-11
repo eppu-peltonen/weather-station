@@ -1,16 +1,18 @@
-import { ColumnType, Generated, Insertable, Selectable, Updateable } from "kysely";
+import {
+    ColumnType,
+    Generated,
+    Insertable,
+    Selectable,
+    Updateable,
+} from "kysely";
 
 export interface Database {
     weather: WeatherTable;
 }
 
-// This interface describes the `person` table to Kysely. Table
-// interfaces should only be used in the `Database` type above
-// and never as a result type of a query!. See the `Person`,
-// `NewPerson` and `PersonUpdate` types below.
 export interface WeatherTable {
     id: Generated<number>;
-    date_utc: number | null; // Epoch time in seconds
+    date_utc: number | null;
     temp_c: number | null;
     humidity: number | null;
     wind_speed_kph: number | null;
