@@ -15,7 +15,7 @@ console.log("=".repeat(50));
 // API routes
 app.use("/api", apiRouter);
 
-// Define as a function so we can await async operations before listening
+// Use an async function to allow await
 const startServer = async () => {
     app.listen(port, async () => {
         console.log(`\nServer is running on port ${port}`);

@@ -13,14 +13,9 @@ const RATE_LIMIT_DELAY_MS = 1000; // 1 second delay to respect API rate limits
 /**
  * Fetch weather data from Ambient Weather API.
  */
-const fetchWeatherData = async (
-    endDate: Date,
-    limit: number
-): Promise<WeatherData[]> => {
+const fetchWeatherData = async (endDate: Date, limit: number): Promise<WeatherData[]> => {
     if (!baseUrl || !macAddress || !apiKey || !appKey) {
-        console.error(
-            "Server configuration error: Environment variables missing."
-        );
+        console.error("Server configuration error: Environment variables missing.");
         return [];
     }
 
@@ -30,9 +25,7 @@ const fetchWeatherData = async (
     try {
         const response = await fetch(url);
         if (!response.ok) {
-            console.error(
-                `Error fetching data: ${response.status} ${response.statusText}`
-            );
+            console.error(`Error fetching data: ${response.status} ${response.statusText}`);
             return [];
         }
         return (await response.json()) as WeatherData[];
@@ -52,9 +45,7 @@ const fillWeatherData = async () => {
     let batchNumber = 0;
 
     console.log("\n" + "=".repeat(50));
-    console.log(
-        `Starting initial data load from ${fetchEndDate.toISOString()} UTC`
-    );
+    console.log(`Starting initial data load from ${fetchEndDate.toISOString()} UTC`);
     console.log("=".repeat(50));
 
     const latestDate = await db
@@ -73,22 +64,16 @@ const fillWeatherData = async () => {
     // Loop until break conditions
     while (true) {
         batchNumber++;
-        console.log(
-            `\n[Batch ${batchNumber}] Fetching data ending at ${fetchEndDate.toISOString()}...`
-        );
+        console.log(`\n[Batch ${batchNumber}] Fetching data ending at ${fetchEndDate.toISOString()}...`);
         const weatherData = await fetchWeatherData(fetchEndDate, DATA_LIMIT);
 
         if (weatherData.length === 0) {
-            console.log(
-                `[Batch ${batchNumber}] No more data or error. Stopping data fill.`
-            );
+            console.log(`[Batch ${batchNumber}] No more data or error. Stopping data fill.`);
             batchNumber--;
             break;
         }
 
-        console.log(
-            `[Batch ${batchNumber}] Received ${weatherData.length} data points`
-        );
+        console.log(`[Batch ${batchNumber}] Received ${weatherData.length} data points`);
 
         let insertedCount = 0;
         let skippedCount = 0;
@@ -98,40 +83,31 @@ const fillWeatherData = async () => {
             try {
                 const newWeather = convertWeatherData(dataPoint);
                 if (latestDate && newWeather.date <= latestDate.date) {
-                    console.log(
-                        `[Batch ${batchNumber}] Reached existing data at ${newWeather.date.toISOString()}. Stopping fill operation.`
-                    );
+                    console.log(`[Batch ${batchNumber}] Reached existing data at ${newWeather.date.toISOString()}. Stopping fill operation.`);
                     reachedExistingData = true;
                     break;
                 }
                 await db.insertInto("weather").values(newWeather).execute();
                 insertedCount++;
             } catch (error) {
-                if (
-                    error instanceof Error &&
-                    error.message.includes("duplicate")
-                ) {
-                    skippedCount++; // Graceful handling for duplicate keys
+                if (error instanceof Error && error.message.includes("duplicate")) {
+                    console.log(`[Batch ${batchNumber}] Duplicate data point for date ${dataPoint.dateutc}, skipping.`);
+                    skippedCount++;
                 } else {
                     skippedCount++;
-                    console.error(
-                        "[Batch ${batchNumber}] Error inserting data point. Error: ",
-                        error
-                    );
+                    console.error("[Batch ${batchNumber}] Error inserting data point. Error: ", error);
                 }
             }
         }
 
         totalDataPointsFetched += insertedCount;
-        console.log(
-            `[Batch ${batchNumber}] Inserted: ${insertedCount}, Skipped: ${skippedCount}, Total: ${totalDataPointsFetched}`
-        );
+        console.log(`[Batch ${batchNumber}] Inserted: ${insertedCount}, Skipped: ${skippedCount}, Total: ${totalDataPointsFetched}`);
 
         if (reachedExistingData) {
             break;
         }
 
-        // Get the earliest (oldest) date from THIS batch to set next fetch endpoint
+        // Get the earliest (oldest) date from this batch to set next fetch endpoint
         const earliestInBatch = weatherData[weatherData.length - 1];
         if (!earliestInBatch || !earliestInBatch.dateutc) {
             console.log("No valid date in batch, stopping.");
@@ -142,23 +118,16 @@ const fillWeatherData = async () => {
         // Subtract one minute to avoid fetching the last record again in the next batch.
         fetchEndDate = new Date(earliestInBatch.dateutc - 60 * 1000);
 
-        // Safety check to avoid infinite loops
         if (fetchEndDate >= previousEndDate) {
-            console.log(
-                "Warning: Not progressing in dates, stopping to avoid infinite loop."
-            );
+            console.log("Warning: Not progressing in dates, stopping to avoid infinite loop.");
             break;
         }
 
         // API rate limiting delay, if looping again
         if (weatherData.length === DATA_LIMIT) {
-            await new Promise((resolve) =>
-                setTimeout(resolve, RATE_LIMIT_DELAY_MS)
-            );
+            await new Promise((resolve) => setTimeout(resolve, RATE_LIMIT_DELAY_MS));
         } else {
-            console.log(
-                `[Batch ${batchNumber}] Received partial batch (${weatherData.length}/${DATA_LIMIT}), likely reached end of historical data.`
-            );
+            console.log(`[Batch ${batchNumber}] Received partial batch (${weatherData.length}/${DATA_LIMIT}), likely reached end of historical data.`);
             break;
         }
     }

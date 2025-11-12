@@ -1,8 +1,1 @@
-node_modules
-dist
-build
-coverage
-*.sqlite
-.env
-.env.*
-package-lock.json
+**
