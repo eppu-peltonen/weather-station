@@ -2,6 +2,7 @@ import express from "express";
 import dotenv from "dotenv";
 import apiRouter from "./routes/api.ts";
 import { fillWeatherData } from "./services/weatherService.ts";
+import { connectRealtimeAPI } from "./services/realtimeService.ts";
 
 dotenv.config();
 
@@ -19,8 +20,16 @@ app.use("/api", apiRouter);
 const startServer = async () => {
     app.listen(port, async () => {
         console.log(`\nServer is running on port ${port}`);
+
+        // Load all the missing data at startup
         await fillWeatherData();
+
+        // Start realtime connection
+        await connectRealtimeAPI();
     });
 };
 
-startServer();
+startServer().catch((error) => {
+    console.error("Error starting server: ", error);
+    process.exit(1);
+})
