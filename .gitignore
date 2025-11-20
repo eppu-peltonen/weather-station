@@ -33,6 +33,7 @@ dist/
 build/
 out/
 coverage/
+dist-ssr
 
-# database files
-*.sqlite
+# Local files
+*.local
