@@ -1,1 +1,1 @@
-# Ambient Weather stuff
+# Ambient Weather integration
