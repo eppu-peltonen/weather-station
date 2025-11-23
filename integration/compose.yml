@@ -2,7 +2,7 @@ name: saa-asema
 services:
     saa-asema:
         image: node:24-alpine3.22
-        container_name: saa-asema-app
+        container_name: saa-asema-integration
         working_dir: /usr/src/app
         volumes:
             - ./:/usr/src/app
