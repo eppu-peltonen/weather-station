@@ -1,6 +1,6 @@
 import express, { type Request, type Response } from "express";
 import { db } from "../db.ts";
-import type { WeatherDto } from "../types/weatherDto.ts";
+import type { WeatherLatestDto } from "../types/weatherLatestDto.ts";
 import { roundToPrecision } from "../helpers.ts";
 
 const weatherRouter = express.Router();
@@ -21,9 +21,12 @@ weatherRouter.get("/latest", async (req: Request, res: Response) => {
         return res.status(404).json({ message: "No weather data found" });
     }
 
-    const weatherDto: WeatherDto = {
+    const weatherDto: WeatherLatestDto = {
         date: latestWeather.date,
         temp_c: roundToPrecision(latestWeather.temp_c, 1),
+        temp_in_c: roundToPrecision(latestWeather.temp_in_c, 1),
+        humidity: latestWeather.humidity,
+        humidity_in: latestWeather.humidity_in,
     };
 
     res.json(weatherDto);
