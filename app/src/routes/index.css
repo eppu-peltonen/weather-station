@@ -1,0 +1,11 @@
+.Home-CardContainer .row {
+	display: flex;
+	justify-content: center;
+	flex-wrap: wrap;
+}
+
+.CardsGrid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+	gap: 1rem;
+}

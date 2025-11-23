@@ -9,19 +9,17 @@ const Header = () => {
     ];
 
     return (
-        <header className="Header-container">
-            <img
-                src="/favicon.svg"
-                className="Header-logo"
-                alt="Sääasema logo"
-            />
+        <header className="Header-container paper container container-lg">
+            <div className="Header-logo-container">
+                <img
+                    src="/favicon.svg"
+                    className="Header-logo"
+                    alt="Sääasema logo"
+                />
+            </div>
             <div className="Header-item-container">
                 {headerItems.map((item) => (
-                    <Link
-                        key={item.name}
-                        to={item.link}
-                        className="Header-item"
-                    >
+                    <Link className="paper-btn" key={item.link} to={item.link}>
                         {item.name}
                     </Link>
                 ))}
