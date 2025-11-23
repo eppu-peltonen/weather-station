@@ -10,6 +10,8 @@
         "format": "biome format --write ."
     },
     "dependencies": {
+        "@tanstack/devtools-vite": "^0.3.11",
+        "@tanstack/react-devtools": "^0.8.1",
         "@tanstack/react-router": "^1.139.1",
         "@tanstack/react-router-devtools": "^1.139.1",
         "react": "^19.2.0",

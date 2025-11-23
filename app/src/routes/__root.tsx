@@ -1,12 +1,12 @@
 import { createRootRoute, Outlet } from "@tanstack/react-router";
-import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 import Header from "../components/Header";
+import { TanStackDevtools } from "@tanstack/react-devtools";
 
 const RootLayout = () => (
     <>
         <Header />
         <Outlet />
-        <TanStackRouterDevtools />
+        <TanStackDevtools />
     </>
 );
 
