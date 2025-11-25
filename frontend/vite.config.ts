@@ -12,7 +12,8 @@ export default defineConfig(({ mode }) => {
 		envDir: path.resolve(__dirname, ".."),
 		server: {
 			host: "0.0.0.0",
-            port: parseInt(env.VITE_CLIENT_PORT) || 3000,
+			port: parseInt(env.VITE_CLIENT_PORT) || 3000,
+			allowedHosts: [env.__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS],
         },
         plugins: [
             devtools(),
