@@ -15,7 +15,7 @@ export default defineConfig(({ mode }) => {
 		server: {
 			host: "0.0.0.0",
 			port: parseInt(env.VITE_CLIENT_PORT) || 3000,
-			allowedHosts: [additionalHost],
+			allowedHosts: ["raspi"],
         },
         plugins: [
             devtools(),
