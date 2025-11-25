@@ -13,6 +13,7 @@ export default defineConfig(({ mode }) => {
 		.map(h => h.trim())
 		.filter(h => h.length > 0);
 
+	console.log("Additional allowed hosts for Vite server:", additionalHosts);
     
 	return {
 		envDir: path.resolve(__dirname, ".."),
