@@ -8,10 +8,7 @@ import path from "path";
 export default defineConfig(({ mode }) => {
 	const env = loadEnv(mode, path.resolve(__dirname, "../"), "");
 
-	const additionalHosts = (env.VITE_ALLOWED_HOSTS || "")
-		.split(",")
-		.map(h => h.trim())
-		.filter(h => h.length > 0);
+	const additionalHosts = env.VITE_ALLOWED_HOSTS;
 
 	console.log("Additional allowed hosts for Vite server:", additionalHosts);
     
@@ -20,7 +17,7 @@ export default defineConfig(({ mode }) => {
 		server: {
 			host: "0.0.0.0",
 			port: parseInt(env.VITE_CLIENT_PORT) || 3000,
-			allowedHosts: additionalHosts,
+			allowedHosts: [additionalHosts],
         },
         plugins: [
             devtools(),
