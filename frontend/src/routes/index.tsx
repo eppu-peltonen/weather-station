@@ -19,8 +19,6 @@ const Home = () => {
         return <div>Ladataan säätietoja...</div>;
     }
 
-    console.log(weatherData);
-
     const title = `Sää nyt - ${getLocalizedDateTimeString(weatherData.date)}`;
 
     return (

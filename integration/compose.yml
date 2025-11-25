@@ -1,11 +1,11 @@
-name: saa-asema
+name: saa-asema-integration
 services:
     saa-asema:
         image: node:24-alpine3.22
         container_name: saa-asema-integration
         working_dir: /usr/src/app
         volumes:
-            - ./:/usr/src/app
+            - .:/usr/src/app
             - /usr/src/app/node_modules
         command: sh -c "npm install && npm start"
         ports:

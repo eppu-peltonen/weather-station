@@ -1,21 +1,9 @@
-const convertUtcDateToLocalDate = (utcDate: Date): Date => {
-    const localDate = new Date(
-        utcDate.getTime() + utcDate.getTimezoneOffset() * 60 * 1000,
-    );
-
-    const offset = utcDate.getTimezoneOffset() / 60;
-    const hours = utcDate.getHours();
-    localDate.setHours(hours - offset);
-
-    return localDate;
-};
-
-const getLocalizedDateTimeString = (date: Date): string => {
-    if (!date) {
+const getLocalizedDateTimeString = (utcDate: Date): string => {
+    if (!utcDate) {
         return "";
-    }
-
-    const localDate = convertUtcDateToLocalDate(new Date(date));
+	}
+	
+	const localDate = new Date(utcDate);
 
     return localDate.toLocaleString("fi-FI", {
         year: "2-digit",
@@ -42,7 +30,6 @@ const getPercentageDisplayName = (value?: number | null): string => {
 };
 
 export {
-    convertUtcDateToLocalDate,
     getLocalizedDateTimeString,
     getTemperatureDisplayName,
     getPercentageDisplayName,
