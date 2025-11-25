@@ -8,14 +8,15 @@ import path from "path";
 export default defineConfig(({ mode }) => {
 	const env = loadEnv(mode, path.resolve(__dirname, "../"), "");
 
-	const additionalHost = env.__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS || "";
+	const additionalHost = env.__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS;
+
     
 	return {
 		envDir: path.resolve(__dirname, ".."),
 		server: {
 			host: "0.0.0.0",
 			port: parseInt(env.VITE_CLIENT_PORT) || 3000,
-			allowedHosts: ["raspi"],
+			allowedHosts: [additionalHost],
         },
         plugins: [
             devtools(),
