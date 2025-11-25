@@ -6,11 +6,9 @@ import path from "path";
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-	const env = loadEnv(mode, path.resolve(__dirname, "../"), "");
+	const env = loadEnv(mode, path.resolve(__dirname, "../../"), "");
 
 	const additionalHosts = env.VITE_ALLOWED_HOSTS;
-
-	console.log("Additional allowed hosts for Vite server:", additionalHosts);
     
 	return {
 		envDir: path.resolve(__dirname, ".."),
