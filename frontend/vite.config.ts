@@ -8,7 +8,10 @@ import path from "path";
 export default defineConfig(({ mode }) => {
 	const env = loadEnv(mode, path.resolve(__dirname, "../"), "");
 
-	const additionalHost = env.__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS;
+	const additionalHosts = (env.VITE_ALLOWED_HOSTS || "")
+		.split(",")
+		.map(h => h.trim())
+		.filter(h => h.length > 0);
 
     
 	return {
@@ -16,7 +19,7 @@ export default defineConfig(({ mode }) => {
 		server: {
 			host: "0.0.0.0",
 			port: parseInt(env.VITE_CLIENT_PORT) || 3000,
-			allowedHosts: [additionalHost],
+			allowedHosts: additionalHosts,
         },
         plugins: [
             devtools(),
