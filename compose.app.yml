@@ -13,6 +13,7 @@ services:
         environment:
             - VITE_API_URL=${VITE_API_URL}
             - VITE_CLIENT_PORT=${VITE_CLIENT_PORT}
+            - __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=${__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS}
     saa-asema-api:
         image: node:24-alpine3.22
         container_name: saa-asema-api
