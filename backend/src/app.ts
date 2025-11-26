@@ -16,7 +16,8 @@ const app = express();
 const port = Number(process.env.API_PORT) || 3001;
 
 app.use(cors({
-	origin: process.env.VITE_API_URL,
+	origin: `http://localhost:${process.env.CLIENT_PORT || 3000}`,
+	credentials: true,
 }));
 app.use(express.json());
 app.use("/api", weatherRouter);
