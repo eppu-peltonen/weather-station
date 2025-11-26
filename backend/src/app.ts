@@ -19,8 +19,14 @@ app.use(cors({
 	origin: `http://localhost:${process.env.CLIENT_PORT || 3000}`,
 	credentials: true,
 }));
+
 app.use(express.json());
 app.use("/api", weatherRouter);
+
+app.use((req, res, next) => {
+  console.log("Request Origin:", req.headers.origin);
+  next();
+});
 
 app.listen(port, "0.0.0.0", () => {
     console.log(`Server is running on port ${port}`);
