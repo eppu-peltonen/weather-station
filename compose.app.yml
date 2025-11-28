@@ -7,7 +7,7 @@ services:
         volumes:
             - ./frontend:/usr/src/app
             - /usr/src/app/node_modules
-        command: sh -c "npm install && npm run start"
+        command: sh -c "npm install && npm start"
         ports:
             - "${VITE_CLIENT_PORT}:${VITE_CLIENT_PORT}"
         environment:
@@ -21,7 +21,7 @@ services:
         volumes:
             - ./backend:/usr/src/app
             - /usr/src/app/node_modules
-        command: sh -c "npm install && npm run start"
+        command: sh -c "npm install && npm start"
         ports:
             - "${API_PORT}:${API_PORT}"
         environment:
