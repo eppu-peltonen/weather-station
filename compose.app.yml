@@ -27,7 +27,6 @@ services:
         environment:
             - API_PORT=${API_PORT}
             - CLIENT_PORT=${CLIENT_PORT}
-            - CLIENT_HOSTNAME=${CLIENT_HOSTNAME}
             - DB_HOST=host.docker.internal
             - DB_PORT=${DB_PORT}
             - DB_NAME=${DB_NAME}
