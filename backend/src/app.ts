@@ -15,10 +15,7 @@ dotenv.config({
 const app = express();
 const port = Number(process.env.API_PORT) || 3001;
 
-app.use(cors({
-	origin: `http://localhost:${process.env.CLIENT_PORT || 3000}`,
-	credentials: true,
-}));
+app.use(cors());
 
 app.use(express.json());
 
