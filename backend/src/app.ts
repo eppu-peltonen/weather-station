@@ -20,7 +20,7 @@ app.use(cors());
 app.use(express.json());
 
 app.use((req, res, next) => {
-	console.log("Request received:", req);
+	console.log(`${req.method} ${req.url}`);
 	next();
 });
 
