@@ -23,8 +23,8 @@ app.use(cors({
 app.use(express.json());
 
 app.use((req, res, next) => {
-  console.log("Request Origin:", req.headers.origin);
-  next();
+	console.log("Request received:", req);
+	next();
 });
 
 app.use("/api", weatherRouter);
