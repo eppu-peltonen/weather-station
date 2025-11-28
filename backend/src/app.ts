@@ -15,22 +15,7 @@ dotenv.config({
 const app = express();
 const port = Number(process.env.API_PORT) || 3001;
 
-app.use(cors({
-	origin: (origin, callback) => {
-		if (!origin) {
-			return callback(null, true);
-		}
-
-		const allowedOrigins = process.env.CLIENT_HOSTNAME;
-
-		if (allowedOrigins && origin.includes(allowedOrigins)) {
-			return callback(null, true);
-		}
-
-		return callback(new Error("Not allowed by CORS"));
-	},
-	credentials: true,
-}));
+app.use(cors());
 
 app.use(express.json());
 
