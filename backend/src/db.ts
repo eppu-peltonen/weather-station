@@ -1,17 +1,16 @@
-import type { Database } from "./types/weather";
-import { Pool } from "pg";
-import { Kysely, PostgresDialect } from "kysely";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
-import path from "path";
-import { fileURLToPath } from "url";
-import pg from "pg";
+import { Kysely, PostgresDialect } from "kysely";
+import pg, { Pool } from "pg";
 import { getTypeParser } from "pg-types";
+import type { Database } from "./types/weather";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 dotenv.config({
-	path: path.resolve(__dirname, "../../.env"),
+    path: path.resolve(__dirname, "../../.env"),
 });
 
 const host = process.env.DB_HOST || "localhost";
@@ -35,15 +34,15 @@ const dialect = new PostgresDialect({
         user: username,
         password: password,
         port: dbPort,
-		max: 10,
-		types: {
-			getTypeParser: getTypeParser.bind(pg.types),
-		}
+        max: 10,
+        types: {
+            getTypeParser: getTypeParser.bind(pg.types),
+        },
     }),
 });
 
-pg.types.setTypeParser(1114, (str) => new Date(str + "Z")); // timestamp without timezone as UTC
-pg.types.setTypeParser(1184, (str) => new Date(str + "Z")); // timestamp with timezone as UTC
+pg.types.setTypeParser(1114, (str) => new Date(`${str}Z`)); // timestamp without timezone as UTC
+pg.types.setTypeParser(1184, (str) => new Date(`${str}Z`)); // timestamp with timezone as UTC
 
 export const db = new Kysely<Database>({
     dialect,
