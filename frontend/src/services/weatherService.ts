@@ -5,4 +5,15 @@ const getLatestWeather = async () => {
     return apiGet<WeatherLatestDto>("/api/latest");
 };
 
-export { getLatestWeather };
+type MonthlyAvgTempDTO = {
+    year: number;
+    avgTempC: number;
+};
+
+const getMonthlyAverageTemperatures = async (monthNumber: number) => {
+    return apiGet<MonthlyAvgTempDTO[]>(
+        `/api/monthlyAverageTemperatures/${monthNumber}`,
+    );
+};
+
+export { getLatestWeather, getMonthlyAverageTemperatures };
