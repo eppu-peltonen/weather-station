@@ -4,7 +4,7 @@ import dotenv from "dotenv";
 import { Kysely, PostgresDialect } from "kysely";
 import pg, { Pool } from "pg";
 import { getTypeParser } from "pg-types";
-import type { Database } from "./types/weather";
+import type { Database } from "./models/weather";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

@@ -3,8 +3,6 @@ import * as React from "react";
 import { type Month, months } from "../consts";
 import { getMonthlyAverageTemperatures } from "../services/weatherService";
 
-type Props = {};
-
 const MonthlyAverageTemperatureStats = () => {
     const [selectedMonth, setSelectedMonth] = React.useState<Month>(months[0]);
 

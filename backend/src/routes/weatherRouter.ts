@@ -1,8 +1,9 @@
 import express, { type Request, type Response } from "express";
 import { sql } from "kysely";
 import { db } from "../db.ts";
+import type { WeatherLatestDto } from "../dtos/weatherLatestDto.ts";
 import { roundToPrecision } from "../helpers.ts";
-import type { WeatherLatestDto } from "../types/weatherLatestDto.ts";
+import { getAverages } from "../services/weatherService.ts";
 
 const weatherRouter = express.Router();
 
@@ -41,20 +42,11 @@ weatherRouter.get(
             return res.status(400).json({ message: "Invalid month parameter" });
         }
 
-        const query = await db
-            .selectFrom("weather")
-            .where(sql`EXTRACT(MONTH FROM date)`, "=", month)
-            .select((x) => [
-                sql<number>`EXTRACT(YEAR FROM date	)`.as("year"),
-                x.fn("round", [x.fn("avg", ["temp_c"]), sql`2`]).as("avgTempC"),
-            ])
-            .groupBy("year")
-            .orderBy("year")
-            .execute();
+        const avgTemps = await getAverages("temp_c", month, 2);
 
-        const result = query.map((item) => ({
-            year: Number(item.year),
-            avgTempC: Number(item.avgTempC),
+        const result = avgTemps.map((item) => ({
+            year: item.year,
+            avgTempC: Number(item.avgValue),
         }));
 
         res.json(result);
