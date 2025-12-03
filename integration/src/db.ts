@@ -1,6 +1,9 @@
 import { Database } from "./types/weather.ts";
 import { Pool } from "pg";
 import { Kysely, PostgresDialect } from "kysely";
+import dotenv from "dotenv";
+
+dotenv.config();
 
 const host = process.env.DB_HOST || "localhost";
 const dbPort = process.env.DB_PORT ? parseInt(process.env.DB_PORT) : 5432;
