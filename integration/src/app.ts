@@ -1,6 +1,5 @@
 import express from "express";
 import dotenv from "dotenv";
-import apiRouter from "./routes/api.ts";
 import { fillWeatherData } from "./services/weatherService.ts";
 import { connectRealtimeAPI } from "./services/realtimeService.ts";
 
@@ -12,9 +11,6 @@ const port = process.env.PORT;
 console.log("=".repeat(50));
 console.log("Starting weather station server...");
 console.log("=".repeat(50));
-
-// API routes
-app.use("/api", apiRouter);
 
 // Use an async function to allow await
 const startServer = async () => {

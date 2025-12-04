@@ -64,7 +64,7 @@ const fillWeatherData = async () => {
     // Loop until break conditions
     while (true) {
         batchNumber++;
-        console.log(`\n[Batch ${batchNumber}] Fetching data ending at ${fetchEndDate.toISOString()}...`);
+        console.log(`\n[Batch ${batchNumber}] Fetching data from ${fetchEndDate.toISOString()}...`);
         const weatherData = await fetchWeatherData(fetchEndDate, DATA_LIMIT);
 
         if (weatherData.length === 0) {
