@@ -1,19 +1,20 @@
 import { apiGet } from "../api";
-import type { WeatherLatestDto } from "../types/weatherLatestDto";
+import type { MonthlyAvgDto, WeatherLatestDto } from "../dtos";
 
 const getLatestWeather = async () => {
     return apiGet<WeatherLatestDto>("/api/latest");
 };
 
-type MonthlyAvgTempDTO = {
-    year: number;
-    avgTempC: number;
+const getMonthlyAverageTemperatures = async (month: number) => {
+    return apiGet<MonthlyAvgDto[]>(`/api/monthlyAvgTemps/${month}`);
 };
 
-const getMonthlyAverageTemperatures = async (monthNumber: number) => {
-    return apiGet<MonthlyAvgTempDTO[]>(
-        `/api/monthlyAverageTemperatures/${monthNumber}`,
-    );
+const getMonthlyAvgIndoorTemps = async (month: number) => {
+    return apiGet<MonthlyAvgDto[]>(`/api/monthlyAvgIndoorTemps/${month}`);
 };
 
-export { getLatestWeather, getMonthlyAverageTemperatures };
+export {
+    getLatestWeather,
+    getMonthlyAverageTemperatures,
+    getMonthlyAvgIndoorTemps,
+};

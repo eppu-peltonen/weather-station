@@ -1,9 +1,8 @@
 import express, { type Request, type Response } from "express";
-import { sql } from "kysely";
 import { db } from "../db.ts";
-import type { WeatherLatestDto } from "../dtos/weatherLatestDto.ts";
+import type { MonthlyAvgDto, WeatherLatestDto } from "../dtos.ts";
 import { roundToPrecision } from "../helpers.ts";
-import { getAverages } from "../services/weatherService.ts";
+import { getMonthlyAverages } from "../services/weatherService.ts";
 
 const weatherRouter = express.Router();
 
@@ -35,21 +34,31 @@ weatherRouter.get("/latest", async (_req: Request, res: Response) => {
 });
 
 weatherRouter.get(
-    "/monthlyAverageTemperatures/:month",
+    "/monthlyAvgTemps/:month",
     async (req: Request, res: Response) => {
         const month = Number(req.params.month);
         if (Number.isNaN(month)) {
             return res.status(400).json({ message: "Invalid month parameter" });
         }
 
-        const avgTemps = await getAverages("temp_c", month, 2);
+        const avgTemps = await getMonthlyAverages("temp_c", month, 1);
 
-        const result = avgTemps.map((item) => ({
-            year: item.year,
-            avgTempC: Number(item.avgValue),
-        }));
+        res.json(avgTemps);
+    },
+);
 
-        res.json(result);
+weatherRouter.get(
+    "/monthlyAvgIndoorTemps/:month",
+    async (req: Request, res: Response) => {
+        const month = Number(req.params.month);
+
+        if (Number.isNaN(month)) {
+            return res.status(400).json({ message: "Invalid month parameter" });
+        }
+
+        const avgTemps = await getMonthlyAverages("temp_in_c", month, 1);
+
+        res.json(avgTemps);
     },
 );
 

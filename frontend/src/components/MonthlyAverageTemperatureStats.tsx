@@ -1,47 +1,34 @@
-import { useQuery } from "@tanstack/react-query";
-import * as React from "react";
-import { type Month, months } from "../consts";
-import { getMonthlyAverageTemperatures } from "../services/weatherService";
+import type { Month } from "../consts";
+import type { MonthlyAvgDto } from "../dtos";
 
-const MonthlyAverageTemperatureStats = () => {
-    const [selectedMonth, setSelectedMonth] = React.useState<Month>(months[0]);
+type Props = {
+    measure: string;
+    unit: string;
+    selectedMonth: Month;
+    dataSource: MonthlyAvgDto[] | undefined;
+};
 
-    const { data: monthlyAvgTemperatures } = useQuery({
-        queryKey: [selectedMonth.monthNumber],
-        queryFn: () => getMonthlyAverageTemperatures(selectedMonth.monthNumber),
-    });
-
+const MonthlyAverageStats = ({ measure, dataSource, unit }: Props) => {
     return (
         <div className="paper container margin-top">
-            <div className="row flex-spaces">
-                <h4>Kuukauden keskilämpötilat</h4>
-                <select id="month-select">
-                    {months.map((month, _index) => (
-                        <option
-                            key={month.monthNumber}
-                            value={selectedMonth.name}
-                            onClick={() => setSelectedMonth(month)}
-                        >
-                            {month.name}
-                        </option>
-                    ))}
-                </select>
+            <div className="row">
+                <h4>{measure}</h4>
             </div>
-            {monthlyAvgTemperatures?.length === 0 ? (
+            {dataSource?.length === 0 ? (
                 <p>Ei tietoja saatavilla.</p>
             ) : (
                 <table>
                     <thead>
                         <tr>
                             <th>Vuosi</th>
-                            <th>Keskilämpötila °C</th>
+                            <th>{`${measure} ${unit}`}</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {monthlyAvgTemperatures?.map((entry) => (
-                            <tr key={entry.year}>
-                                <td>{entry.year}</td>
-                                <td>{entry.avgTempC.toFixed(2)}</td>
+                        {dataSource?.map((item) => (
+                            <tr key={item.year}>
+                                <td>{item.year}</td>
+                                <td>{item.avgValue.toFixed(2)}</td>
                             </tr>
                         ))}
                     </tbody>
@@ -51,4 +38,4 @@ const MonthlyAverageTemperatureStats = () => {
     );
 };
 
-export default MonthlyAverageTemperatureStats;
+export default MonthlyAverageStats;

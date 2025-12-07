@@ -14,3 +14,18 @@ export const months = [
 ] as const;
 
 export type Month = (typeof months)[number];
+
+export const MeasureLookup = {
+    temperature: "Lämpötila",
+    indoorTemperature: "Sisälämpötila",
+    humidity: "Ilmankosteus",
+    pressure: "Ilmanpaine",
+    rainfall: "Sademäärä",
+} as const;
+
+export const unitsLookup = {
+    celsius: "°C",
+    percentage: "%",
+    mm: "mm",
+    hPa: "hPa",
+};
