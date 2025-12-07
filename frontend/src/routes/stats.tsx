@@ -1,13 +1,32 @@
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import * as React from "react";
 import MonthlyAverageTemperatureStats from "../components/MonthlyAverageTemperatureStats";
+import { MeasureLookup, type Month, months, unitsLookup } from "../consts";
+import {
+    getMonthlyAverageTemperatures,
+    getMonthlyAvgIndoorTemps,
+} from "../services/weatherService";
 
 const Stats = () => {
+    const [selectedMonth, setSelectedMonth] = React.useState<Month>(months[0]);
+
+    const { data: monthlyAvgTemperatures } = useQuery({
+        queryKey: [selectedMonth.monthNumber, "getMonthlyAverageTemperatures"],
+        queryFn: () => getMonthlyAverageTemperatures(selectedMonth.monthNumber),
+    });
+
+    const { data: monthlyAvgIndoorTemps } = useQuery({
+        queryKey: [selectedMonth.monthNumber, "getMonthlyAvgIndoorTemps"],
+        queryFn: () => getMonthlyAvgIndoorTemps(selectedMonth.monthNumber),
+    });
+
     return (
         <div className="paper container container-lg">
             <h2 className="text-center">Tilastot</h2>
             <div className="row flex-spaces tabs margin-top-small">
                 <input id="tab1" type="radio" name="tabs" defaultChecked />
-                <label htmlFor="tab1">Lämpötila</label>
+                <label htmlFor="tab1">Kuukausilämpötila</label>
 
                 <input id="tab2" type="radio" name="tabs" />
                 <label htmlFor="tab2">Sademäärä</label>
@@ -19,11 +38,40 @@ const Stats = () => {
                 <label htmlFor="tab4">Tab 4</label>
 
                 <div className="content" id="content1">
-                    <MonthlyAverageTemperatureStats />
+                    <div className="container">
+                        <select id="month-select">
+                            {months.map((month, _index) => (
+                                <option
+                                    key={month.monthNumber}
+                                    value={selectedMonth.name}
+                                    onClick={() => setSelectedMonth(month)}
+                                >
+                                    {month.name}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                    <MonthlyAverageTemperatureStats
+                        measure={MeasureLookup.temperature}
+                        unit={unitsLookup.celsius}
+                        selectedMonth={selectedMonth}
+                        dataSource={monthlyAvgTemperatures}
+                    />
+                    <MonthlyAverageTemperatureStats
+                        measure={MeasureLookup.indoorTemperature}
+                        unit={unitsLookup.celsius}
+                        selectedMonth={selectedMonth}
+                        dataSource={monthlyAvgIndoorTemps}
+                    />
                 </div>
-
                 <div className="content" id="content2">
-                    <MonthlyAverageTemperatureStats />
+                    Sademäärä
+                </div>
+                <div className="content" id="content3">
+                    Tab 3
+                </div>
+                <div className="content" id="content4">
+                    Tab 4
                 </div>
             </div>
         </div>
