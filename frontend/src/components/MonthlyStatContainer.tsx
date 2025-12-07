@@ -1,14 +1,14 @@
 import type { Month } from "../consts";
-import type { MonthlyAvgDto } from "../dtos";
+import type { MonthlyStatDto } from "../dtos";
 
 type Props = {
     measure: string;
     unit: string;
     selectedMonth: Month;
-    dataSource: MonthlyAvgDto[] | undefined;
+    dataSource: MonthlyStatDto[] | undefined;
 };
 
-const MonthlyAverageStats = ({ measure, dataSource, unit }: Props) => {
+const MonthlyStatContainer = ({ measure, dataSource, unit }: Props) => {
     return (
         <div className="paper container margin-top">
             <div className="row">
@@ -25,12 +25,17 @@ const MonthlyAverageStats = ({ measure, dataSource, unit }: Props) => {
                         </tr>
                     </thead>
                     <tbody>
-                        {dataSource?.map((item) => (
-                            <tr key={item.year}>
-                                <td>{item.year}</td>
-                                <td>{item.avgValue.toFixed(2)}</td>
-                            </tr>
-                        ))}
+                        {dataSource?.map((item) => {
+                            const displayValue = item.value
+                                ? item.value.toFixed(2)
+                                : "-";
+                            return (
+                                <tr key={item.year}>
+                                    <td>{item.year}</td>
+                                    <td>{displayValue}</td>
+                                </tr>
+                            );
+                        })}
                     </tbody>
                 </table>
             )}
@@ -38,4 +43,4 @@ const MonthlyAverageStats = ({ measure, dataSource, unit }: Props) => {
     );
 };
 
-export default MonthlyAverageStats;
+export default MonthlyStatContainer;

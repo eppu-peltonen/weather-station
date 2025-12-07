@@ -1,4 +1,3 @@
-/**  */
 export const roundToPrecision = (
     value: number | null,
     precision: number,

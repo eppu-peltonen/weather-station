@@ -1,13 +1,13 @@
 import { sql } from "kysely";
 import { db } from "../db";
-import type { MonthlyAvgDto } from "../dtos";
+import type { MonthlyStatDto } from "../dtos";
 import type { WeatherTable } from "../models/weather";
 
 export const getMonthlyAverages = async <T extends keyof WeatherTable>(
     column: T,
     month: number,
     precision = 2,
-): Promise<MonthlyAvgDto[]> => {
+): Promise<MonthlyStatDto[]> => {
     const query = await db
         .selectFrom("weather")
         .where(sql`EXTRACT(MONTH FROM date)`, "=", month)
@@ -23,6 +23,6 @@ export const getMonthlyAverages = async <T extends keyof WeatherTable>(
 
     return query.map((row) => ({
         year: row.year,
-        avgValue: Number(row.avgValue),
+        value: Number(row.avgValue),
     }));
 };
