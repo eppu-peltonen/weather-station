@@ -19,6 +19,7 @@ export const measureLookup = {
     temperature: "Lämpötila",
     indoorTemperature: "Sisälämpötila",
     humidity: "Ilmankosteus",
+    humidityIndoor: "Sisäilmankosteus",
     pressure: "Ilmanpaine",
     rainfall: "Sademäärä",
 } as const;
