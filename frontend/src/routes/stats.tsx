@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import * as React from "react";
-import MonthlyAverageTemperatureStats from "../components/MonthlyAverageTemperatureStats";
-import { MeasureLookup, type Month, months, unitsLookup } from "../consts";
+import MonthlyStatContainer from "../components/MonthlyStatContainer";
+import { type Month, measureLookup, months, unitsLookup } from "../consts";
+import MonthSelector from "../hooks/monthSelector";
 import {
     getMonthlyAverageTemperatures,
     getMonthlyAvgIndoorTemps,
+    getMonthlyRain,
 } from "../services/weatherService";
 
 const Stats = () => {
@@ -19,6 +21,11 @@ const Stats = () => {
     const { data: monthlyAvgIndoorTemps } = useQuery({
         queryKey: [selectedMonth.monthNumber, "getMonthlyAvgIndoorTemps"],
         queryFn: () => getMonthlyAvgIndoorTemps(selectedMonth.monthNumber),
+    });
+
+    const { data: monthlyRain } = useQuery({
+        queryKey: [selectedMonth.monthNumber, "getMonthlyRain"],
+        queryFn: () => getMonthlyRain(selectedMonth.monthNumber),
     });
 
     return (
@@ -38,34 +45,34 @@ const Stats = () => {
                 <label htmlFor="tab4">Tab 4</label>
 
                 <div className="content" id="content1">
-                    <div className="container">
-                        <select id="month-select">
-                            {months.map((month, _index) => (
-                                <option
-                                    key={month.monthNumber}
-                                    value={selectedMonth.name}
-                                    onClick={() => setSelectedMonth(month)}
-                                >
-                                    {month.name}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-                    <MonthlyAverageTemperatureStats
-                        measure={MeasureLookup.temperature}
+                    <MonthSelector
+                        selectedMonth={selectedMonth}
+                        onMonthChange={setSelectedMonth}
+                    />
+                    <MonthlyStatContainer
+                        measure={measureLookup.temperature}
                         unit={unitsLookup.celsius}
                         selectedMonth={selectedMonth}
                         dataSource={monthlyAvgTemperatures}
                     />
-                    <MonthlyAverageTemperatureStats
-                        measure={MeasureLookup.indoorTemperature}
+                    <MonthlyStatContainer
+                        measure={measureLookup.indoorTemperature}
                         unit={unitsLookup.celsius}
                         selectedMonth={selectedMonth}
                         dataSource={monthlyAvgIndoorTemps}
                     />
                 </div>
                 <div className="content" id="content2">
-                    Sademäärä
+                    <MonthSelector
+                        selectedMonth={selectedMonth}
+                        onMonthChange={setSelectedMonth}
+                    />
+                    <MonthlyStatContainer
+                        measure={measureLookup.rainfall}
+                        unit={unitsLookup.mm}
+                        selectedMonth={selectedMonth}
+                        dataSource={monthlyRain}
+                    />
                 </div>
                 <div className="content" id="content3">
                     Tab 3

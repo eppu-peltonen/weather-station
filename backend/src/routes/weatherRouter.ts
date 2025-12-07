@@ -1,6 +1,7 @@
 import express, { type Request, type Response } from "express";
+import { sql } from "kysely";
 import { db } from "../db.ts";
-import type { MonthlyAvgDto, WeatherLatestDto } from "../dtos.ts";
+import type { MonthlyStatDto, WeatherLatestDto } from "../dtos.ts";
 import { roundToPrecision } from "../helpers.ts";
 import { getMonthlyAverages } from "../services/weatherService.ts";
 
@@ -59,6 +60,41 @@ weatherRouter.get(
         const avgTemps = await getMonthlyAverages("temp_in_c", month, 1);
 
         res.json(avgTemps);
+    },
+);
+
+weatherRouter.get(
+    "/monthlyRain/:month",
+    async (req: Request, res: Response) => {
+        const month = Number(req.params.month);
+        if (Number.isNaN(month)) {
+            return res.status(400).json({ message: "Invalid month parameter" });
+        }
+
+        // get last monthly_rain_mm for each year in the given month. monthly_rain_mm cumulates over the month.
+        const monthlyRain = await db
+            .selectFrom("weather")
+            .where(sql`EXTRACT(MONTH FROM date)`, "=", month)
+            .select((x) => [
+                sql<number>`EXTRACT(YEAR FROM date)`.as("year"),
+                x.fn("max", ["monthly_rain_mm"]).as("monthly_rain_mm"),
+            ])
+            .groupBy("year")
+            .orderBy("year")
+            .execute();
+
+        const result: MonthlyStatDto[] = monthlyRain.map((row) => {
+            const roundedMonthlyRain = roundToPrecision(
+                Number(row.monthly_rain_mm),
+                1,
+            );
+            return {
+                year: row.year,
+                value: roundedMonthlyRain,
+            };
+        });
+
+        res.json(result);
     },
 );
 
