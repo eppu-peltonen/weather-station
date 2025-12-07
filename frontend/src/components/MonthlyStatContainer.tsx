@@ -1,11 +1,11 @@
 import type { Month } from "../consts";
-import type { MonthlyStatDto } from "../dtos";
+import type { ValueByMonthDto } from "../dtos";
 
 type Props = {
     measure: string;
     unit: string;
     selectedMonth: Month;
-    dataSource: MonthlyStatDto[] | undefined;
+    dataSource: ValueByMonthDto[] | undefined;
 };
 
 const MonthlyStatContainer = ({ measure, dataSource, unit }: Props) => {

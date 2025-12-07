@@ -1,7 +1,11 @@
 import express, { type Request, type Response } from "express";
 import { sql } from "kysely";
 import { db } from "../db.ts";
-import type { MonthlyStatDto, WeatherLatestDto } from "../dtos.ts";
+import type {
+    ValueByMonthDto,
+    ValueByYearDto,
+    WeatherLatestDto,
+} from "../dtos.ts";
 import { roundToPrecision } from "../helpers.ts";
 import { getMonthlyAverages } from "../services/weatherService.ts";
 
@@ -83,7 +87,7 @@ weatherRouter.get(
             .orderBy("year")
             .execute();
 
-        const result: MonthlyStatDto[] = monthlyRain.map((row) => {
+        const result: ValueByMonthDto[] = monthlyRain.map((row) => {
             const roundedMonthlyRain = roundToPrecision(
                 Number(row.monthly_rain_mm),
                 1,
@@ -91,6 +95,48 @@ weatherRouter.get(
             return {
                 year: row.year,
                 value: roundedMonthlyRain,
+            };
+        });
+
+        res.json(result);
+    },
+);
+
+weatherRouter.get("/weatherDataYears", async (_req: Request, res: Response) => {
+    const years = await db
+        .selectFrom("weather")
+        .select(sql<number>`EXTRACT(YEAR FROM date)`.as("year"))
+        .distinct()
+        .execute();
+
+    const result = years.map((y) => y.year);
+
+    res.json(result);
+});
+
+weatherRouter.get(
+    "/avgTempsByYear/:year",
+    async (req: Request, res: Response) => {
+        const year = Number(req.params.year);
+        if (!year) {
+            return;
+        }
+
+        const avgTemps = await db
+            .selectFrom("weather")
+            .where(sql`EXTRACT(YEAR FROM date)`, "=", year)
+            .select((x) => [
+                sql<number>`EXTRACT(MONTH FROM date)`.as("Month"),
+                x.fn<number>("avg", ["temp_c"]).as("avgTemp"),
+            ])
+            .groupBy(["Month"])
+            .orderBy("Month")
+            .execute();
+
+        const result: ValueByYearDto[] = avgTemps.map((row) => {
+            return {
+                month: row.Month,
+                value: roundToPrecision(row.avgTemp, 1),
             };
         });
 

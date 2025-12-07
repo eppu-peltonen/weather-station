@@ -6,7 +6,12 @@ export type WeatherLatestDto = {
     humidity_in: number | null;
 };
 
-export type MonthlyStatDto = {
+export type ValueByMonthDto = {
     year: number;
+    value: number | null;
+};
+
+export type ValueByYearDto = {
+    month: number;
     value: number | null;
 };

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import WeatherCard from "../components/WeatherCard";
 import "./index.css";
 import { useQuery } from "@tanstack/react-query";
+import { measureLookup } from "../consts";
 import {
     getLocalizedDateTimeString,
     getPercentageDisplayName,
@@ -27,25 +28,25 @@ const Home = () => {
             <div className="row flex-spaces">
                 <div className="sm-4 col">
                     <WeatherCard
-                        name={propertyLookup.temp_c}
+                        name={measureLookup.temperature}
                         value={getTemperatureDisplayName(weatherData.temp_c)}
                     />
                 </div>
                 <div className="sm-4 col">
                     <WeatherCard
-                        name={propertyLookup.temp_in_c}
+                        name={measureLookup.indoorTemperature}
                         value={getTemperatureDisplayName(weatherData.temp_in_c)}
                     />
                 </div>
                 <div className="sm-4 col">
                     <WeatherCard
-                        name={propertyLookup.humidity}
+                        name={measureLookup.humidity}
                         value={getPercentageDisplayName(weatherData.humidity)}
                     />
                 </div>
                 <div className="sm-4 col">
                     <WeatherCard
-                        name={propertyLookup.humidity_in}
+                        name={measureLookup.humidityIndoor}
                         value={getPercentageDisplayName(
                             weatherData.humidity_in,
                         )}
@@ -54,13 +55,6 @@ const Home = () => {
             </div>
         </div>
     );
-};
-
-const propertyLookup: Record<string, string> = {
-    temp_c: "Lämpötila",
-    temp_in_c: "Sisälämpötila",
-    humidity: "Ilmankosteus",
-    humidity_in: "Sisäilman kosteus",
 };
 
 export const Route = createFileRoute("/")({

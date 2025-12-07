@@ -4,8 +4,8 @@ import { Link } from "@tanstack/react-router";
 const Header = () => {
     const headerItems = [
         { name: "Etusivu", link: "/" },
-        { name: "Tilastot", link: "/stats" },
         { name: "Kuvaajat", link: "/graph" },
+        { name: "Tilastot", link: "/stats" },
     ];
 
     return (

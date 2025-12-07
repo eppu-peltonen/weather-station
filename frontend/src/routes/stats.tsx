@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import * as React from "react";
 import MonthlyStatContainer from "../components/MonthlyStatContainer";
+import MonthSelector from "../components/MonthSelector";
 import { type Month, measureLookup, months, unitsLookup } from "../consts";
-import MonthSelector from "../hooks/monthSelector";
 import {
     getMonthlyAverageTemperatures,
     getMonthlyAvgIndoorTemps,
