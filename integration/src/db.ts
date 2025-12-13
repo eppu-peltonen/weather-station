@@ -12,21 +12,21 @@ const username = process.env.DB_USER;
 const password = process.env.DB_PASSWORD;
 
 if (!dbName || !username || !password) {
-    throw new Error("DB not configured. Missing environment variables.");
+	throw new Error("DB not configured. Missing environment variables.");
 }
 
 const dialect = new PostgresDialect({
-    pool: new Pool({
-        database: dbName,
-        host: host,
-        user: username,
-        password: password,
-        port: dbPort,
-        max: 10,
-    }),
+	pool: new Pool({
+		database: dbName,
+		host: host,
+		user: username,
+		password: password,
+		port: dbPort,
+		max: 10,
+	}),
 });
 
 export const db = new Kysely<Database>({
-    dialect,
-    log: ["error"],
+	dialect,
+	log: ["error"],
 });

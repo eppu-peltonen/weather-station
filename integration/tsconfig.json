@@ -1,15 +1,15 @@
 {
-    "compilerOptions": {
-        "strict": true,
-        "target": "esnext",
-        "module": "nodenext",
-        "moduleResolution": "nodenext",
-        "preserveConstEnums": true,
-        "noEmit": true,
-        "allowImportingTsExtensions": true,
-        "experimentalDecorators": true,
-        "emitDecoratorMetadata": true
-    },
-    "include": ["src/**/*"],
-    "exclude": ["**/*.spec.ts"]
+	"compilerOptions": {
+		"strict": true,
+		"target": "esnext",
+		"module": "nodenext",
+		"moduleResolution": "nodenext",
+		"preserveConstEnums": true,
+		"noEmit": true,
+		"allowImportingTsExtensions": true,
+		"experimentalDecorators": true,
+		"emitDecoratorMetadata": true
+	},
+	"include": ["src/**/*"],
+	"exclude": ["**/*.spec.ts"]
 }
