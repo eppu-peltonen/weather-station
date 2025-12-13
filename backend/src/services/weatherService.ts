@@ -37,7 +37,7 @@ export const getMinMaxValues = async <T extends keyof WeatherTable>(
         .select((eb) => [eb.ref(column).as("val"), "date"])
         .where("date", ">=", startDate)
         .where("date", "<=", endDate)
-        .orderBy(column, "asc")
+        .orderBy(column, (obj) => obj.asc().nullsFirst())
         .limit(1)
         .executeTakeFirst();
 
@@ -46,7 +46,7 @@ export const getMinMaxValues = async <T extends keyof WeatherTable>(
         .select((eb) => [eb.ref(column).as("val"), "date"])
         .where("date", ">=", startDate)
         .where("date", "<=", endDate)
-        .orderBy(column, "desc")
+        .orderBy(column, (obj) => obj.desc().nullsLast())
         .limit(1)
         .executeTakeFirst();
 
