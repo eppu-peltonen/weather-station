@@ -18,7 +18,14 @@ weatherRouter.get("/", (_req: Request, res: Response) => {
 weatherRouter.get("/latest", async (_req: Request, res: Response) => {
     const latestWeather = await db
         .selectFrom("weather")
-        .select(["date", "temp_c", "temp_in_c", "humidity", "humidity_in"])
+        .select([
+            "date",
+            "temp_c",
+            "temp_in_c",
+            "humidity",
+            "humidity_in",
+            "daily_rain_mm",
+        ])
         .orderBy("date", "desc")
         .limit(1)
         .executeTakeFirst();
@@ -33,6 +40,7 @@ weatherRouter.get("/latest", async (_req: Request, res: Response) => {
         temp_in_c: roundToPrecision(latestWeather.temp_in_c, 1),
         humidity: latestWeather.humidity,
         humidity_in: latestWeather.humidity_in,
+        daily_rain_mm: latestWeather.daily_rain_mm,
     };
 
     res.json(weatherDto);

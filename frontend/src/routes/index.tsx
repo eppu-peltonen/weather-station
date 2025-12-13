@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { measureLookup } from "../consts";
 import {
     getLocalizedDateTimeString,
+    getMillimetersDisplayName,
     getPercentageDisplayName,
     getTemperatureDisplayName,
 } from "../helpers";
@@ -49,6 +50,14 @@ const Home = () => {
                         name={measureLookup.humidityIndoor}
                         value={getPercentageDisplayName(
                             weatherData.humidity_in,
+                        )}
+                    />
+                </div>
+                <div className="sm-4 col">
+                    <WeatherCard
+                        name={measureLookup.rainfall}
+                        value={getMillimetersDisplayName(
+                            weatherData.daily_rain_mm,
                         )}
                     />
                 </div>
