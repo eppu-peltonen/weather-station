@@ -1,9 +1,9 @@
 const getLocalizedDateTimeString = (utcDate: Date): string => {
     if (!utcDate) {
         return "";
-	}
-	
-	const localDate = new Date(utcDate);
+    }
+
+    const localDate = new Date(utcDate);
 
     return localDate.toLocaleString("fi-FI", {
         year: "2-digit",
@@ -29,8 +29,16 @@ const getPercentageDisplayName = (value?: number | null): string => {
     return `${value.toLocaleString("fi-FI")} %`;
 };
 
+const getMillimetersDisplayName = (value?: number | null): string => {
+    if (!value) {
+        return "Ei saatavilla";
+    }
+    return `${value.toLocaleString("fi-FI")} mm`;
+};
+
 export {
     getLocalizedDateTimeString,
     getTemperatureDisplayName,
     getPercentageDisplayName,
+    getMillimetersDisplayName,
 };
