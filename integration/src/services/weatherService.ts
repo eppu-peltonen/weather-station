@@ -44,7 +44,7 @@ const fillWeatherData = async () => {
 	let totalDataPointsFetched = 0;
 	let batchNumber = 0;
 
-	console.log("\n" + "=".repeat(50));
+	console.log(`\n${"=".repeat(50)}`);
 	console.log(`Starting initial data load from ${fetchEndDate.toISOString()} UTC`);
 	console.log("=".repeat(50));
 
