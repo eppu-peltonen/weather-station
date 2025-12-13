@@ -12,7 +12,7 @@
 		"enabled": true,
 		"indentStyle": "tab",
 		"lineWidth": 120,
-		"lineEnding": "lf"
+		"lineEnding": "crlf"
 	},
 	"linter": {
 		"enabled": true,
