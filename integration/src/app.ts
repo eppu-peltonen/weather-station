@@ -14,18 +14,18 @@ console.log("=".repeat(50));
 
 // Use an async function to allow await
 const startServer = async () => {
-    app.listen(port, async () => {
-        console.log(`\nServer is running on port ${port}`);
+	app.listen(port, async () => {
+		console.log(`\nServer is running on port ${port}`);
 
-        // Load all the missing data at startup
-        await fillWeatherData();
+		// Load all the missing data at startup
+		await fillWeatherData();
 
-        // Start realtime connection
-        await connectRealtimeAPI();
-    });
+		// Start realtime connection
+		await connectRealtimeAPI();
+	});
 };
 
 startServer().catch((error) => {
-    console.error("Error starting server: ", error);
-    process.exit(1);
-})
+	console.error("Error starting server: ", error);
+	process.exit(1);
+});

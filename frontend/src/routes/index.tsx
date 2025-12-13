@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { measureLookup } from "../consts";
 import {
     getLocalizedDateTimeString,
+    getLocalizedTimeString,
     getMillimetersDisplayName,
     getPercentageDisplayName,
     getTemperatureDisplayName,
@@ -21,7 +22,7 @@ const Home = () => {
         return <div>Ladataan säätietoja...</div>;
     }
 
-    const title = `Sää nyt - ${getLocalizedDateTimeString(weatherData.date)}`;
+    const title = getLocalizedDateTimeString(weatherData.date);
 
     return (
         <div className="Home-CardContainer paper container container-lg">
@@ -50,6 +51,28 @@ const Home = () => {
                         name={measureLookup.humidityIndoor}
                         value={getPercentageDisplayName(
                             weatherData.humidity_in,
+                        )}
+                    />
+                </div>
+                <div className="sm-4 col">
+                    <WeatherCard
+                        name={measureLookup.temperatureMax}
+                        value={getTemperatureDisplayName(
+                            weatherData.daily_max_temp,
+                        )}
+                        occurrence={getLocalizedTimeString(
+                            weatherData.daily_max_temp_at,
+                        )}
+                    />
+                </div>
+                <div className="sm-4 col">
+                    <WeatherCard
+                        name={measureLookup.temperatureMin}
+                        value={getTemperatureDisplayName(
+                            weatherData.daily_min_temp,
+                        )}
+                        occurrence={getLocalizedTimeString(
+                            weatherData.daily_min_temp_at,
                         )}
                     />
                 </div>

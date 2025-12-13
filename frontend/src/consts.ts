@@ -17,6 +17,8 @@ export type Month = (typeof months)[number];
 
 export const measureLookup = {
     temperature: "Lämpötila",
+    temperatureMax: "Päivän ylin lämpötila",
+    temperatureMin: "Päivän alin lämpötila",
     indoorTemperature: "Sisälämpötila",
     humidity: "Ilmankosteus",
     humidityIndoor: "Sisäilmankosteus",
