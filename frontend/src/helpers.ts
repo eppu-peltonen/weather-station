@@ -5,10 +5,27 @@ const getLocalizedDateTimeString = (utcDate: Date): string => {
 
     const localDate = new Date(utcDate);
 
+    const weekday = localDate.toLocaleDateString("fi-FI", { weekday: "long" });
+    const capitalizedWeekday =
+        weekday.charAt(0).toUpperCase() + weekday.slice(1);
+
+    const day = localDate.getDate();
+    const month = localDate.getMonth() + 1;
+
+    const hours = localDate.getHours().toString().padStart(2, "0");
+    const minutes = localDate.getMinutes().toString().padStart(2, "0");
+
+    return `${capitalizedWeekday} ${day}.${month} klo ${hours}:${minutes}`;
+};
+
+const getLocalizedTimeString = (utcDate: Date): string => {
+    if (!utcDate) {
+        return "";
+    }
+
+    const localDate = new Date(utcDate);
+
     return localDate.toLocaleString("fi-FI", {
-        year: "2-digit",
-        month: "2-digit",
-        day: "2-digit",
         hour: "2-digit",
         minute: "2-digit",
     });
@@ -38,6 +55,7 @@ const getMillimetersDisplayName = (value?: number | null): string => {
 
 export {
     getLocalizedDateTimeString,
+    getLocalizedTimeString,
     getTemperatureDisplayName,
     getPercentageDisplayName,
     getMillimetersDisplayName,

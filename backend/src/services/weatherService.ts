@@ -1,6 +1,6 @@
 import { sql } from "kysely";
 import { db } from "../db";
-import type { ValueByMonthDto } from "../dtos";
+import type { MinMaxDto, ValueByMonthDto } from "../dtos";
 import type { WeatherTable } from "../models/weather";
 
 export const getMonthlyAverages = async <T extends keyof WeatherTable>(
@@ -25,4 +25,35 @@ export const getMonthlyAverages = async <T extends keyof WeatherTable>(
         year: row.year,
         value: Number(row.avgValue),
     }));
+};
+
+export const getMinMaxValues = async <T extends keyof WeatherTable>(
+    column: T,
+    startDate: Date,
+    endDate: Date,
+): Promise<MinMaxDto> => {
+    const minQuery = await db
+        .selectFrom("weather")
+        .select((eb) => [eb.ref(column).as("val"), "date"])
+        .where("date", ">=", startDate)
+        .where("date", "<=", endDate)
+        .orderBy(column, "asc")
+        .limit(1)
+        .executeTakeFirst();
+
+    const maxQuery = await db
+        .selectFrom("weather")
+        .select((eb) => [eb.ref(column).as("val"), "date"])
+        .where("date", ">=", startDate)
+        .where("date", "<=", endDate)
+        .orderBy(column, "desc")
+        .limit(1)
+        .executeTakeFirst();
+
+    return {
+        min: minQuery?.val != null ? Number(minQuery.val) : null,
+        minAt: (minQuery?.date as Date) ?? null,
+        max: maxQuery?.val != null ? Number(maxQuery.val) : null,
+        maxAt: (maxQuery?.date as Date) ?? null,
+    };
 };

@@ -7,7 +7,10 @@ import type {
     WeatherLatestDto,
 } from "../dtos.ts";
 import { roundToPrecision } from "../helpers.ts";
-import { getMonthlyAverages } from "../services/weatherService.ts";
+import {
+    getMinMaxValues,
+    getMonthlyAverages,
+} from "../services/weatherService.ts";
 
 const weatherRouter = express.Router();
 
@@ -34,6 +37,14 @@ weatherRouter.get("/latest", async (_req: Request, res: Response) => {
         return res.status(404).json({ message: "No weather data found" });
     }
 
+    const startOfDay = new Date(latestWeather.date);
+    startOfDay.setHours(0, 0, 0, 0);
+
+    const endOfDay = new Date(latestWeather.date);
+    endOfDay.setHours(23, 59, 59, 999);
+
+    const minMaxTemp = await getMinMaxValues("temp_c", startOfDay, endOfDay);
+
     const weatherDto: WeatherLatestDto = {
         date: latestWeather.date,
         temp_c: roundToPrecision(latestWeather.temp_c, 1),
@@ -41,6 +52,10 @@ weatherRouter.get("/latest", async (_req: Request, res: Response) => {
         humidity: latestWeather.humidity,
         humidity_in: latestWeather.humidity_in,
         daily_rain_mm: latestWeather.daily_rain_mm,
+        daily_min_temp: roundToPrecision(minMaxTemp.min, 1),
+        daily_min_temp_at: minMaxTemp.minAt,
+        daily_max_temp: roundToPrecision(minMaxTemp.max, 1),
+        daily_max_temp_at: minMaxTemp.maxAt,
     };
 
     res.json(weatherDto);
