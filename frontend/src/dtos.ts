@@ -1,6 +1,10 @@
 export type WeatherLatestDto = {
     date: Date;
     temp_c: number | null;
+    daily_min_temp: number | null;
+    daily_min_temp_at: Date;
+    daily_max_temp: number | null;
+    daily_max_temp_at: Date;
     temp_in_c: number | null;
     humidity: number | null;
     humidity_in: number | null;
