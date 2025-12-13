@@ -1,0 +1,12 @@
+name: saa-asema-integration-go
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: saa-asema-integration:local
+    container_name: saa-asema-integration-go
+    working_dir: /usr/src/app
+    volumes:
+      - .:/usr/src/app
+    command: sh -c "go run main.go"
