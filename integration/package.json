@@ -1,33 +1,33 @@
 {
-    "name": "saa-asema",
-    "version": "1.0.0",
-    "description": "Sääasema",
-    "license": "ISC",
-    "author": "Eppu Peltonen",
-    "type": "module",
-    "main": "index.js",
-    "scripts": {
-        "test": "echo \"Error: no test specified\" && exit 1",
-        "dev": "tsx --watch src/app.ts",
-        "start": "tsx src/app.ts",
-        "migrate:latest": "kysely migrate:latest",
-        "migrate:down": "kysely migrate:down"
-    },
-    "devDependencies": {
-        "@biomejs/biome": "2.3.8",
-        "@tsconfig/node-lts": "^22.0.2",
-        "@types/pg": "^8.15.6",
-        "tsx": "^4.20.6",
-        "typescript": "^5.9.3",
-        "webpack-cli": "^6.0.1"
-    },
-    "dependencies": {
-        "@types/express": "^5.0.3",
-        "dotenv": "^17.2.3",
-        "express": "^5.1.0",
-        "kysely": "^0.28.8",
-        "kysely-ctl": "^0.19.0",
-        "pg": "^8.16.3",
-        "socket.io-client": "^4.8.1"
-    }
+	"name": "saa-asema",
+	"version": "1.0.0",
+	"description": "Sääasema",
+	"license": "ISC",
+	"author": "Eppu Peltonen",
+	"type": "module",
+	"main": "index.js",
+	"scripts": {
+		"test": "echo \"Error: no test specified\" && exit 1",
+		"dev": "tsx --watch src/app.ts",
+		"start": "tsx src/app.ts",
+		"migrate:latest": "kysely migrate:latest",
+		"migrate:down": "kysely migrate:down"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.3.8",
+		"@tsconfig/node-lts": "^22.0.2",
+		"@types/pg": "^8.15.6",
+		"tsx": "^4.20.6",
+		"typescript": "^5.9.3",
+		"webpack-cli": "^6.0.1"
+	},
+	"dependencies": {
+		"@types/express": "^5.0.3",
+		"dotenv": "^17.2.3",
+		"express": "^5.1.0",
+		"kysely": "^0.28.8",
+		"kysely-ctl": "^0.19.0",
+		"pg": "^8.16.3",
+		"socket.io-client": "^4.8.1"
+	}
 }
