@@ -18,7 +18,7 @@ const getLocalizedDateTimeString = (utcDate: Date): string => {
     return `${capitalizedWeekday} ${day}.${month} klo ${hours}:${minutes}`;
 };
 
-const getLocalizedTimeString = (utcDate: Date): string => {
+const getLocalizedTimeString = (utcDate?: Date | null): string => {
     if (!utcDate) {
         return "";
     }
