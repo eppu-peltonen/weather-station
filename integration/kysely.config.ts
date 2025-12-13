@@ -9,21 +9,21 @@ const username = process.env.DB_USER;
 const password = process.env.DB_PASSWORD;
 
 if (!dbName || !username || !password) {
-    throw new Error("DB not configured. Missing environment variables.");
+	throw new Error("DB not configured. Missing environment variables.");
 }
 
 export default defineConfig({
-    dialect: new PostgresDialect({
-        pool: new Pool({
-            database: dbName,
-            host: host,
-            user: username,
-            password: password,
-            port: dbPort,
-            max: 10,
-        }),
-    }),
-    migrations: {
-        migrationFolder: "src/migrations",
-    },
+	dialect: new PostgresDialect({
+		pool: new Pool({
+			database: dbName,
+			host: host,
+			user: username,
+			password: password,
+			port: dbPort,
+			max: 10,
+		}),
+	}),
+	migrations: {
+		migrationFolder: "src/migrations",
+	},
 });
