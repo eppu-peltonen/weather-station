@@ -8,6 +8,7 @@ import (
 
 type Config struct {
 	DB PostgresConfig
+	AWConfig AWConfig
 }
 
 type PostgresConfig struct {
@@ -18,6 +19,14 @@ type PostgresConfig struct {
 	DbName string
 }
 
+type AWConfig struct {
+	BaseUrl string
+	RTBaseUrl string
+	DeviceMacAddress string
+	APIKey string
+	APPKey string
+}
+
 func LoadConfig() (*Config, error) {
 	cfg := &Config{
 		DB: PostgresConfig{
@@ -26,6 +35,13 @@ func LoadConfig() (*Config, error) {
 			Username: os.Getenv("DB_USER"),
 			Password: os.Getenv("DB_PASSWORD"),
 			DbName: os.Getenv("DB_NAME"),
+		},
+		AWConfig: AWConfig{
+			BaseUrl: os.Getenv("BASE_URL"),
+			RTBaseUrl: os.Getenv("RT_BASE_URL"),
+			DeviceMacAddress: os.Getenv("DEVICE_MAC_ADDRESS"),
+			APIKey: os.Getenv("API_KEY"),
+			APPKey: os.Getenv("APP_KEY"),
 		},
 	}
 
