@@ -8,7 +8,13 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-type Weather struct {
+type WeatherLog struct {
+	ID         int32
+	CreatedAt  pgtype.Timestamp
+	LogMessage pgtype.Text
+}
+
+type WeatherV2 struct {
 	ID              int32
 	DateUtc         pgtype.Int8
 	TempC           pgtype.Numeric
@@ -42,10 +48,4 @@ type Weather struct {
 	Loc             pgtype.Text
 	CreatedAt       pgtype.Timestamp
 	UpdatedAt       pgtype.Timestamp
-}
-
-type WeatherLog struct {
-	ID         int32
-	CreatedAt  pgtype.Timestamp
-	LogMessage pgtype.Text
 }

@@ -18,7 +18,7 @@ services:
       - API_KEY=${API_KEY}
       - APP_KEY=${APP_KEY}
     network_mode: bridge
-    working_dir: /usr/src/app
+    working_dir: /usr/src/app/src
     volumes:
       - .:/usr/src/app
     command: sh -c "go run ."
