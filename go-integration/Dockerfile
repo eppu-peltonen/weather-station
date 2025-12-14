@@ -10,4 +10,4 @@ COPY . .
 
 RUN go build -v -o /go-integration
 
-CMD [ "app" ]
+CMD [ "/go-integration" ]
