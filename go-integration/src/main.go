@@ -16,7 +16,7 @@ func main() {
 
 	queries := weather.New(pool)
 
-	fillWeatherData(ctx, queries)
+	weatherDataSync(ctx, queries)
 
 	defer pool.Close()
 }
