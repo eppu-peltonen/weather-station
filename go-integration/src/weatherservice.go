@@ -18,12 +18,12 @@ const RATE_LIMIT_DELAY_MS = 1000;
 /*
  Job that fills in missing weather data points at application startup. If empty database, will continue until no more historical data is found.
 */
-func fillWeatherData(ctx context.Context, queries *weather.Queries) {
+func weatherDataSync(ctx context.Context, queries *weather.Queries) {
 	fetchStart := time.Now()
 	totalDataPointsFetched := 0
 	batchNumber := 0
 
-	log.Printf("Starting data fill operation from %s", fetchStart.Format(time.RFC3339))
+	log.Printf("Starting data sync from %s", fetchStart.Format(time.RFC3339))
 
 	latestDate, err := queries.GetLatestDate(ctx)
 	if err != nil {
@@ -46,7 +46,7 @@ func fillWeatherData(ctx context.Context, queries *weather.Queries) {
 		}
 
 		if len(weatherData) == 0 {
-			log.Printf("[Batch %d] No more data available to fetch. Stopping data fill operation.", batchNumber)
+			log.Printf("[Batch %d] No more data available to fetch. Stopping data sync.", batchNumber)
 			batchNumber--
 			break
 		}
@@ -60,7 +60,7 @@ func fillWeatherData(ctx context.Context, queries *weather.Queries) {
 		for _, dataPoint := range weatherData {
 			newWeather := convertWeatherData(dataPoint)
 			if latestDate.Valid && (newWeather.Date.Time.Before(latestDate.Time) || newWeather.Date.Time.Equal(latestDate.Time)) {
-				log.Printf("[Batch %d] Reached existing data at %s. Stopping fill operation.", batchNumber, newWeather.Date.Time.Format(time.RFC3339))
+				log.Printf("[Batch %d] Reached existing data at %s. Stopping data sync.", batchNumber, newWeather.Date.Time.Format(time.RFC3339))
 				reachedExistingData = true
 				break
 			}
@@ -85,7 +85,7 @@ func fillWeatherData(ctx context.Context, queries *weather.Queries) {
 		earliestInBatch := weatherData[len(weatherData)-1]
 
 		if earliestInBatch.DateUTC == nil {
-			log.Printf("[Batch %d] No valid earliest date found in batch. Stopping fill operation.", batchNumber)
+			log.Printf("[Batch %d] No valid earliest date found in batch. Stopping data sync.", batchNumber)
 			break
 		}
 
@@ -94,7 +94,7 @@ func fillWeatherData(ctx context.Context, queries *weather.Queries) {
 		fetchStart = time.UnixMilli(*earliestInBatch.DateUTC).Add(-1 * time.Minute)
 
 		if fetchStart.After(previousEndDate) || fetchStart.Equal(previousEndDate) {
-			log.Printf("[Batch %d] Warning: Not progressing in dates, stopping to avoid infite loop.", batchNumber)
+			log.Printf("[Batch %d] Warning: Not progressing in dates, stopping data sync.", batchNumber)
 			break
 		}
 
@@ -104,7 +104,7 @@ func fillWeatherData(ctx context.Context, queries *weather.Queries) {
 		}
 	}
 
-	log.Printf("Data fill operation completed. Total batches: %d, Total data points fetched: %d", batchNumber, totalDataPointsFetched)
+	log.Printf("Data sync completed. Total batches: %d, Total data points fetched: %d", batchNumber, totalDataPointsFetched)
 }
 
 func fetchWeatherData(ctx context.Context, startDate time.Time, limit int) ([]WeatherData, error) {
