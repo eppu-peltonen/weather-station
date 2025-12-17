@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
@@ -12,7 +13,7 @@ func float64ToPgNumeric(f *float64) pgtype.Numeric {
 	}
 
 	var num pgtype.Numeric
-	err := num.Scan(*f)
+	err := num.Scan(fmt.Sprintf("%.15g", *f))
 	if err != nil {
 		return pgtype.Numeric{Valid: false}
 	}
