@@ -1,11 +1,11 @@
 -- name: GetLatestWeather :one
-SELECT temp_c FROM weather_v2 ORDER BY date DESC LIMIT 1;
+SELECT temp_c FROM weather ORDER BY date DESC LIMIT 1;
 
 -- name: GetLatestDate :one
-SELECT date FROM weather_v2 ORDER BY date DESC LIMIT 1;
+SELECT date FROM weather ORDER BY date DESC LIMIT 1;
 
 -- name: InsertWeather :exec
-INSERT INTO weather_v2 (
+INSERT INTO weather (
     date_utc,
     temp_c,
     humidity,
