@@ -105,7 +105,6 @@ func fillWeatherData(ctx context.Context, queries *weather.Queries) {
 	}
 
 	log.Printf("Data fill operation completed. Total batches: %d, Total data points fetched: %d", batchNumber, totalDataPointsFetched)
-	log.Printf("Time elapsed %s", time.Since(fetchStart).String())
 }
 
 func fetchWeatherData(ctx context.Context, startDate time.Time, limit int) ([]WeatherData, error) {
