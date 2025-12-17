@@ -12,7 +12,7 @@ import (
 )
 
 const getLatestDate = `-- name: GetLatestDate :one
-SELECT date FROM weather_v2 ORDER BY date DESC LIMIT 1
+SELECT date FROM weather ORDER BY date DESC LIMIT 1
 `
 
 func (q *Queries) GetLatestDate(ctx context.Context) (pgtype.Timestamp, error) {
@@ -23,7 +23,7 @@ func (q *Queries) GetLatestDate(ctx context.Context) (pgtype.Timestamp, error) {
 }
 
 const getLatestWeather = `-- name: GetLatestWeather :one
-SELECT temp_c FROM weather_v2 ORDER BY date DESC LIMIT 1
+SELECT temp_c FROM weather ORDER BY date DESC LIMIT 1
 `
 
 func (q *Queries) GetLatestWeather(ctx context.Context) (pgtype.Numeric, error) {
@@ -34,7 +34,7 @@ func (q *Queries) GetLatestWeather(ctx context.Context) (pgtype.Numeric, error) 
 }
 
 const insertWeather = `-- name: InsertWeather :exec
-INSERT INTO weather_v2 (
+INSERT INTO weather (
     date_utc,
     temp_c,
     humidity,

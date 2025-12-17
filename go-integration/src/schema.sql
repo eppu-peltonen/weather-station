@@ -1,4 +1,4 @@
-CREATE TABLE weather_v2 (
+CREATE TABLE weather (
     id SERIAL PRIMARY KEY,
     date_utc BIGINT,
     temp_c NUMERIC,
