@@ -18,5 +18,7 @@ func main() {
 
 	weatherDataSync(ctx, queries)
 
+	connectRealtimeApi(ctx, queries)
+
 	defer pool.Close()
 }
