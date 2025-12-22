@@ -1,0 +1,264 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log"
+	"net/url"
+	"os"
+	"os/signal"
+	"saa-asema/integration/weather"
+	"time"
+
+	"github.com/gorilla/websocket"
+)
+
+func connectRealtimeApi(ctx context.Context, queries *weather.Queries) {
+	cfg, err := LoadConfig()
+
+	apiKey := cfg.AWConfig.APIKey
+	applicationKey := cfg.AWConfig.APPKey
+
+	if err != nil {
+		panic("Cannot load config: " + err.Error())
+	}
+
+	dialer := websocket.Dialer{
+		EnableCompression: false,
+	}
+
+	wsUrl := url.URL{
+		Scheme: "wss",
+		Host: cfg.AWConfig.RTBaseUrl,
+		RawQuery: fmt.Sprintf(
+    		"api=1&applicationKey=%s&apiKey=%s&transport=websocket&EIO=3",
+    		applicationKey, apiKey,
+		),
+	}
+
+	conn, _, err := dialer.Dial(wsUrl.String(), nil)
+
+	if err != nil {
+		log.Fatal("Websocket dial error: ", err)
+	}
+
+	log.Println("Connected to Realtime API")
+
+	defer conn.Close()
+
+	copyCtx, stop := signal.NotifyContext(ctx, os.Interrupt)
+
+	defer stop()
+
+	go readLoop(conn, apiKey, queries, ctx)
+
+	<-copyCtx.Done()
+
+	log.Println("Shutting down...")
+
+	closeMsg := websocket.FormatCloseMessage(websocket.CloseNormalClosure, "Client shutdown")
+
+	conn.WriteControl(websocket.CloseMessage, closeMsg, time.Now())
+}
+
+func handleEvent(msg []byte) {
+	var event RealtimeResponse
+	if err := json.Unmarshal(msg, &event); err != nil {
+		log.Println("Unmarshal error: ", err)
+	}
+}
+
+func readLoop(conn *websocket.Conn, apiKey string, queries *weather.Queries, ctx context.Context) {
+	for {
+		_, msg, err := conn.ReadMessage()
+		if err != nil {
+			log.Println("read error: ", err)
+			return
+		}
+
+		if len(msg) == 0 {
+			continue
+		}
+
+		switch msg[0] {
+		case '0':
+			var open struct {
+				PingInterval int `json:"PingInterval"`
+			}
+			if err := json.Unmarshal(msg[1:], &open); err != nil {
+				log.Println("open parse error: ", err)
+				continue
+			}
+
+			pingInterval := time.Duration(open.PingInterval) * time.Millisecond
+			
+			conn.WriteMessage(websocket.TextMessage, []byte("40"))
+			subscribe(conn, apiKey)
+
+			go pingLoop(conn, pingInterval)
+
+		case '2':
+			conn.WriteMessage(websocket.TextMessage, []byte("3"))
+
+		case '4':
+			handleSocketIO(msg[1:], queries, ctx)
+
+		default:
+			log.Println("unknown frame: ", string(msg))
+		}
+	}
+}
+
+func pingLoop(conn *websocket.Conn, interval time.Duration) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for range ticker.C {
+		conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
+        if err := conn.WriteMessage(websocket.TextMessage, []byte("2")); err != nil {
+            log.Println("ping error:", err)
+            return
+        }
+	}
+}
+
+func handleSocketIO(msg []byte, queries *weather.Queries, ctx context.Context) {
+	if string(msg) == "0" {
+		log.Println("socket.io connected")
+		return
+	}
+
+	if len(msg) > 1 && msg[0] == '2' {
+		var payload []json.RawMessage
+		if err := json.Unmarshal(msg[1:], &payload); err != nil {
+			log.Println("event parse error: ", err)
+			return
+		}
+
+		event := string(payload[0])
+		data := payload[1]
+
+		switch event {
+		case `"data"`:
+			handleRealtimeData(data, queries, ctx)
+		default:
+			log.Println("event:", event)
+		}
+	}
+}
+
+func subscribe(conn *websocket.Conn, apiKey string) {
+	msg := []byte(fmt.Sprintf(`42["subscribe",{"apiKeys":["%s"]}]`, apiKey))
+
+	conn.WriteMessage(websocket.TextMessage, msg)
+}
+
+func handleRealtimeData(raw json.RawMessage, queries *weather.Queries, ctx context.Context) {
+	var response RealtimeResponse
+	if err := json.Unmarshal(raw, &response); err != nil {
+		log.Println("json unmarshal error: ", err)
+		return
+	}
+
+	responseDate := time.UnixMilli(*response.DateUTC)
+
+	if responseDate.Minute() % 5 != 0 {
+		return
+	}
+
+	newWeather := convertRealtimeDatatoDb(response)
+
+	err := queries.InsertWeather(ctx, newWeather)
+	if err != nil {
+		log.Println("InsertWeather error: ", err)
+	}
+
+	log.Printf("Inserted realtime data for %s", responseDate.Format(time.RFC3339))
+}
+
+type RealtimeResponse struct {
+	MacAddress string `json:"macAddress"`
+	DateUTC    *int64  `json:"dateutc"`
+	Date       string `json:"date"`
+	WindDir        *float64 `json:"winddir,omitempty"`
+	WindSpeedMPH   *float64 `json:"windspeedmph,omitempty"`
+	WindGustMPH    *float64 `json:"windgustmph,omitempty"`
+	MaxDailyGust   *float64 `json:"maxdailygust,omitempty"`
+	WindGustDir    *float64 `json:"windgustdir,omitempty"`
+	WindDirAvg2m   *float64 `json:"winddir_avg2m,omitempty"`
+	WindSpdAvg2m   *float64 `json:"windspdmph_avg2m,omitempty"`
+	WindDirAvg10m  *float64 `json:"winddir_avg10m,omitempty"`
+	WindSpdAvg10m  *float64 `json:"windspdmph_avg10m,omitempty"`
+	TempF          *float64 `json:"tempf,omitempty"`
+	Humidity       *int8 `json:"humidity,omitempty"`
+	BaromRelIn     *float64 `json:"baromrelin,omitempty"`
+	BaromAbsIn     *float64 `json:"baromabsin,omitempty"`
+	TempInF        *float64 `json:"tempinf,omitempty"`
+	HumidityIn     *int8 `json:"humidityin,omitempty"`
+	HourlyRainIn   *float64 `json:"hourlyrainin,omitempty"`
+	DailyRainIn    *float64 `json:"dailyrainin,omitempty"`
+	MonthlyRainIn  *float64 `json:"monthlyrainin,omitempty"`
+	YearlyRainIn   *float64 `json:"yearlyrainin,omitempty"`
+	FeelsLike      *float64 `json:"feelsLike,omitempty"`
+	DewPoint       *float64 `json:"dewPoint,omitempty"`
+	TZ             *string  `json:"tz,omitempty"`
+	Device *Device `json:"device,omitempty"`
+}
+
+type LastData struct {
+	DateUTC *int64  `json:"dateutc"`
+	Date    string `json:"date"`
+	WindDir        *float64 `json:"winddir,omitempty"`
+	WindSpeedMPH   *float64 `json:"windspeedmph,omitempty"`
+	WindGustMPH    *float64 `json:"windgustmph,omitempty"`
+	MaxDailyGust   *float64 `json:"maxdailygust,omitempty"`
+	WindGustDir    *float64 `json:"windgustdir,omitempty"`
+	WindDirAvg2m   *float64 `json:"winddir_avg2m,omitempty"`
+	WindSpdAvg2m   *float64 `json:"windspdmph_avg2m,omitempty"`
+	WindDirAvg10m  *float64 `json:"winddir_avg10m,omitempty"`
+	WindSpdAvg10m  *float64 `json:"windspdmph_avg10m,omitempty"`
+	TempF          *float64 `json:"tempf,omitempty"`
+	Humidity       *float64 `json:"humidity,omitempty"`
+	BaromRelIn     *float64 `json:"baromrelin,omitempty"`
+	BaromAbsIn     *float64 `json:"baromabsin,omitempty"`
+	TempInF        *float64 `json:"tempinf,omitempty"`
+	HumidityIn     *int8 `json:"humidityin,omitempty"`
+	HourlyRainIn   *float64 `json:"hourlyrainin,omitempty"`
+	DailyRainIn    *float64 `json:"dailyrainin,omitempty"`
+	MonthlyRainIn  *float64 `json:"monthlyrainin,omitempty"`
+	YearlyRainIn   *float64 `json:"yearlyrainin,omitempty"`
+	FeelsLike      *float64 `json:"feelsLike,omitempty"`
+	DewPoint       *float64 `json:"dewPoint,omitempty"`
+	DeviceID       *string  `json:"deviceId,omitempty"`
+	TZ             *string  `json:"tz,omitempty"`
+}
+
+type Device struct {
+	MacAddress string     `json:"macAddress"`
+	Info       DeviceInfo `json:"info"`
+	LastData   *LastData  `json:"lastData,omitempty"`
+	APIKey     *string    `json:"apiKey,omitempty"`
+}
+
+type DeviceInfo struct {
+	Name      string      `json:"name"`
+	Coords    *CoordsWrap `json:"coords,omitempty"`
+	Address   *string     `json:"address,omitempty"`
+	Location  *string     `json:"location,omitempty"`
+	Elevation *float64    `json:"elevation,omitempty"`
+	Geo       *GeoPoint   `json:"geo,omitempty"`
+}
+
+type CoordsWrap struct {
+	Coords Coordinates `json:"coords"`
+}
+
+type Coordinates struct {
+	Lat *float64 `json:"lat"`
+	Lon *float64 `json:"lon"`
+}
+
+type GeoPoint struct {
+	Type        string     `json:"type"`
+	Coordinates [2]float64 `json:"coordinates"`
+}
