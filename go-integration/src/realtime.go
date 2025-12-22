@@ -51,7 +51,7 @@ func connectRealtimeApi(ctx context.Context, queries *weather.Queries) {
 
 	defer stop()
 
-	go readLoop(conn, apiKey)
+	go readLoop(conn, apiKey, queries, ctx)
 
 	<-copyCtx.Done()
 
@@ -69,7 +69,7 @@ func handleEvent(msg []byte) {
 	}
 }
 
-func readLoop(conn *websocket.Conn, apiKey string) {
+func readLoop(conn *websocket.Conn, apiKey string, queries *weather.Queries, ctx context.Context) {
 	for {
 		_, msg, err := conn.ReadMessage()
 		if err != nil {
@@ -81,7 +81,6 @@ func readLoop(conn *websocket.Conn, apiKey string) {
 			continue
 		}
 
-		// engine.io open
 		switch msg[0] {
 		case '0':
 			var open struct {
@@ -93,24 +92,17 @@ func readLoop(conn *websocket.Conn, apiKey string) {
 			}
 
 			pingInterval := time.Duration(open.PingInterval) * time.Millisecond
-			log.Println("engine.io open, pinginterval: ", pingInterval)
-
-			// socket.io connect (40)
+			
 			conn.WriteMessage(websocket.TextMessage, []byte("40"))
-
-			// subscribe
 			subscribe(conn, apiKey)
 
 			go pingLoop(conn, pingInterval)
 
 		case '2':
 			conn.WriteMessage(websocket.TextMessage, []byte("3"))
-		
-		case '3':
-			log.Println("pong received")
 
 		case '4':
-			handleSocketIO(msg[1:])
+			handleSocketIO(msg[1:], queries, ctx)
 
 		default:
 			log.Println("unknown frame: ", string(msg))
@@ -130,7 +122,7 @@ func pingLoop(conn *websocket.Conn, interval time.Duration) {
 	}
 }
 
-func handleSocketIO(msg []byte) {
+func handleSocketIO(msg []byte, queries *weather.Queries, ctx context.Context) {
 	if string(msg) == "0" {
 		log.Println("socket.io connected")
 		return
@@ -148,7 +140,7 @@ func handleSocketIO(msg []byte) {
 
 		switch event {
 		case `"data"`:
-			handleRealtimeData(data)
+			handleRealtimeData(data, queries, ctx)
 		default:
 			log.Println("event:", event)
 		}
@@ -161,19 +153,32 @@ func subscribe(conn *websocket.Conn, apiKey string) {
 	conn.WriteMessage(websocket.TextMessage, msg)
 }
 
-func handleRealtimeData(raw json.RawMessage) {
+func handleRealtimeData(raw json.RawMessage, queries *weather.Queries, ctx context.Context) {
 	var response RealtimeResponse
 	if err := json.Unmarshal(raw, &response); err != nil {
 		log.Println("json unmarshal error: ", err)
 		return
 	}
 
-	log.Printf("Realtime update: %+v\n", response)
+	responseDate := time.UnixMilli(*response.DateUTC)
+
+	if responseDate.Minute() % 5 != 0 {
+		return
+	}
+
+	newWeather := convertRealtimeDatatoDb(response)
+
+	err := queries.InsertWeather(ctx, newWeather)
+	if err != nil {
+		log.Println("InsertWeather error: ", err)
+	}
+
+	log.Printf("Inserted realtime data for %s", responseDate.Format(time.RFC3339))
 }
 
 type RealtimeResponse struct {
 	MacAddress string `json:"macAddress"`
-	DateUTC    int64  `json:"dateutc"`
+	DateUTC    *int64  `json:"dateutc"`
 	Date       string `json:"date"`
 	WindDir        *float64 `json:"winddir,omitempty"`
 	WindSpeedMPH   *float64 `json:"windspeedmph,omitempty"`
@@ -185,11 +190,11 @@ type RealtimeResponse struct {
 	WindDirAvg10m  *float64 `json:"winddir_avg10m,omitempty"`
 	WindSpdAvg10m  *float64 `json:"windspdmph_avg10m,omitempty"`
 	TempF          *float64 `json:"tempf,omitempty"`
-	Humidity       *float64 `json:"humidity,omitempty"`
+	Humidity       *int8 `json:"humidity,omitempty"`
 	BaromRelIn     *float64 `json:"baromrelin,omitempty"`
 	BaromAbsIn     *float64 `json:"baromabsin,omitempty"`
 	TempInF        *float64 `json:"tempinf,omitempty"`
-	HumidityIn     *float64 `json:"humidityin,omitempty"`
+	HumidityIn     *int8 `json:"humidityin,omitempty"`
 	HourlyRainIn   *float64 `json:"hourlyrainin,omitempty"`
 	DailyRainIn    *float64 `json:"dailyrainin,omitempty"`
 	MonthlyRainIn  *float64 `json:"monthlyrainin,omitempty"`
@@ -201,7 +206,7 @@ type RealtimeResponse struct {
 }
 
 type LastData struct {
-	DateUTC int64  `json:"dateutc"`
+	DateUTC *int64  `json:"dateutc"`
 	Date    string `json:"date"`
 	WindDir        *float64 `json:"winddir,omitempty"`
 	WindSpeedMPH   *float64 `json:"windspeedmph,omitempty"`
@@ -217,7 +222,7 @@ type LastData struct {
 	BaromRelIn     *float64 `json:"baromrelin,omitempty"`
 	BaromAbsIn     *float64 `json:"baromabsin,omitempty"`
 	TempInF        *float64 `json:"tempinf,omitempty"`
-	HumidityIn     *float64 `json:"humidityin,omitempty"`
+	HumidityIn     *int8 `json:"humidityin,omitempty"`
 	HourlyRainIn   *float64 `json:"hourlyrainin,omitempty"`
 	DailyRainIn    *float64 `json:"dailyrainin,omitempty"`
 	MonthlyRainIn  *float64 `json:"monthlyrainin,omitempty"`
@@ -249,8 +254,8 @@ type CoordsWrap struct {
 }
 
 type Coordinates struct {
-	Lat float64 `json:"lat"`
-	Lon float64 `json:"lon"`
+	Lat *float64 `json:"lat"`
+	Lon *float64 `json:"lon"`
 }
 
 type GeoPoint struct {

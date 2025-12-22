@@ -58,7 +58,7 @@ func weatherDataSync(ctx context.Context, queries *weather.Queries) {
 		reachedExistingData := false
 
 		for _, dataPoint := range weatherData {
-			newWeather := convertWeatherData(dataPoint)
+			newWeather := convertWeatherDataToDb(dataPoint)
 			if latestDate.Valid && (newWeather.Date.Time.Before(latestDate.Time) || newWeather.Date.Time.Equal(latestDate.Time)) {
 				log.Printf("[Batch %d] Reached existing data at %s. Stopping data sync.", batchNumber, newWeather.Date.Time.Format(time.RFC3339))
 				reachedExistingData = true
@@ -148,39 +148,4 @@ func fetchWeatherData(ctx context.Context, startDate time.Time, limit int) ([]We
 	}
 
 	return weatherData, nil
-}
-
-func convertWeatherData(data WeatherData) weather.InsertWeatherParams {
-	return weather.InsertWeatherParams{
-		DateUtc: int64ToPgInt8(data.DateUTC),
-		TempC: float64ToPgNumeric(fahrenheitToCelsius(data.TempF)),
-		Humidity: int8ToPgInt4(data.Humidity),
-		WindSpeedKph: float64ToPgNumeric(mphToKph(data.WindSpeedMPH)),
-		WindGustKph: float64ToPgNumeric(mphToKph(data.WindGustMPH)),
-		MaxDailyGustKph: float64ToPgNumeric(mphToKph(data.MaxDailyGust)),
-		WindDir: float64ToPgInt4(data.WindDir),
-		WindDirAvg10m: float64ToPgInt4(data.WindDirAvg10m),
-		Uv: float64ToPgInt4(data.UV),
-		SolarRadiation: float64ToPgNumeric(data.SolarRadiation),
-		HourlyRainMm: float64ToPgNumeric(inchesToMm(data.HourlyRainIn)),
-		EventRainMm: float64ToPgNumeric(inchesToMm(data.EventRainIn)),
-		DailyRainMm: float64ToPgNumeric(inchesToMm(data.DailyRainIn)),
-		WeeklyRainMm: float64ToPgNumeric(inchesToMm(data.WeeklyRainIn)),
-		MonthlyRainMm: float64ToPgNumeric(inchesToMm(data.MonthlyRainIn)),
-		YearlyRainMm: float64ToPgNumeric(inchesToMm(data.YearlyRainIn)),
-		BattOut: int8ToPgInt4(data.BattOut),
-		TempInC: float64ToPgNumeric(fahrenheitToCelsius(data.TempInF)),
-		HumidityIn: int8ToPgInt4(data.HumidityIn),
-		BaromRelIn: float64ToPgNumeric(inHgtoHpa(data.BaromRelIn)),
-		BaromAbsIn: float64ToPgNumeric(inHgtoHpa(data.BaromAbsIn)),
-		BattIn: int8ToPgInt4(data.BattIn),
-		FeelsLike: float64ToPgNumeric(fahrenheitToCelsius(data.FeelsLike)),
-		FeelsLikeIn: float64ToPgNumeric(fahrenheitToCelsius(data.FeelsLikeIn)),
-		DewPoint: float64ToPgNumeric(fahrenheitToCelsius(data.DewPoint)),
-		DewPointIn: float64ToPgNumeric(fahrenheitToCelsius(data.DewPointIn)),
-		LastRain: stringPtrToPgTimestamp(data.LastRain),
-		Date: stringToPgTimestamp(data.Date),
-		Pass: stringPtrToPgText(data.Passkey),
-		Loc: stringPtrToPgText(data.Loc),
-	}	
 }
