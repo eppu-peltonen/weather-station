@@ -18,4 +18,6 @@ services:
       - DEVICE_MAC_ADDRESS=${DEVICE_MAC_ADDRESS}
       - API_KEY=${API_KEY}
       - APP_KEY=${APP_KEY}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     network_mode: bridge
