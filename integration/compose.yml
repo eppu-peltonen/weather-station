@@ -14,11 +14,8 @@ services:
       - DB_USER=${DB_USER}
       - DB_PASSWORD=${DB_PASSWORD}
       - BASE_URL=${BASE_URL}
+      - RT_BASE_URL=${RT_BASE_URL}
       - DEVICE_MAC_ADDRESS=${DEVICE_MAC_ADDRESS}
       - API_KEY=${API_KEY}
       - APP_KEY=${APP_KEY}
     network_mode: bridge
-    working_dir: /usr/src/app/src
-    volumes:
-      - .:/usr/src/app
-    command: sh -c "go run ."
