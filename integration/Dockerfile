@@ -8,6 +8,6 @@ RUN go mod download
 
 COPY . .
 
-RUN go build -v -o /go-integration
+RUN go build -v -o /integration
 
-CMD [ "/go-integration" ]
+CMD [ "/integration" ]
