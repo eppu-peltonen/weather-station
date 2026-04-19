@@ -140,3 +140,17 @@ func (q *Queries) InsertWeather(ctx context.Context, arg InsertWeatherParams) er
 	)
 	return err
 }
+
+const insertWeatherLog = `-- name: InsertWeatherLog :exec
+INSERT INTO weather_log (level, log_message) VALUES ($1, $2)
+`
+
+type InsertWeatherLogParams struct {
+	Level      string
+	LogMessage pgtype.Text
+}
+
+func (q *Queries) InsertWeatherLog(ctx context.Context, arg InsertWeatherLogParams) error {
+	_, err := q.db.Exec(ctx, insertWeatherLog, arg.Level, arg.LogMessage)
+	return err
+}

@@ -10,6 +10,7 @@ import { roundToPrecision } from "../helpers.ts";
 import {
     getMinMaxValues,
     getMonthlyAverages,
+    getWeatherLogs,
 } from "../services/weatherService.ts";
 
 const weatherRouter = express.Router();
@@ -166,5 +167,22 @@ weatherRouter.get(
         res.json(result);
     },
 );
+
+weatherRouter.get("/logs", async (req: Request, res: Response) => {
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const pageSize = Math.min(100, Math.max(1, Number(req.query.pageSize) || 50));
+    const startDate = typeof req.query.startDate === "string" ? req.query.startDate : undefined;
+    const endDate = typeof req.query.endDate === "string" ? req.query.endDate : undefined;
+
+    if (startDate && Number.isNaN(Date.parse(startDate))) {
+        return res.status(400).json({ message: "Invalid startDate parameter" });
+    }
+    if (endDate && Number.isNaN(Date.parse(endDate))) {
+        return res.status(400).json({ message: "Invalid endDate parameter" });
+    }
+
+    const result = await getWeatherLogs({ startDate, endDate, page, pageSize });
+    res.json(result);
+});
 
 export default weatherRouter;

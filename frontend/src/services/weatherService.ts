@@ -1,8 +1,10 @@
 import { apiGet } from "../api";
 import type {
+    PaginatedResponse,
     ValueByMonthDto,
     ValueByYearDto,
     WeatherLatestDto,
+    WeatherLogDto,
 } from "../dtos";
 
 const getLatestWeather = async () => {
@@ -29,6 +31,21 @@ const getAvgTempsByYear = async (year: number | null) => {
     return apiGet<ValueByYearDto[]>(`/api/avgTempsByYear/${year}`);
 };
 
+const getWeatherLogs = async (params: {
+    page: number;
+    pageSize: number;
+    startDate?: string;
+    endDate?: string;
+}) => {
+    const searchParams = new URLSearchParams({
+        page: String(params.page),
+        pageSize: String(params.pageSize),
+    });
+    if (params.startDate) searchParams.set("startDate", params.startDate);
+    if (params.endDate) searchParams.set("endDate", params.endDate);
+    return apiGet<PaginatedResponse<WeatherLogDto>>(`/api/logs?${searchParams}`);
+};
+
 export {
     getLatestWeather,
     getMonthlyAverageTemperatures,
@@ -36,4 +53,5 @@ export {
     getMonthlyRain,
     getWeatherDataYears,
     getAvgTempsByYear,
+    getWeatherLogs,
 };

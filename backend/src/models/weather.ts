@@ -5,9 +5,11 @@ import type {
     Selectable,
     Updateable,
 } from "kysely";
+import type { WeatherLogTable } from "./weatherLog";
 
 export interface Database {
     weather: WeatherTable;
+    weather_log: WeatherLogTable;
 }
 
 export interface WeatherTable {

@@ -20,3 +20,18 @@ export type ValueByYearDto = {
     month: number;
     value: number | null;
 };
+
+export type WeatherLogDto = {
+    id: number;
+    created_at: string;
+    level: string;
+    log_message: string | null;
+};
+
+export type PaginatedResponse<T> = {
+    data: T[];
+    total: number;
+    page: number;
+    pageSize: number;
+    totalPages: number;
+};
