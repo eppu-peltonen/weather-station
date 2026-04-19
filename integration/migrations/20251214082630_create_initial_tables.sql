@@ -1,6 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
-CREATE TABLE weather (
+CREATE TABLE IF NOT EXISTS weather (
     id SERIAL PRIMARY KEY,
     date_utc BIGINT,
     temp_c NUMERIC,
