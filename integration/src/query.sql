@@ -41,3 +41,6 @@ INSERT INTO weather (
     $11, $12, $13, $14, $15, $16, $17, $18, $19, $20,
     $21, $22, $23, $24, $25, $26, $27, $28, $29, $30
 );
+
+-- name: InsertWeatherLog :exec
+INSERT INTO weather_log (level, log_message) VALUES ($1, $2);

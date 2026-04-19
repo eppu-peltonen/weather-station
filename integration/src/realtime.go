@@ -40,7 +40,8 @@ func connectRealtimeApi(ctx context.Context, queries *weather.Queries) {
 	conn, _, err := dialer.Dial(wsUrl.String(), nil)
 
 	if err != nil {
-		log.Fatal("Websocket dial error: ", err)
+		logError(ctx, queries, "error", fmt.Sprintf("Websocket dial error: %s", err))
+		log.Fatal(err)
 	}
 
 	log.Println("Connected to Realtime API")
@@ -73,7 +74,7 @@ func readLoop(conn *websocket.Conn, apiKey string, queries *weather.Queries, ctx
 	for {
 		_, msg, err := conn.ReadMessage()
 		if err != nil {
-			log.Println("read error: ", err)
+			logError(ctx, queries, "error", fmt.Sprintf("read error: %s", err))
 			return
 		}
 
@@ -87,7 +88,7 @@ func readLoop(conn *websocket.Conn, apiKey string, queries *weather.Queries, ctx
 				PingInterval int `json:"PingInterval"`
 			}
 			if err := json.Unmarshal(msg[1:], &open); err != nil {
-				log.Println("open parse error: ", err)
+				logError(ctx, queries, "error", fmt.Sprintf("open parse error: %s", err))
 				continue
 			}
 
@@ -131,7 +132,7 @@ func handleSocketIO(msg []byte, queries *weather.Queries, ctx context.Context) {
 	if len(msg) > 1 && msg[0] == '2' {
 		var payload []json.RawMessage
 		if err := json.Unmarshal(msg[1:], &payload); err != nil {
-			log.Println("event parse error: ", err)
+			logError(ctx, queries, "error", fmt.Sprintf("event parse error: %s", err))
 			return
 		}
 
@@ -156,7 +157,7 @@ func subscribe(conn *websocket.Conn, apiKey string) {
 func handleRealtimeData(raw json.RawMessage, queries *weather.Queries, ctx context.Context) {
 	var response RealtimeResponse
 	if err := json.Unmarshal(raw, &response); err != nil {
-		log.Println("json unmarshal error: ", err)
+		logError(ctx, queries, "error", fmt.Sprintf("json unmarshal error: %s", err))
 		return
 	}
 
@@ -170,7 +171,7 @@ func handleRealtimeData(raw json.RawMessage, queries *weather.Queries, ctx conte
 
 	err := queries.InsertWeather(ctx, newWeather)
 	if err != nil {
-		log.Println("InsertWeather error: ", err)
+		logError(ctx, queries, "error", fmt.Sprintf("InsertWeather error: %s", err))
 	}
 
 	log.Printf("Inserted realtime data for %s", responseDate.Format(time.RFC3339))

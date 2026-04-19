@@ -42,6 +42,7 @@ func weatherDataSync(ctx context.Context, queries *weather.Queries) {
 		log.Printf("[Batch %d] Fetching data from %s", batchNumber, fetchStart.Format(time.RFC3339))
 		weatherData, err := fetchWeatherData(ctx, fetchStart, DATA_LIMIT)
 		if err != nil {
+			logError(ctx, queries, "error", fmt.Sprintf("fetchWeatherData failed: %s", err))
 			log.Fatal(err)
 		}
 
@@ -67,6 +68,7 @@ func weatherDataSync(ctx context.Context, queries *weather.Queries) {
 
 			err := queries.InsertWeather(ctx, newWeather)
 			if err != nil {
+				logError(ctx, queries, "error", fmt.Sprintf("InsertWeather failed: %s", err))
 				skippedCount++
 				continue
 			}

@@ -40,7 +40,8 @@ CREATE INDEX weather_date_idx
 CREATE TABLE weather_log (
 	id SERIAL PRIMARY KEY,
 	created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-	log_message varchar(255)
+	level VARCHAR(10) NOT NULL DEFAULT 'error',
+	log_message TEXT
 );
 
 CREATE INDEX weather_log_created_at_idx

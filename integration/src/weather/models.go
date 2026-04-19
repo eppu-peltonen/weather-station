@@ -47,5 +47,6 @@ type Weather struct {
 type WeatherLog struct {
 	ID         int32
 	CreatedAt  pgtype.Timestamp
+	Level      string
 	LogMessage pgtype.Text
 }

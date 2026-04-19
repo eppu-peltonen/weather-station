@@ -27,3 +27,18 @@ export type MinMaxDto = {
     max: number | null;
     maxAt: Date | null;
 };
+
+export type WeatherLogDto = {
+    id: number;
+    created_at: Date;
+    level: string;
+    log_message: string | null;
+};
+
+export type PaginatedResponse<T> = {
+    data: T[];
+    total: number;
+    page: number;
+    pageSize: number;
+    totalPages: number;
+};
