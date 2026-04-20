@@ -97,10 +97,13 @@ func readLoop(conn *websocket.Conn, apiKey string, queries *weather.Queries, ctx
 			conn.WriteMessage(websocket.TextMessage, []byte("40"))
 			subscribe(conn, apiKey)
 
-			go pingLoop(conn, pingInterval)
+			go pingLoop(conn, pingInterval, queries, ctx)
 
 		case '2':
 			conn.WriteMessage(websocket.TextMessage, []byte("3"))
+
+		case '3':
+			// pong from server, ignore
 
 		case '4':
 			handleSocketIO(msg[1:], queries, ctx)
@@ -111,15 +114,15 @@ func readLoop(conn *websocket.Conn, apiKey string, queries *weather.Queries, ctx
 	}
 }
 
-func pingLoop(conn *websocket.Conn, interval time.Duration) {
+func pingLoop(conn *websocket.Conn, interval time.Duration, queries *weather.Queries, ctx context.Context) {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 	for range ticker.C {
 		conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
-        if err := conn.WriteMessage(websocket.TextMessage, []byte("2")); err != nil {
-            log.Println("ping error:", err)
-            return
-        }
+		if err := conn.WriteMessage(websocket.TextMessage, []byte("2")); err != nil {
+			logError(ctx, queries, "error", fmt.Sprintf("ping error: %s", err))
+			return
+		}
 	}
 }
 
