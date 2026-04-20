@@ -15,18 +15,13 @@ services:
             - VITE_CLIENT_PORT=${VITE_CLIENT_PORT}
             - __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=${__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS}
     saa-asema-api:
-        image: node:24-alpine3.22
+        build:
+            context: ./backend/src
         container_name: saa-asema-api
-        working_dir: /usr/src/app
-        volumes:
-            - ./backend:/usr/src/app
-            - /usr/src/app/node_modules
-        command: sh -c "npm install && npm start"
         ports:
             - "${API_PORT}:${API_PORT}"
         environment:
             - API_PORT=${API_PORT}
-            - CLIENT_PORT=${CLIENT_PORT}
             - DB_HOST=host.docker.internal
             - DB_PORT=${DB_PORT}
             - DB_NAME=${DB_NAME}
