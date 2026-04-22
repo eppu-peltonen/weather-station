@@ -44,9 +44,16 @@ type Weather struct {
 	UpdatedAt       pgtype.Timestamp
 }
 
+type InboundMessage struct {
+	ID        int32
+	Message   pgtype.Text
+	CreatedAt pgtype.Timestamp
+}
+
 type WeatherLog struct {
-	ID         int32
-	CreatedAt  pgtype.Timestamp
-	Level      string
-	LogMessage pgtype.Text
+	ID               int32
+	CreatedAt        pgtype.Timestamp
+	Level            string
+	LogMessage       pgtype.Text
+	InboundMessageID pgtype.Int4
 }

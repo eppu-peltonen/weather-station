@@ -6,7 +6,7 @@ const Header = () => {
         { name: "Etusivu", link: "/" },
         { name: "Kuvaajat", link: "/graph" },
         { name: "Tilastot", link: "/stats" },
-        { name: "Lokit", link: "/logs" },
+        { name: "Sanomat", link: "/logs" },
     ];
 
     return (

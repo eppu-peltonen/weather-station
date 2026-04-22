@@ -23,6 +23,8 @@ func registerRoutes(r *gin.Engine, pool *pgxpool.Pool) {
 	api.GET("/weatherDataYears", handleWeatherDataYears(pool))
 	api.GET("/avgTempsByYear/:year", handleAvgTempsByYear(pool))
 	api.GET("/logs", handleLogs(pool))
+	api.GET("/messages", handleMessages(pool))
+	api.GET("/messages/:id", handleMessageDetail(pool))
 }
 
 func handleLatest(pool *pgxpool.Pool) gin.HandlerFunc {
@@ -160,6 +162,74 @@ func handleLogs(pool *pgxpool.Pool) gin.HandlerFunc {
 		result, err := getWeatherLogs(c.Request.Context(), pool, startDate, endDate, page, pageSize)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"message": "Internal server error"})
+			return
+		}
+		c.JSON(http.StatusOK, result)
+	}
+}
+
+func handleMessages(pool *pgxpool.Pool) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
+		if err != nil || page < 1 {
+			page = 1
+		}
+
+		pageSize, err := strconv.Atoi(c.DefaultQuery("pageSize", "50"))
+		if err != nil || pageSize < 1 {
+			pageSize = 50
+		}
+		if pageSize > 100 {
+			pageSize = 100
+		}
+
+		var startDate, endDate *time.Time
+
+		if sd := c.Query("startDate"); sd != "" {
+			t, err := time.Parse(time.RFC3339, sd)
+			if err != nil {
+				t, err = time.Parse("2006-01-02", sd)
+				if err != nil {
+					c.JSON(http.StatusBadRequest, gin.H{"message": "Invalid startDate parameter"})
+					return
+				}
+			}
+			startDate = &t
+		}
+
+		if ed := c.Query("endDate"); ed != "" {
+			t, err := time.Parse(time.RFC3339, ed)
+			if err != nil {
+				t, err = time.Parse("2006-01-02", ed)
+				if err != nil {
+					c.JSON(http.StatusBadRequest, gin.H{"message": "Invalid endDate parameter"})
+					return
+				}
+			}
+			endOfDay := time.Date(t.Year(), t.Month(), t.Day(), 23, 59, 59, 999999999, t.Location())
+			endDate = &endOfDay
+		}
+
+		result, err := getInboundMessages(c.Request.Context(), pool, startDate, endDate, page, pageSize)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"message": "Internal server error"})
+			return
+		}
+		c.JSON(http.StatusOK, result)
+	}
+}
+
+func handleMessageDetail(pool *pgxpool.Pool) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		id, err := strconv.Atoi(c.Param("id"))
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"message": "Invalid id parameter"})
+			return
+		}
+
+		result, err := getInboundMessageDetail(c.Request.Context(), pool, id)
+		if err != nil {
+			c.JSON(http.StatusNotFound, gin.H{"message": "Message not found"})
 			return
 		}
 		c.JSON(http.StatusOK, result)

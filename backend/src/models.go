@@ -32,6 +32,19 @@ type WeatherLogDto struct {
 	LogMessage *string    `json:"log_message"`
 }
 
+type InboundMessageDto struct {
+	ID         int       `json:"id"`
+	CreatedAt  time.Time `json:"created_at"`
+	ErrorCount int       `json:"error_count"`
+}
+
+type InboundMessageDetailDto struct {
+	ID        int              `json:"id"`
+	Message   *string          `json:"message"`
+	CreatedAt time.Time        `json:"created_at"`
+	Errors    []WeatherLogDto  `json:"errors"`
+}
+
 type PaginatedResponse[T any] struct {
 	Data      []T `json:"data"`
 	Total     int `json:"total"`

@@ -28,6 +28,19 @@ export type WeatherLogDto = {
     log_message: string | null;
 };
 
+export type InboundMessageDto = {
+    id: number;
+    created_at: string;
+    error_count: number;
+};
+
+export type InboundMessageDetailDto = {
+    id: number;
+    message: string | null;
+    created_at: string;
+    errors: WeatherLogDto[];
+};
+
 export type PaginatedResponse<T> = {
     data: T[];
     total: number;
