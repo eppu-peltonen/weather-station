@@ -5,12 +5,26 @@ import { getWeatherLogs } from "../services/weatherService"
 
 const PAGE_SIZE = 50
 
+const toDateString = (date: Date) => date.toISOString().split("T")[0]
+
+const defaultStart = () => {
+	const d = new Date()
+	d.setDate(d.getDate() - 7)
+	return toDateString(d)
+}
+
+const defaultEnd = () => {
+	const d = new Date()
+	d.setDate(d.getDate() + 7)
+	return toDateString(d)
+}
+
 const Logs = () => {
 	const [page, setPage] = React.useState(1)
-	const [startDate, setStartDate] = React.useState("")
-	const [endDate, setEndDate] = React.useState("")
-	const [appliedStartDate, setAppliedStartDate] = React.useState("")
-	const [appliedEndDate, setAppliedEndDate] = React.useState("")
+	const [startDate, setStartDate] = React.useState(defaultStart)
+	const [endDate, setEndDate] = React.useState(defaultEnd)
+	const [appliedStartDate, setAppliedStartDate] = React.useState(defaultStart)
+	const [appliedEndDate, setAppliedEndDate] = React.useState(defaultEnd)
 
 	const { data, isLoading } = useQuery({
 		queryKey: ["weatherLogs", page, PAGE_SIZE, appliedStartDate, appliedEndDate],
@@ -30,10 +44,10 @@ const Logs = () => {
 	}
 
 	const handleClear = () => {
-		setStartDate("")
-		setEndDate("")
-		setAppliedStartDate("")
-		setAppliedEndDate("")
+		setStartDate(defaultStart)
+		setEndDate(defaultEnd)
+		setAppliedStartDate(defaultStart)
+		setAppliedEndDate(defaultEnd)
 		setPage(1)
 	}
 
@@ -53,7 +67,7 @@ const Logs = () => {
 		<div className="paper container container-lg">
 			<h2 className="text-center">Lokit</h2>
 
-			<div className="row" style={{ marginBottom: "1rem", alignItems: "end", gap: "0.5rem" }}>
+			<div className="row" style={{ marginBottom: "1rem", alignItems: "end", gap: "0.25rem" }}>
 				<div className="sm-3">
 					<label htmlFor="startDate">Alkaen</label>
 					<input
