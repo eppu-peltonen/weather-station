@@ -9,9 +9,11 @@ import (
 	"os"
 	"os/signal"
 	"saa-asema/integration/weather"
+	"sync"
 	"time"
 
 	"github.com/gorilla/websocket"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func connectRealtimeApi(ctx context.Context, queries *weather.Queries) {
@@ -73,17 +75,24 @@ func connectAndListen(ctx context.Context, queries *weather.Queries, cfg *Config
 
 	log.Println("Connected to Realtime API")
 
+	connCtx, connCancel := context.WithCancel(ctx)
+	defer connCancel()
+
+	var writeMu sync.Mutex
+
 	readErr := make(chan error, 1)
 	go func() {
-		readErr <- readLoop(conn, apiKey, queries, ctx)
+		readErr <- readLoop(conn, apiKey, queries, connCtx, &writeMu)
 	}()
 
 	select {
 	case err := <-readErr:
 		return err
 	case <-ctx.Done():
+		writeMu.Lock()
 		closeMsg := websocket.FormatCloseMessage(websocket.CloseNormalClosure, "Client shutdown")
 		conn.WriteControl(websocket.CloseMessage, closeMsg, time.Now().Add(time.Second))
+		writeMu.Unlock()
 		return nil
 	}
 }
@@ -95,7 +104,7 @@ func handleEvent(msg []byte) {
 	}
 }
 
-func readLoop(conn *websocket.Conn, apiKey string, queries *weather.Queries, ctx context.Context) error {
+func readLoop(conn *websocket.Conn, apiKey string, queries *weather.Queries, ctx context.Context, writeMu *sync.Mutex) error {
 	for {
 		_, msg, err := conn.ReadMessage()
 		if err != nil {
@@ -119,13 +128,17 @@ func readLoop(conn *websocket.Conn, apiKey string, queries *weather.Queries, ctx
 
 			pingInterval := time.Duration(open.PingInterval) * time.Millisecond
 			
+			writeMu.Lock()
 			conn.WriteMessage(websocket.TextMessage, []byte("40"))
 			subscribe(conn, apiKey)
+			writeMu.Unlock()
 
-			go pingLoop(conn, pingInterval, queries, ctx)
+			go pingLoop(conn, pingInterval, queries, ctx, writeMu)
 
 		case '2':
+			writeMu.Lock()
 			conn.WriteMessage(websocket.TextMessage, []byte("3"))
+			writeMu.Unlock()
 
 		case '3':
 			// pong from server, ignore
@@ -139,14 +152,22 @@ func readLoop(conn *websocket.Conn, apiKey string, queries *weather.Queries, ctx
 	}
 }
 
-func pingLoop(conn *websocket.Conn, interval time.Duration, queries *weather.Queries, ctx context.Context) {
+func pingLoop(conn *websocket.Conn, interval time.Duration, queries *weather.Queries, ctx context.Context, writeMu *sync.Mutex) {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
-	for range ticker.C {
-		conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
-		if err := conn.WriteMessage(websocket.TextMessage, []byte("2")); err != nil {
-			logError(ctx, queries, "error", fmt.Sprintf("ping error: %s", err))
+	for {
+		select {
+		case <-ctx.Done():
 			return
+		case <-ticker.C:
+			writeMu.Lock()
+			conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
+			err := conn.WriteMessage(websocket.TextMessage, []byte("2"))
+			writeMu.Unlock()
+			if err != nil {
+				logError(ctx, queries, "error", fmt.Sprintf("ping error: %s", err))
+				return
+			}
 		}
 	}
 }
@@ -185,7 +206,14 @@ func subscribe(conn *websocket.Conn, apiKey string) {
 func handleRealtimeData(raw json.RawMessage, queries *weather.Queries, ctx context.Context) {
 	var response RealtimeResponse
 	if err := json.Unmarshal(raw, &response); err != nil {
-		logError(ctx, queries, "error", fmt.Sprintf("json unmarshal error: %s", err))
+		msgID := saveInboundMessage(ctx, queries, string(raw))
+		logErrorWithMessage(ctx, queries, "error", fmt.Sprintf("json unmarshal error: %s", err), msgID)
+		return
+	}
+
+	if response.DateUTC == nil {
+		msgID := saveInboundMessage(ctx, queries, string(raw))
+		logErrorWithMessage(ctx, queries, "error", "missing DateUTC in realtime data", msgID)
 		return
 	}
 
@@ -195,14 +223,25 @@ func handleRealtimeData(raw json.RawMessage, queries *weather.Queries, ctx conte
 		return
 	}
 
+	msgID := saveInboundMessage(ctx, queries, string(raw))
+
 	newWeather := convertRealtimeDatatoDb(response)
 
 	err := queries.InsertWeather(ctx, newWeather)
 	if err != nil {
-		logError(ctx, queries, "error", fmt.Sprintf("InsertWeather error: %s", err))
+		logErrorWithMessage(ctx, queries, "error", fmt.Sprintf("InsertWeather error: %s", err), msgID)
 	}
 
 	log.Printf("Inserted realtime data for %s", responseDate.Format(time.RFC3339))
+}
+
+func saveInboundMessage(ctx context.Context, queries *weather.Queries, message string) *int32 {
+	id, err := queries.InsertInboundMessage(ctx, pgtype.Text{String: message, Valid: true})
+	if err != nil {
+		log.Printf("failed to save inbound message: %s", err)
+		return nil
+	}
+	return &id
 }
 
 type RealtimeResponse struct {

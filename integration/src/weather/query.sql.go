@@ -142,15 +142,36 @@ func (q *Queries) InsertWeather(ctx context.Context, arg InsertWeatherParams) er
 }
 
 const insertWeatherLog = `-- name: InsertWeatherLog :exec
-INSERT INTO weather_log (level, log_message) VALUES ($1, $2)
+INSERT INTO weather_log (level, log_message, inbound_message_id) VALUES ($1, $2, $3)
 `
 
 type InsertWeatherLogParams struct {
-	Level      string
-	LogMessage pgtype.Text
+	Level            string
+	LogMessage       pgtype.Text
+	InboundMessageID pgtype.Int4
 }
 
 func (q *Queries) InsertWeatherLog(ctx context.Context, arg InsertWeatherLogParams) error {
-	_, err := q.db.Exec(ctx, insertWeatherLog, arg.Level, arg.LogMessage)
+	_, err := q.db.Exec(ctx, insertWeatherLog, arg.Level, arg.LogMessage, arg.InboundMessageID)
+	return err
+}
+
+const insertInboundMessage = `-- name: InsertInboundMessage :one
+INSERT INTO inbound_message (message) VALUES ($1) RETURNING id
+`
+
+func (q *Queries) InsertInboundMessage(ctx context.Context, message pgtype.Text) (int32, error) {
+	row := q.db.QueryRow(ctx, insertInboundMessage, message)
+	var id int32
+	err := row.Scan(&id)
+	return id, err
+}
+
+const cleanupOldInboundMessages = `-- name: CleanupOldInboundMessages :exec
+DELETE FROM inbound_message WHERE created_at < NOW() - INTERVAL '7 days'
+`
+
+func (q *Queries) CleanupOldInboundMessages(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, cleanupOldInboundMessages)
 	return err
 }

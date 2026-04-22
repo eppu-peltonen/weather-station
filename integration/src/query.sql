@@ -43,4 +43,10 @@ INSERT INTO weather (
 );
 
 -- name: InsertWeatherLog :exec
-INSERT INTO weather_log (level, log_message) VALUES ($1, $2);
+INSERT INTO weather_log (level, log_message, inbound_message_id) VALUES ($1, $2, $3);
+
+-- name: InsertInboundMessage :one
+INSERT INTO inbound_message (message) VALUES ($1) RETURNING id;
+
+-- name: CleanupOldInboundMessages :exec
+DELETE FROM inbound_message WHERE created_at < NOW() - INTERVAL '7 days';

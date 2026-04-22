@@ -261,3 +261,95 @@ func getWeatherLogs(ctx context.Context, pool *pgxpool.Pool, startDate, endDate 
 func itoa(i int) string {
 	return fmt.Sprintf("%d", i)
 }
+
+func getInboundMessages(ctx context.Context, pool *pgxpool.Pool, startDate, endDate *time.Time, page, pageSize int) (*PaginatedResponse[InboundMessageDto], error) {
+	countQuery := "SELECT COUNT(*) FROM inbound_message WHERE 1=1"
+	dataQuery := `SELECT im.id, im.created_at, COUNT(wl.id) as error_count
+		FROM inbound_message im
+		LEFT JOIN weather_log wl ON wl.inbound_message_id = im.id
+		WHERE 1=1`
+	var args []any
+	argIdx := 1
+
+	if startDate != nil {
+		countQuery += ` AND created_at >= $` + itoa(argIdx)
+		dataQuery += ` AND im.created_at >= $` + itoa(argIdx)
+		args = append(args, *startDate)
+		argIdx++
+	}
+	if endDate != nil {
+		countQuery += ` AND created_at <= $` + itoa(argIdx)
+		dataQuery += ` AND im.created_at <= $` + itoa(argIdx)
+		args = append(args, *endDate)
+		argIdx++
+	}
+
+	var total int
+	err := pool.QueryRow(ctx, countQuery, args...).Scan(&total)
+	if err != nil {
+		return nil, err
+	}
+
+	totalPages := (total + pageSize - 1) / pageSize
+	offset := (page - 1) * pageSize
+
+	dataQuery += ` GROUP BY im.id ORDER BY im.created_at DESC OFFSET $` + itoa(argIdx) + ` LIMIT $` + itoa(argIdx+1)
+	dataArgs := append(args, offset, pageSize)
+
+	rows, err := pool.Query(ctx, dataQuery, dataArgs...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var messages []InboundMessageDto
+	for rows.Next() {
+		var msg InboundMessageDto
+		if err := rows.Scan(&msg.ID, &msg.CreatedAt, &msg.ErrorCount); err != nil {
+			return nil, err
+		}
+		messages = append(messages, msg)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	if messages == nil {
+		messages = []InboundMessageDto{}
+	}
+
+	return &PaginatedResponse[InboundMessageDto]{
+		Data:       messages,
+		Total:      total,
+		Page:       page,
+		PageSize:   pageSize,
+		TotalPages: totalPages,
+	}, nil
+}
+
+func getInboundMessageDetail(ctx context.Context, pool *pgxpool.Pool, id int) (*InboundMessageDetailDto, error) {
+	var detail InboundMessageDetailDto
+	err := pool.QueryRow(ctx, `SELECT id, message, created_at FROM inbound_message WHERE id = $1`, id).
+		Scan(&detail.ID, &detail.Message, &detail.CreatedAt)
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := pool.Query(ctx,
+		`SELECT id, created_at, level, log_message FROM weather_log WHERE inbound_message_id = $1 ORDER BY created_at`, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	detail.Errors = []WeatherLogDto{}
+	for rows.Next() {
+		var log WeatherLogDto
+		if err := rows.Scan(&log.ID, &log.CreatedAt, &log.Level, &log.LogMessage); err != nil {
+			return nil, err
+		}
+		detail.Errors = append(detail.Errors, log)
+	}
+
+	return &detail, rows.Err()
+}

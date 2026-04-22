@@ -1,5 +1,7 @@
 import { apiGet } from "../api";
 import type {
+    InboundMessageDetailDto,
+    InboundMessageDto,
     PaginatedResponse,
     ValueByMonthDto,
     ValueByYearDto,
@@ -46,6 +48,25 @@ const getWeatherLogs = async (params: {
     return apiGet<PaginatedResponse<WeatherLogDto>>(`/api/logs?${searchParams}`);
 };
 
+const getInboundMessages = async (params: {
+    page: number;
+    pageSize: number;
+    startDate?: string;
+    endDate?: string;
+}) => {
+    const searchParams = new URLSearchParams({
+        page: String(params.page),
+        pageSize: String(params.pageSize),
+    });
+    if (params.startDate) searchParams.set("startDate", params.startDate);
+    if (params.endDate) searchParams.set("endDate", params.endDate);
+    return apiGet<PaginatedResponse<InboundMessageDto>>(`/api/messages?${searchParams}`);
+};
+
+const getInboundMessageDetail = async (id: number) => {
+    return apiGet<InboundMessageDetailDto>(`/api/messages/${id}`);
+};
+
 export {
     getLatestWeather,
     getMonthlyAverageTemperatures,
@@ -54,4 +75,6 @@ export {
     getWeatherDataYears,
     getAvgTempsByYear,
     getWeatherLogs,
+    getInboundMessages,
+    getInboundMessageDetail,
 };

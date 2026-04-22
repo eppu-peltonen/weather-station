@@ -37,11 +37,21 @@ CREATE TABLE weather (
 CREATE INDEX weather_date_idx
     ON weather (date);
 
+CREATE TABLE inbound_message (
+	id SERIAL PRIMARY KEY,
+	message TEXT,
+	created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX inbound_message_created_at_idx
+	ON inbound_message (created_at);
+
 CREATE TABLE weather_log (
 	id SERIAL PRIMARY KEY,
 	created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	level VARCHAR(10) NOT NULL DEFAULT 'error',
-	log_message TEXT
+	log_message TEXT,
+	inbound_message_id INTEGER REFERENCES inbound_message(id) ON DELETE SET NULL
 );
 
 CREATE INDEX weather_log_created_at_idx
