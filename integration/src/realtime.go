@@ -24,6 +24,34 @@ func connectRealtimeApi(ctx context.Context, queries *weather.Queries) {
 		panic("Cannot load config: " + err.Error())
 	}
 
+	sigCtx, stop := signal.NotifyContext(ctx, os.Interrupt)
+	defer stop()
+
+	backoff := time.Second * 5
+	maxBackoff := time.Minute * 5
+
+	for {
+		err := connectAndListen(sigCtx, queries, cfg, apiKey, applicationKey)
+		if sigCtx.Err() != nil {
+			log.Println("Shutting down...")
+			return
+		}
+
+		if err != nil {
+			logError(ctx, queries, "error", fmt.Sprintf("connection lost: %s, reconnecting in %s", err, backoff))
+		}
+
+		select {
+		case <-sigCtx.Done():
+			return
+		case <-time.After(backoff):
+		}
+
+		backoff = min(backoff*2, maxBackoff)
+	}
+}
+
+func connectAndListen(ctx context.Context, queries *weather.Queries, cfg *Config, apiKey, applicationKey string) error {
 	dialer := websocket.Dialer{
 		EnableCompression: false,
 	}
@@ -38,29 +66,26 @@ func connectRealtimeApi(ctx context.Context, queries *weather.Queries) {
 	}
 
 	conn, _, err := dialer.Dial(wsUrl.String(), nil)
-
 	if err != nil {
-		logError(ctx, queries, "error", fmt.Sprintf("Websocket dial error: %s", err))
-		log.Fatal(err)
+		return fmt.Errorf("websocket dial error: %w", err)
 	}
+	defer conn.Close()
 
 	log.Println("Connected to Realtime API")
 
-	defer conn.Close()
+	readErr := make(chan error, 1)
+	go func() {
+		readErr <- readLoop(conn, apiKey, queries, ctx)
+	}()
 
-	copyCtx, stop := signal.NotifyContext(ctx, os.Interrupt)
-
-	defer stop()
-
-	go readLoop(conn, apiKey, queries, ctx)
-
-	<-copyCtx.Done()
-
-	log.Println("Shutting down...")
-
-	closeMsg := websocket.FormatCloseMessage(websocket.CloseNormalClosure, "Client shutdown")
-
-	conn.WriteControl(websocket.CloseMessage, closeMsg, time.Now())
+	select {
+	case err := <-readErr:
+		return err
+	case <-ctx.Done():
+		closeMsg := websocket.FormatCloseMessage(websocket.CloseNormalClosure, "Client shutdown")
+		conn.WriteControl(websocket.CloseMessage, closeMsg, time.Now().Add(time.Second))
+		return nil
+	}
 }
 
 func handleEvent(msg []byte) {
@@ -70,12 +95,12 @@ func handleEvent(msg []byte) {
 	}
 }
 
-func readLoop(conn *websocket.Conn, apiKey string, queries *weather.Queries, ctx context.Context) {
+func readLoop(conn *websocket.Conn, apiKey string, queries *weather.Queries, ctx context.Context) error {
 	for {
 		_, msg, err := conn.ReadMessage()
 		if err != nil {
 			logError(ctx, queries, "error", fmt.Sprintf("read error: %s", err))
-			return
+			return err
 		}
 
 		if len(msg) == 0 {
