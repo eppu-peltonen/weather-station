@@ -42,3 +42,5 @@ dist-ssr
 
 migrate.sh
 migrate.ps1
+
+scripts/
