@@ -8,19 +8,11 @@ import (
 )
 
 type Config struct {
-	DB            PostgresConfig
+	DBPath        string
 	APIPort       string
 	JWTSecret     string
 	CookieSecure  bool
 	AllowedOrigin string
-}
-
-type PostgresConfig struct {
-	Host     string
-	Port     string
-	Username string
-	Password string
-	DbName   string
 }
 
 func LoadConfig() *Config {
@@ -29,6 +21,11 @@ func LoadConfig() *Config {
 		port = "3001"
 	}
 
+	dbPath := os.Getenv("DB_PATH")
+	if dbPath == "" {
+		dbPath = "/var/lib/saa-asema/weather.db"
+	}
+	
 	cookieSecure := os.Getenv("COOKIE_SECURE") == "true"
 
 	jwtSecret := os.Getenv("JWT_SECRET")
@@ -37,13 +34,7 @@ func LoadConfig() *Config {
 	}
 
 	return &Config{
-		DB: PostgresConfig{
-			Host:     os.Getenv("DB_HOST"),
-			Port:     os.Getenv("DB_PORT"),
-			Username: os.Getenv("DB_USER"),
-			Password: os.Getenv("DB_PASSWORD"),
-			DbName:   os.Getenv("DB_NAME"),
-		},
+		DBPath:        dbPath,
 		APIPort:       port,
 		JWTSecret:     jwtSecret,
 		CookieSecure:  cookieSecure,

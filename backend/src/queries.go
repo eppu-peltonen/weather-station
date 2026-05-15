@@ -2,11 +2,11 @@ package main
 
 import (
 	"context"
-	"fmt"
+	"database/sql"
 	"math"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	dbpkg "saa-asema/api/db"
 )
 
 func roundToPrecision(value *float64, precision int) *float64 {
@@ -18,235 +18,186 @@ func roundToPrecision(value *float64, precision int) *float64 {
 	return &rounded
 }
 
-func getLatestWeather(ctx context.Context, pool *pgxpool.Pool) (*WeatherLatestDto, error) {
-	row := pool.QueryRow(ctx, `
-		SELECT date, temp_c, temp_in_c, humidity, humidity_in, daily_rain_mm
-		FROM weather
-		ORDER BY date DESC
-		LIMIT 1
-	`)
+func nullableFloat(nf sql.NullFloat64) *float64 {
+	if !nf.Valid {
+		return nil
+	}
+	return &nf.Float64
+}
 
-	var date time.Time
-	var tempC, tempInC, humidity, humidityIn, dailyRainMm *float64
+func nullableTime(nt time.Time) *time.Time {
+	return &nt
+}
 
-	err := row.Scan(&date, &tempC, &tempInC, &humidity, &humidityIn, &dailyRainMm)
+func timeToNullable(t *time.Time) interface{} {
+	if t == nil {
+		return nil
+	}
+	return t.UTC().Format(time.RFC3339)
+}
+
+func getLatestWeather(ctx context.Context, db *sql.DB) (*WeatherLatestDto, error) {
+	q := dbpkg.New(db)
+
+	row, err := q.GetLatestWeather(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	startOfDay := time.Date(date.Year(), date.Month(), date.Day(), 0, 0, 0, 0, date.Location())
-	endOfDay := time.Date(date.Year(), date.Month(), date.Day(), 23, 59, 59, 999999999, date.Location())
+	startOfDay := time.Date(row.Date.Year(), row.Date.Month(), row.Date.Day(), 0, 0, 0, 0, row.Date.Location())
+	endOfDay := time.Date(row.Date.Year(), row.Date.Month(), row.Date.Day(), 23, 59, 59, 999999999, row.Date.Location())
 
-	minTemp, minTempAt, err := getMinValue(ctx, pool, "temp_c", startOfDay, endOfDay)
+	minRow, err := q.GetDailyMinTempC(ctx, dbpkg.GetDailyMinTempCParams{
+		Date:   startOfDay,
+		Date_2: endOfDay,
+	})
 	if err != nil {
 		return nil, err
 	}
-	maxTemp, maxTempAt, err := getMaxValue(ctx, pool, "temp_c", startOfDay, endOfDay)
+
+	maxRow, err := q.GetDailyMaxTempC(ctx, dbpkg.GetDailyMaxTempCParams{
+		Date:   startOfDay,
+		Date_2: endOfDay,
+	})
 	if err != nil {
 		return nil, err
 	}
+
+	minTemp := nullableFloat(minRow.TempC)
+	maxTemp := nullableFloat(maxRow.TempC)
 
 	return &WeatherLatestDto{
-		Date:           date,
-		TempC:          roundToPrecision(tempC, 1),
-		TempInC:        roundToPrecision(tempInC, 1),
-		Humidity:       humidity,
-		HumidityIn:     humidityIn,
-		DailyRainMm:    dailyRainMm,
+		Date:           row.Date,
+		TempC:          roundToPrecision(nullableFloat(row.TempC), 1),
+		TempInC:        roundToPrecision(nullableFloat(row.TempInC), 1),
+		Humidity:       nullableFloat(row.Humidity),
+		HumidityIn:     nullableFloat(row.HumidityIn),
+		DailyRainMm:    nullableFloat(row.DailyRainMm),
 		DailyMinTemp:   roundToPrecision(minTemp, 1),
-		DailyMinTempAt: minTempAt,
+		DailyMinTempAt: nullableTime(minRow.Date),
 		DailyMaxTemp:   roundToPrecision(maxTemp, 1),
-		DailyMaxTempAt: maxTempAt,
+		DailyMaxTempAt: nullableTime(maxRow.Date),
 	}, nil
 }
 
-func getMinValue(ctx context.Context, pool *pgxpool.Pool, column string, startDate, endDate time.Time) (*float64, *time.Time, error) {
-	row := pool.QueryRow(ctx, `
-		SELECT `+column+`, date
-		FROM weather
-		WHERE date >= $1 AND date <= $2
-		ORDER BY `+column+` ASC NULLS FIRST
-		LIMIT 1
-	`, startDate, endDate)
+func getMonthlyAverages(ctx context.Context, db *sql.DB, column string, month int) ([]ValueByMonthDto, error) {
+	q := dbpkg.New(db)
+	var results []ValueByMonthDto
 
-	var val *float64
-	var date *time.Time
-	err := row.Scan(&val, &date)
-	if err != nil {
-		return nil, nil, err
+	switch column {
+	case "temp_c":
+		rows, err := q.GetMonthlyAvgTemps(ctx, int64(month))
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range rows {
+			v := r.AvgValue
+			results = append(results, ValueByMonthDto{Year: int(r.Year), Value: &v})
+		}
+	case "temp_in_c":
+		rows, err := q.GetMonthlyAvgIndoorTemps(ctx, int64(month))
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range rows {
+			v := r.AvgValue
+			results = append(results, ValueByMonthDto{Year: int(r.Year), Value: &v})
+		}
 	}
-	return val, date, nil
+
+	return results, nil
 }
 
-func getMaxValue(ctx context.Context, pool *pgxpool.Pool, column string, startDate, endDate time.Time) (*float64, *time.Time, error) {
-	row := pool.QueryRow(ctx, `
-		SELECT `+column+`, date
-		FROM weather
-		WHERE date >= $1 AND date <= $2
-		ORDER BY `+column+` DESC NULLS LAST
-		LIMIT 1
-	`, startDate, endDate)
+func getMonthlyRain(ctx context.Context, db *sql.DB, month int) ([]ValueByMonthDto, error) {
+	q := dbpkg.New(db)
 
-	var val *float64
-	var date *time.Time
-	err := row.Scan(&val, &date)
-	if err != nil {
-		return nil, nil, err
-	}
-	return val, date, nil
-}
-
-func getMonthlyAverages(ctx context.Context, pool *pgxpool.Pool, column string, month int, precision int) ([]ValueByMonthDto, error) {
-	rows, err := pool.Query(ctx, `
-		SELECT EXTRACT(YEAR FROM date) AS year,
-		       ROUND(AVG(`+column+`), $1) AS avg_value
-		FROM weather
-		WHERE EXTRACT(MONTH FROM date) = $2
-		GROUP BY year
-		ORDER BY year
-	`, precision, month)
+	rows, err := q.GetMonthlyRain(ctx, int64(month))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 
 	var results []ValueByMonthDto
-	for rows.Next() {
-		var year int
-		var avgValue *float64
-		if err := rows.Scan(&year, &avgValue); err != nil {
-			return nil, err
+	for _, r := range rows {
+		var v *float64
+		if r.MonthlyRainMm != nil {
+			if f, ok := r.MonthlyRainMm.(float64); ok {
+				v = roundToPrecision(&f, 1)
+			}
 		}
-		results = append(results, ValueByMonthDto{Year: year, Value: avgValue})
+		results = append(results, ValueByMonthDto{Year: int(r.Year), Value: v})
 	}
-	return results, rows.Err()
+	return results, nil
 }
 
-func getMonthlyRain(ctx context.Context, pool *pgxpool.Pool, month int) ([]ValueByMonthDto, error) {
-	rows, err := pool.Query(ctx, `
-		SELECT EXTRACT(YEAR FROM date) AS year,
-		       MAX(monthly_rain_mm) AS monthly_rain_mm
-		FROM weather
-		WHERE EXTRACT(MONTH FROM date) = $1
-		GROUP BY year
-		ORDER BY year
-	`, month)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
+func getWeatherDataYears(ctx context.Context, db *sql.DB) ([]int, error) {
+	q := dbpkg.New(db)
 
-	var results []ValueByMonthDto
-	for rows.Next() {
-		var year int
-		var rain *float64
-		if err := rows.Scan(&year, &rain); err != nil {
-			return nil, err
-		}
-		results = append(results, ValueByMonthDto{Year: year, Value: roundToPrecision(rain, 1)})
-	}
-	return results, rows.Err()
-}
-
-func getWeatherDataYears(ctx context.Context, pool *pgxpool.Pool) ([]int, error) {
-	rows, err := pool.Query(ctx, `
-		SELECT DISTINCT EXTRACT(YEAR FROM date) AS year
-		FROM weather
-	`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var years []int
-	for rows.Next() {
-		var year int
-		if err := rows.Scan(&year); err != nil {
-			return nil, err
-		}
-		years = append(years, year)
-	}
-	return years, rows.Err()
-}
-
-func getAvgTempsByYear(ctx context.Context, pool *pgxpool.Pool, year int) ([]ValueByYearDto, error) {
-	rows, err := pool.Query(ctx, `
-		SELECT EXTRACT(MONTH FROM date) AS month,
-		       AVG(temp_c) AS avg_temp
-		FROM weather
-		WHERE EXTRACT(YEAR FROM date) = $1
-		GROUP BY month
-		ORDER BY month
-	`, year)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var results []ValueByYearDto
-	for rows.Next() {
-		var month int
-		var avgTemp *float64
-		if err := rows.Scan(&month, &avgTemp); err != nil {
-			return nil, err
-		}
-		results = append(results, ValueByYearDto{Month: month, Value: roundToPrecision(avgTemp, 1)})
-	}
-	return results, rows.Err()
-}
-
-func getWeatherLogs(ctx context.Context, pool *pgxpool.Pool, startDate, endDate *time.Time, page, pageSize int) (*PaginatedResponse[WeatherLogDto], error) {
-	// Build count query
-	countQuery := "SELECT COUNT(*) FROM weather_log WHERE 1=1"
-	dataQuery := "SELECT id, created_at, level, log_message FROM weather_log WHERE 1=1"
-	var args []any
-	argIdx := 1
-
-	if startDate != nil {
-		countQuery += ` AND created_at >= $` + itoa(argIdx)
-		dataQuery += ` AND created_at >= $` + itoa(argIdx)
-		args = append(args, *startDate)
-		argIdx++
-	}
-	if endDate != nil {
-		countQuery += ` AND created_at <= $` + itoa(argIdx)
-		dataQuery += ` AND created_at <= $` + itoa(argIdx)
-		args = append(args, *endDate)
-		argIdx++
-	}
-
-	var total int
-	err := pool.QueryRow(ctx, countQuery, args...).Scan(&total)
+	years64, err := q.GetWeatherDataYears(ctx)
 	if err != nil {
 		return nil, err
 	}
 
+	years := make([]int, len(years64))
+	for i, y := range years64 {
+		years[i] = int(y)
+	}
+	return years, nil
+}
+
+func getAvgTempsByYear(ctx context.Context, db *sql.DB, year int) ([]ValueByYearDto, error) {
+	q := dbpkg.New(db)
+
+	rows, err := q.GetAvgTempsByYear(ctx, int64(year))
+	if err != nil {
+		return nil, err
+	}
+
+	results := make([]ValueByYearDto, len(rows))
+	for i, r := range rows {
+		v := r.AvgTemp
+		results[i] = ValueByYearDto{Month: int(r.Month), Value: &v}
+	}
+	return results, nil
+}
+
+func getWeatherLogs(ctx context.Context, db *sql.DB, startDate, endDate *time.Time, page, pageSize int) (*PaginatedResponse[WeatherLogDto], error) {
+	q := dbpkg.New(db)
+
+	params := dbpkg.CountWeatherLogsParams{
+		StartDate: timeToNullable(startDate),
+		EndDate:   timeToNullable(endDate),
+	}
+
+	total64, err := q.CountWeatherLogs(ctx, params)
+	if err != nil {
+		return nil, err
+	}
+	total := int(total64)
 	totalPages := (total + pageSize - 1) / pageSize
 	offset := (page - 1) * pageSize
 
-	dataQuery += ` ORDER BY created_at DESC OFFSET $` + itoa(argIdx) + ` LIMIT $` + itoa(argIdx+1)
-	dataArgs := append(args, offset, pageSize)
-
-	rows, err := pool.Query(ctx, dataQuery, dataArgs...)
+	rows, err := q.GetWeatherLogs(ctx, dbpkg.GetWeatherLogsParams{
+		StartDate: timeToNullable(startDate),
+		EndDate:   timeToNullable(endDate),
+		Offset:    int64(offset),
+		Limit:     int64(pageSize),
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 
-	var logs []WeatherLogDto
-	for rows.Next() {
-		var log WeatherLogDto
-		if err := rows.Scan(&log.ID, &log.CreatedAt, &log.Level, &log.LogMessage); err != nil {
-			return nil, err
+	logs := make([]WeatherLogDto, len(rows))
+	for i, r := range rows {
+		var msg *string
+		if r.LogMessage.Valid {
+			msg = &r.LogMessage.String
 		}
-		logs = append(logs, log)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-
-	if logs == nil {
-		logs = []WeatherLogDto{}
+		logs[i] = WeatherLogDto{
+			ID:         int(r.ID),
+			CreatedAt:  r.CreatedAt,
+			Level:      r.Level,
+			LogMessage: msg,
+		}
 	}
 
 	return &PaginatedResponse[WeatherLogDto]{
@@ -258,64 +209,37 @@ func getWeatherLogs(ctx context.Context, pool *pgxpool.Pool, startDate, endDate 
 	}, nil
 }
 
-func itoa(i int) string {
-	return fmt.Sprintf("%d", i)
-}
+func getInboundMessages(ctx context.Context, db *sql.DB, startDate, endDate *time.Time, page, pageSize int) (*PaginatedResponse[InboundMessageDto], error) {
+	q := dbpkg.New(db)
 
-func getInboundMessages(ctx context.Context, pool *pgxpool.Pool, startDate, endDate *time.Time, page, pageSize int) (*PaginatedResponse[InboundMessageDto], error) {
-	countQuery := "SELECT COUNT(*) FROM inbound_message WHERE 1=1"
-	dataQuery := `SELECT im.id, im.created_at, COUNT(wl.id) as error_count
-		FROM inbound_message im
-		LEFT JOIN weather_log wl ON wl.inbound_message_id = im.id
-		WHERE 1=1`
-	var args []any
-	argIdx := 1
-
-	if startDate != nil {
-		countQuery += ` AND created_at >= $` + itoa(argIdx)
-		dataQuery += ` AND im.created_at >= $` + itoa(argIdx)
-		args = append(args, *startDate)
-		argIdx++
-	}
-	if endDate != nil {
-		countQuery += ` AND created_at <= $` + itoa(argIdx)
-		dataQuery += ` AND im.created_at <= $` + itoa(argIdx)
-		args = append(args, *endDate)
-		argIdx++
-	}
-
-	var total int
-	err := pool.QueryRow(ctx, countQuery, args...).Scan(&total)
+	total64, err := q.CountInboundMessages(ctx, dbpkg.CountInboundMessagesParams{
+		StartDate: timeToNullable(startDate),
+		EndDate:   timeToNullable(endDate),
+	})
 	if err != nil {
 		return nil, err
 	}
-
+	total := int(total64)
 	totalPages := (total + pageSize - 1) / pageSize
 	offset := (page - 1) * pageSize
 
-	dataQuery += ` GROUP BY im.id ORDER BY im.created_at DESC OFFSET $` + itoa(argIdx) + ` LIMIT $` + itoa(argIdx+1)
-	dataArgs := append(args, offset, pageSize)
-
-	rows, err := pool.Query(ctx, dataQuery, dataArgs...)
+	rows, err := q.GetInboundMessages(ctx, dbpkg.GetInboundMessagesParams{
+		StartDate: timeToNullable(startDate),
+		EndDate:   timeToNullable(endDate),
+		Offset:    int64(offset),
+		Limit:     int64(pageSize),
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 
-	var messages []InboundMessageDto
-	for rows.Next() {
-		var msg InboundMessageDto
-		if err := rows.Scan(&msg.ID, &msg.CreatedAt, &msg.ErrorCount); err != nil {
-			return nil, err
+	messages := make([]InboundMessageDto, len(rows))
+	for i, r := range rows {
+		messages[i] = InboundMessageDto{
+			ID:         int(r.ID),
+			CreatedAt:  r.CreatedAt,
+			ErrorCount: int(r.ErrorCount),
 		}
-		messages = append(messages, msg)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-
-	if messages == nil {
-		messages = []InboundMessageDto{}
 	}
 
 	return &PaginatedResponse[InboundMessageDto]{
@@ -327,40 +251,58 @@ func getInboundMessages(ctx context.Context, pool *pgxpool.Pool, startDate, endD
 	}, nil
 }
 
-func getInboundMessageDetail(ctx context.Context, pool *pgxpool.Pool, id int) (*InboundMessageDetailDto, error) {
-	var detail InboundMessageDetailDto
-	err := pool.QueryRow(ctx, `SELECT id, message, created_at FROM inbound_message WHERE id = $1`, id).
-		Scan(&detail.ID, &detail.Message, &detail.CreatedAt)
+func getInboundMessageDetail(ctx context.Context, db *sql.DB, id int) (*InboundMessageDetailDto, error) {
+	q := dbpkg.New(db)
+
+	msg, err := q.GetInboundMessageByID(ctx, int64(id))
 	if err != nil {
 		return nil, err
 	}
 
-	rows, err := pool.Query(ctx,
-		`SELECT id, created_at, level, log_message FROM weather_log WHERE inbound_message_id = $1 ORDER BY created_at`, id)
+	var message *string
+	if msg.Message.Valid {
+		message = &msg.Message.String
+	}
+
+	detail := &InboundMessageDetailDto{
+		ID:        int(msg.ID),
+		Message:   message,
+		CreatedAt: msg.CreatedAt,
+		Errors:    []WeatherLogDto{},
+	}
+
+	logRows, err := q.GetWeatherLogsByMessageID(ctx, sql.NullInt64{Int64: int64(id), Valid: true})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 
-	detail.Errors = []WeatherLogDto{}
-	for rows.Next() {
-		var log WeatherLogDto
-		if err := rows.Scan(&log.ID, &log.CreatedAt, &log.Level, &log.LogMessage); err != nil {
-			return nil, err
+	for _, r := range logRows {
+		var logMsg *string
+		if r.LogMessage.Valid {
+			logMsg = &r.LogMessage.String
 		}
-		detail.Errors = append(detail.Errors, log)
+		detail.Errors = append(detail.Errors, WeatherLogDto{
+			ID:         int(r.ID),
+			CreatedAt:  r.CreatedAt,
+			Level:      r.Level,
+			LogMessage: logMsg,
+		})
 	}
 
-	return &detail, rows.Err()
+	return detail, nil
 }
 
-func getUserByUsername(ctx context.Context, pool *pgxpool.Pool, username string) (*User, error) {
-	var user User
-	err := pool.QueryRow(ctx,
-		`SELECT id, username, password_hash FROM users WHERE username = $1`, username).
-		Scan(&user.ID, &user.Username, &user.PasswordHash)
+func getUserByUsername(ctx context.Context, db *sql.DB, username string) (*User, error) {
+	q := dbpkg.New(db)
+
+	u, err := q.GetUserByUsername(ctx, username)
 	if err != nil {
 		return nil, err
 	}
-	return &user, nil
+
+	return &User{
+		ID:           int(u.ID),
+		Username:     u.Username,
+		PasswordHash: u.PasswordHash,
+	}, nil
 }

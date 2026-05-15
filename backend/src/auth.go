@@ -1,12 +1,12 @@
 package main
 
 import (
+	"database/sql"
 	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -49,7 +49,7 @@ func AuthRequired(jwtSecret string) gin.HandlerFunc {
 	}
 }
 
-func handleLogin(pool *pgxpool.Pool, cfg *Config) gin.HandlerFunc {
+func handleLogin(db *sql.DB, cfg *Config) gin.HandlerFunc {
 	type loginRequest struct {
 		Username string `json:"username" binding:"required"`
 		Password string `json:"password" binding:"required"`
@@ -62,7 +62,7 @@ func handleLogin(pool *pgxpool.Pool, cfg *Config) gin.HandlerFunc {
 			return
 		}
 
-		user, err := getUserByUsername(c.Request.Context(), pool, req.Username)
+		user, err := getUserByUsername(c.Request.Context(), db, req.Username)
 		if err != nil {
 			c.JSON(http.StatusUnauthorized, gin.H{"message": "Invalid credentials"})
 			return

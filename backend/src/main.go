@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"log"
 	"time"
 
@@ -12,12 +11,11 @@ import (
 func main() {
 	cfg := LoadConfig()
 
-	ctx := context.Background()
-	pool, err := connectToDatabase(ctx, cfg)
+	db, err := connectToDatabase(cfg)
 	if err != nil {
 		log.Fatalf("Failed to connect to database: %v", err)
 	}
-	defer pool.Close()
+	defer db.Close()
 
 	r := gin.Default()
 
@@ -30,10 +28,11 @@ func main() {
 	}
 	r.Use(cors.New(corsConfig))
 
-	registerRoutes(r, pool, cfg)
+	registerRoutes(r, db, cfg)
 
 	log.Printf("Server is running on port %s", cfg.APIPort)
 	if err := r.Run("0.0.0.0:" + cfg.APIPort); err != nil {
 		log.Fatalf("Failed to start server: %v", err)
 	}
 }
+

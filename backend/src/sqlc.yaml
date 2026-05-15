@@ -1,0 +1,14 @@
+version: "2"
+sql:
+  - engine: "sqlite"
+    queries: "db/query/weather.sql"
+    schema: "db/schema.sql"
+    gen:
+      go:
+        package: "db"
+        out: "db"
+        overrides:
+          - db_type: "datetime"
+            go_type: "time.Time"
+          - db_type: "DATETIME"
+            go_type: "time.Time"
