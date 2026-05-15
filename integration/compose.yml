@@ -7,17 +7,15 @@ services:
     image: saa-asema-integration:local
     container_name: saa-asema-integration
     environment:
-      - PORT=${PORT}
-      - DB_HOST=host.docker.internal
-      - DB_PORT=${DB_PORT}
-      - DB_NAME=${DB_NAME}
-      - DB_USER=${DB_USER}
-      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_PATH=/data/integration.db
       - BASE_URL=${BASE_URL}
       - RT_BASE_URL=${RT_BASE_URL}
       - DEVICE_MAC_ADDRESS=${DEVICE_MAC_ADDRESS}
       - API_KEY=${API_KEY}
       - APP_KEY=${APP_KEY}
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    volumes:
+      - integration-data:/data
     network_mode: bridge
+
+volumes:
+  integration-data:

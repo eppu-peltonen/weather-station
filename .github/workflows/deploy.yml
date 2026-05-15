@@ -57,6 +57,63 @@ jobs:
             sudo mv /tmp/saa-asema-frontend /var/www/saa-asema/frontend/
             sudo systemctl reload caddy
 
+  integration-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v4
+        with:
+          go-version: "1.25"
+          cache: true
+          cache-dependency-path: integration/src/go.sum
+
+      - name: Build integration
+        run: |
+          cd integration/src
+          go build -o ../saa-asema-integration
+
+      - name: Clean temp directory
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_IP }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            rm -rf /tmp/saa-asema-integration
+            mkdir -p /tmp/saa-asema-integration
+
+      - name: Upload integration binary to server
+        uses: easingthemes/ssh-deploy@main
+        with:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          REMOTE_HOST: ${{ secrets.SERVER_IP }}
+          REMOTE_USER: ${{ secrets.SERVER_USER }}
+          TARGET: /tmp/saa-asema-integration
+          SOURCE: "./integration/saa-asema-integration"
+
+      - name: Swap integration binary
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_IP }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            sudo mv /tmp/saa-asema-integration/saa-asema-integration /var/www/saa-asema/integration/saa-asema-integration
+            sudo chmod +x /var/www/saa-asema/integration/saa-asema-integration
+
+      - name: Restart integration service
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_IP }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            sudo systemctl restart saa-asema-integration
+
   backend-deploy:
     runs-on: ubuntu-latest
 

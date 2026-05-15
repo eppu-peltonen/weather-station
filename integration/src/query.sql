@@ -37,16 +37,16 @@ INSERT INTO weather (
     pass,
     loc
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-    $11, $12, $13, $14, $15, $16, $17, $18, $19, $20,
-    $21, $22, $23, $24, $25, $26, $27, $28, $29, $30
+    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
 );
 
 -- name: InsertWeatherLog :exec
-INSERT INTO weather_log (level, log_message, inbound_message_id) VALUES ($1, $2, $3);
+INSERT INTO weather_log (level, log_message, inbound_message_id) VALUES (?, ?, ?);
 
 -- name: InsertInboundMessage :one
-INSERT INTO inbound_message (message) VALUES ($1) RETURNING id;
+INSERT INTO inbound_message (message) VALUES (?) RETURNING id;
 
 -- name: CleanupOldInboundMessages :exec
-DELETE FROM inbound_message WHERE created_at < NOW() - INTERVAL '7 days';
+DELETE FROM inbound_message WHERE created_at < datetime('now', '-7 days');

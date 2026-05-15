@@ -1,44 +1,44 @@
 package main
 
 import (
-	"context"
+	"database/sql"
+	"embed"
 	"fmt"
-	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/pressly/goose/v3"
+	_ "modernc.org/sqlite"
 )
 
-func connectToDatabase(ctx context.Context) (*pgxpool.Pool, error) {
-	config, err := LoadConfig()
+//go:embed db/migration/*.sql
+var migrationFS embed.FS
 
+func connectToDatabase(cfg *Config) (*sql.DB, error) {
+	dsn := cfg.DBPath + "?_pragma=journal_mode(WAL)&_pragma=foreign_keys(ON)&_pragma=busy_timeout(5000)"
+	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to open database: %w", err)
 	}
 
-	conn := fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=disable", 
-        config.DB.Host, config.DB.Port, config.DB.Username, config.DB.Password, config.DB.DbName)
+	db.SetMaxOpenConns(1)
+	db.SetMaxIdleConns(1)
 
-	dbconfig, err := pgxpool.ParseConfig(conn)
-
-	if err != nil {
-		return nil, fmt.Errorf("failed to parse config: %s", err)
+	if err := db.Ping(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("failed to ping database: %w", err)
 	}
 
-	dbconfig.MaxConns = 25
-	dbconfig.MinConns = 5
-	dbconfig.MaxConnLifetime = 5 * time.Minute
-	dbconfig.MaxConnIdleTime = 5 * time.Minute
-	dbconfig.HealthCheckPeriod = 1 * time.Minute
-
-	pool, err := pgxpool.NewWithConfig(ctx, dbconfig)
-	if err != nil {
-		return nil, err
+	if err := runMigrations(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("failed to run migrations: %w", err)
 	}
 
-	if err := pool.Ping(ctx); err != nil {
-		pool.Close()
-		return nil, err
-	}
+	return db, nil
+}
 
-	return pool, nil
+func runMigrations(db *sql.DB) error {
+	goose.SetBaseFS(migrationFS)
+	if err := goose.SetDialect("sqlite3"); err != nil {
+		return err
+	}
+	return goose.Up(db, "db/migration")
 }

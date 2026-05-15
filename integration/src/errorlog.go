@@ -2,23 +2,22 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"log"
 	"saa-asema/integration/weather"
-
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
-func logErrorWithMessage(ctx context.Context, queries *weather.Queries, level string, msg string, inboundMessageID *int32) {
+func logErrorWithMessage(ctx context.Context, queries *weather.Queries, level string, msg string, inboundMessageID *int64) {
 	log.Printf("[%s] %s", level, msg)
 
-	var msgID pgtype.Int4
+	var msgID sql.NullInt64
 	if inboundMessageID != nil {
-		msgID = pgtype.Int4{Int32: *inboundMessageID, Valid: true}
+		msgID = sql.NullInt64{Int64: *inboundMessageID, Valid: true}
 	}
 
 	err := queries.InsertWeatherLog(ctx, weather.InsertWeatherLogParams{
 		Level:            level,
-		LogMessage:       pgtype.Text{String: msg, Valid: true},
+		LogMessage:       sql.NullString{String: msg, Valid: true},
 		InboundMessageID: msgID,
 	})
 	if err != nil {

@@ -5,55 +5,56 @@
 package weather
 
 import (
-	"github.com/jackc/pgx/v5/pgtype"
+	"database/sql"
+	"time"
 )
 
 type Weather struct {
-	ID              int32
-	DateUtc         pgtype.Int8
-	TempC           pgtype.Numeric
-	Humidity        pgtype.Int4
-	WindSpeedKph    pgtype.Numeric
-	WindGustKph     pgtype.Numeric
-	MaxDailyGustKph pgtype.Numeric
-	WindDir         pgtype.Int4
-	WindDirAvg10m   pgtype.Int4
-	Uv              pgtype.Int4
-	SolarRadiation  pgtype.Numeric
-	HourlyRainMm    pgtype.Numeric
-	EventRainMm     pgtype.Numeric
-	DailyRainMm     pgtype.Numeric
-	WeeklyRainMm    pgtype.Numeric
-	MonthlyRainMm   pgtype.Numeric
-	YearlyRainMm    pgtype.Numeric
-	BattOut         pgtype.Int4
-	TempInC         pgtype.Numeric
-	HumidityIn      pgtype.Int4
-	BaromRelIn      pgtype.Numeric
-	BaromAbsIn      pgtype.Numeric
-	BattIn          pgtype.Int4
-	FeelsLike       pgtype.Numeric
-	FeelsLikeIn     pgtype.Numeric
-	DewPoint        pgtype.Numeric
-	DewPointIn      pgtype.Numeric
-	LastRain        pgtype.Timestamp
-	Date            pgtype.Timestamp
-	Pass            pgtype.Text
-	Loc             pgtype.Text
-	CreatedAt       pgtype.Timestamp
-	UpdatedAt       pgtype.Timestamp
+	ID              int64
+	DateUtc         sql.NullInt64
+	TempC           sql.NullFloat64
+	Humidity        sql.NullInt64
+	WindSpeedKph    sql.NullFloat64
+	WindGustKph     sql.NullFloat64
+	MaxDailyGustKph sql.NullFloat64
+	WindDir         sql.NullInt64
+	WindDirAvg10m   sql.NullInt64
+	Uv              sql.NullInt64
+	SolarRadiation  sql.NullFloat64
+	HourlyRainMm    sql.NullFloat64
+	EventRainMm     sql.NullFloat64
+	DailyRainMm     sql.NullFloat64
+	WeeklyRainMm    sql.NullFloat64
+	MonthlyRainMm   sql.NullFloat64
+	YearlyRainMm    sql.NullFloat64
+	BattOut         sql.NullInt64
+	TempInC         sql.NullFloat64
+	HumidityIn      sql.NullInt64
+	BaromRelIn      sql.NullFloat64
+	BaromAbsIn      sql.NullFloat64
+	BattIn          sql.NullInt64
+	FeelsLike       sql.NullFloat64
+	FeelsLikeIn     sql.NullFloat64
+	DewPoint        sql.NullFloat64
+	DewPointIn      sql.NullFloat64
+	LastRain        sql.NullTime
+	Date            time.Time
+	Pass            sql.NullString
+	Loc             sql.NullString
+	CreatedAt       time.Time
+	UpdatedAt       sql.NullTime
 }
 
 type InboundMessage struct {
-	ID        int32
-	Message   pgtype.Text
-	CreatedAt pgtype.Timestamp
+	ID        int64
+	Message   sql.NullString
+	CreatedAt time.Time
 }
 
 type WeatherLog struct {
-	ID               int32
-	CreatedAt        pgtype.Timestamp
+	ID               int64
+	CreatedAt        time.Time
 	Level            string
-	LogMessage       pgtype.Text
-	InboundMessageID pgtype.Int4
+	LogMessage       sql.NullString
+	InboundMessageID sql.NullInt64
 }
