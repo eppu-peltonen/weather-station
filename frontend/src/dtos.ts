@@ -48,3 +48,13 @@ export type PaginatedResponse<T> = {
     pageSize: number;
     totalPages: number;
 };
+
+export type LoginRequestDto = {
+    username: string;
+    password: string;
+};
+
+export type MeDto = {
+    username: string;
+};
+

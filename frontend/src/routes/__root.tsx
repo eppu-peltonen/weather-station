@@ -1,10 +1,16 @@
 import { TanStackDevtools } from '@tanstack/react-devtools';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createRootRoute, Outlet } from '@tanstack/react-router';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createRootRouteWithContext, Outlet, redirect } from '@tanstack/react-router';
+import type { QueryClient } from '@tanstack/react-query';
 import Header from '../components/Header';
+import { queryClient } from '../queryClient';
+import { getMe } from '../services/authService';
+
+interface RouterContext {
+  queryClient: QueryClient;
+}
 
 const RootLayout = () => {
-  const queryClient = new QueryClient();
   return (
     <QueryClientProvider client={queryClient}>
       <Header />
@@ -14,4 +20,18 @@ const RootLayout = () => {
   );
 };
 
-export const Route = createRootRoute({ component: RootLayout });
+export const Route = createRootRouteWithContext<RouterContext>()({
+  component: RootLayout,
+  beforeLoad: async ({ context, location }) => {
+    if (location.pathname === '/login') return;
+    try {
+      await context.queryClient.fetchQuery({
+        queryKey: ['me'],
+        queryFn: getMe,
+        staleTime: 30_000,
+      });
+    } catch {
+      throw redirect({ to: '/login' });
+    }
+  },
+});
