@@ -1,14 +1,18 @@
 package main
 
 import (
+	"log"
 	"os"
 
 	_ "github.com/joho/godotenv/autoload"
 )
 
 type Config struct {
-	DB      PostgresConfig
-	APIPort string
+	DB            PostgresConfig
+	APIPort       string
+	JWTSecret     string
+	CookieSecure  bool
+	AllowedOrigin string
 }
 
 type PostgresConfig struct {
@@ -25,6 +29,13 @@ func LoadConfig() *Config {
 		port = "3001"
 	}
 
+	cookieSecure := os.Getenv("COOKIE_SECURE") == "true"
+
+	jwtSecret := os.Getenv("JWT_SECRET")
+	if jwtSecret == "" {
+		log.Fatal("JWT_SECRET environment variable is required")
+	}
+
 	return &Config{
 		DB: PostgresConfig{
 			Host:     os.Getenv("DB_HOST"),
@@ -33,6 +44,9 @@ func LoadConfig() *Config {
 			Password: os.Getenv("DB_PASSWORD"),
 			DbName:   os.Getenv("DB_NAME"),
 		},
-		APIPort: port,
+		APIPort:       port,
+		JWTSecret:     jwtSecret,
+		CookieSecure:  cookieSecure,
+		AllowedOrigin: os.Getenv("ALLOWED_ORIGIN"),
 	}
 }

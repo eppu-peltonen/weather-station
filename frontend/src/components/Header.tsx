@@ -1,9 +1,21 @@
 import "./Header.css";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { getMe, logout } from "../services/authService";
+import { queryClient } from "../queryClient";
 
 const Header = () => {
+    const router = useRouter();
+    const { data: me } = useQuery({ queryKey: ["me"], queryFn: getMe, staleTime: 30_000 });
+
+    const handleLogout = async () => {
+        await logout();
+        queryClient.removeQueries({ queryKey: ["me"] });
+        router.navigate({ to: "/login" });
+    };
+
     const headerItems = [
-        { name: "Etusivu", link: "/" },
+        { name: "Sää nyt", link: "/" },
         { name: "Kuvaajat", link: "/graph" },
         { name: "Tilastot", link: "/stats" },
         { name: "Sanomat", link: "/logs" },
@@ -24,9 +36,19 @@ const Header = () => {
                         {item.name}
                     </Link>
                 ))}
+                {me && (
+                    <button
+                        type="button"
+                        className="paper-btn btn-danger-outline"
+                        onClick={handleLogout}
+                    >
+                        Kirjaudu ulos
+                    </button>
+                )}
             </div>
         </header>
     );
 };
 
 export default Header;
+

@@ -9,22 +9,32 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func registerRoutes(r *gin.Engine, pool *pgxpool.Pool) {
+func registerRoutes(r *gin.Engine, pool *pgxpool.Pool, cfg *Config) {
 	api := r.Group("/api")
 
-	api.GET("/", func(c *gin.Context) {
+	// Public routes
+	api.POST("/auth/login", handleLogin(pool, cfg))
+
+	// Protected routes
+	protected := api.Group("/")
+	protected.Use(AuthRequired(cfg.JWTSecret))
+
+	protected.GET("/", func(c *gin.Context) {
 		c.String(http.StatusOK, time.Now().String())
 	})
 
-	api.GET("/latest", handleLatest(pool))
-	api.GET("/monthlyAvgTemps/:month", handleMonthlyAvgTemps(pool))
-	api.GET("/monthlyAvgIndoorTemps/:month", handleMonthlyAvgIndoorTemps(pool))
-	api.GET("/monthlyRain/:month", handleMonthlyRain(pool))
-	api.GET("/weatherDataYears", handleWeatherDataYears(pool))
-	api.GET("/avgTempsByYear/:year", handleAvgTempsByYear(pool))
-	api.GET("/logs", handleLogs(pool))
-	api.GET("/messages", handleMessages(pool))
-	api.GET("/messages/:id", handleMessageDetail(pool))
+	protected.GET("/auth/me", handleMe())
+	protected.POST("/auth/logout", handleLogout())
+
+	protected.GET("/latest", handleLatest(pool))
+	protected.GET("/monthlyAvgTemps/:month", handleMonthlyAvgTemps(pool))
+	protected.GET("/monthlyAvgIndoorTemps/:month", handleMonthlyAvgIndoorTemps(pool))
+	protected.GET("/monthlyRain/:month", handleMonthlyRain(pool))
+	protected.GET("/weatherDataYears", handleWeatherDataYears(pool))
+	protected.GET("/avgTempsByYear/:year", handleAvgTempsByYear(pool))
+	protected.GET("/logs", handleLogs(pool))
+	protected.GET("/messages", handleMessages(pool))
+	protected.GET("/messages/:id", handleMessageDetail(pool))
 }
 
 func handleLatest(pool *pgxpool.Pool) gin.HandlerFunc {

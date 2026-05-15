@@ -353,3 +353,14 @@ func getInboundMessageDetail(ctx context.Context, pool *pgxpool.Pool, id int) (*
 
 	return &detail, rows.Err()
 }
+
+func getUserByUsername(ctx context.Context, pool *pgxpool.Pool, username string) (*User, error) {
+	var user User
+	err := pool.QueryRow(ctx,
+		`SELECT id, username, password_hash FROM users WHERE username = $1`, username).
+		Scan(&user.ID, &user.Username, &user.PasswordHash)
+	if err != nil {
+		return nil, err
+	}
+	return &user, nil
+}

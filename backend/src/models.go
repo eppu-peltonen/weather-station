@@ -46,9 +46,15 @@ type InboundMessageDetailDto struct {
 }
 
 type PaginatedResponse[T any] struct {
-	Data      []T `json:"data"`
-	Total     int `json:"total"`
-	Page      int `json:"page"`
-	PageSize  int `json:"pageSize"`
+	Data       []T `json:"data"`
+	Total      int `json:"total"`
+	Page       int `json:"page"`
+	PageSize   int `json:"pageSize"`
 	TotalPages int `json:"totalPages"`
+}
+
+type User struct {
+	ID           int
+	Username     string
+	PasswordHash string
 }
