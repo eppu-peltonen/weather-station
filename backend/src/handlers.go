@@ -1,19 +1,19 @@
 package main
 
 import (
+	"database/sql"
 	"net/http"
 	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func registerRoutes(r *gin.Engine, pool *pgxpool.Pool, cfg *Config) {
+func registerRoutes(r *gin.Engine, db *sql.DB, cfg *Config) {
 	api := r.Group("/api")
 
 	// Public routes
-	api.POST("/auth/login", handleLogin(pool, cfg))
+	api.POST("/auth/login", handleLogin(db, cfg))
 
 	// Protected routes
 	protected := api.Group("/")
@@ -26,20 +26,20 @@ func registerRoutes(r *gin.Engine, pool *pgxpool.Pool, cfg *Config) {
 	protected.GET("/auth/me", handleMe())
 	protected.POST("/auth/logout", handleLogout())
 
-	protected.GET("/latest", handleLatest(pool))
-	protected.GET("/monthlyAvgTemps/:month", handleMonthlyAvgTemps(pool))
-	protected.GET("/monthlyAvgIndoorTemps/:month", handleMonthlyAvgIndoorTemps(pool))
-	protected.GET("/monthlyRain/:month", handleMonthlyRain(pool))
-	protected.GET("/weatherDataYears", handleWeatherDataYears(pool))
-	protected.GET("/avgTempsByYear/:year", handleAvgTempsByYear(pool))
-	protected.GET("/logs", handleLogs(pool))
-	protected.GET("/messages", handleMessages(pool))
-	protected.GET("/messages/:id", handleMessageDetail(pool))
+	protected.GET("/latest", handleLatest(db))
+	protected.GET("/monthlyAvgTemps/:month", handleMonthlyAvgTemps(db))
+	protected.GET("/monthlyAvgIndoorTemps/:month", handleMonthlyAvgIndoorTemps(db))
+	protected.GET("/monthlyRain/:month", handleMonthlyRain(db))
+	protected.GET("/weatherDataYears", handleWeatherDataYears(db))
+	protected.GET("/avgTempsByYear/:year", handleAvgTempsByYear(db))
+	protected.GET("/logs", handleLogs(db))
+	protected.GET("/messages", handleMessages(db))
+	protected.GET("/messages/:id", handleMessageDetail(db))
 }
 
-func handleLatest(pool *pgxpool.Pool) gin.HandlerFunc {
+func handleLatest(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		dto, err := getLatestWeather(c.Request.Context(), pool)
+		dto, err := getLatestWeather(c.Request.Context(), db)
 		if err != nil {
 			c.JSON(http.StatusNotFound, gin.H{"message": "No weather data found"})
 			return
@@ -48,7 +48,7 @@ func handleLatest(pool *pgxpool.Pool) gin.HandlerFunc {
 	}
 }
 
-func handleMonthlyAvgTemps(pool *pgxpool.Pool) gin.HandlerFunc {
+func handleMonthlyAvgTemps(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		month, err := strconv.Atoi(c.Param("month"))
 		if err != nil {
@@ -56,7 +56,7 @@ func handleMonthlyAvgTemps(pool *pgxpool.Pool) gin.HandlerFunc {
 			return
 		}
 
-		avgTemps, err := getMonthlyAverages(c.Request.Context(), pool, "temp_c", month, 1)
+		avgTemps, err := getMonthlyAverages(c.Request.Context(), db, "temp_c", month)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"message": "Internal server error"})
 			return
@@ -65,7 +65,7 @@ func handleMonthlyAvgTemps(pool *pgxpool.Pool) gin.HandlerFunc {
 	}
 }
 
-func handleMonthlyAvgIndoorTemps(pool *pgxpool.Pool) gin.HandlerFunc {
+func handleMonthlyAvgIndoorTemps(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		month, err := strconv.Atoi(c.Param("month"))
 		if err != nil {
@@ -73,7 +73,7 @@ func handleMonthlyAvgIndoorTemps(pool *pgxpool.Pool) gin.HandlerFunc {
 			return
 		}
 
-		avgTemps, err := getMonthlyAverages(c.Request.Context(), pool, "temp_in_c", month, 1)
+		avgTemps, err := getMonthlyAverages(c.Request.Context(), db, "temp_in_c", month)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"message": "Internal server error"})
 			return
@@ -82,7 +82,7 @@ func handleMonthlyAvgIndoorTemps(pool *pgxpool.Pool) gin.HandlerFunc {
 	}
 }
 
-func handleMonthlyRain(pool *pgxpool.Pool) gin.HandlerFunc {
+func handleMonthlyRain(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		month, err := strconv.Atoi(c.Param("month"))
 		if err != nil {
@@ -90,7 +90,7 @@ func handleMonthlyRain(pool *pgxpool.Pool) gin.HandlerFunc {
 			return
 		}
 
-		rain, err := getMonthlyRain(c.Request.Context(), pool, month)
+		rain, err := getMonthlyRain(c.Request.Context(), db, month)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"message": "Internal server error"})
 			return
@@ -99,9 +99,9 @@ func handleMonthlyRain(pool *pgxpool.Pool) gin.HandlerFunc {
 	}
 }
 
-func handleWeatherDataYears(pool *pgxpool.Pool) gin.HandlerFunc {
+func handleWeatherDataYears(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		years, err := getWeatherDataYears(c.Request.Context(), pool)
+		years, err := getWeatherDataYears(c.Request.Context(), db)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"message": "Internal server error"})
 			return
@@ -110,7 +110,7 @@ func handleWeatherDataYears(pool *pgxpool.Pool) gin.HandlerFunc {
 	}
 }
 
-func handleAvgTempsByYear(pool *pgxpool.Pool) gin.HandlerFunc {
+func handleAvgTempsByYear(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		year, err := strconv.Atoi(c.Param("year"))
 		if err != nil {
@@ -118,7 +118,7 @@ func handleAvgTempsByYear(pool *pgxpool.Pool) gin.HandlerFunc {
 			return
 		}
 
-		avgTemps, err := getAvgTempsByYear(c.Request.Context(), pool, year)
+		avgTemps, err := getAvgTempsByYear(c.Request.Context(), db, year)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"message": "Internal server error"})
 			return
@@ -127,7 +127,7 @@ func handleAvgTempsByYear(pool *pgxpool.Pool) gin.HandlerFunc {
 	}
 }
 
-func handleLogs(pool *pgxpool.Pool) gin.HandlerFunc {
+func handleLogs(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
 		if err != nil || page < 1 {
@@ -169,7 +169,7 @@ func handleLogs(pool *pgxpool.Pool) gin.HandlerFunc {
 			endDate = &endOfDay
 		}
 
-		result, err := getWeatherLogs(c.Request.Context(), pool, startDate, endDate, page, pageSize)
+		result, err := getWeatherLogs(c.Request.Context(), db, startDate, endDate, page, pageSize)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"message": "Internal server error"})
 			return
@@ -178,7 +178,7 @@ func handleLogs(pool *pgxpool.Pool) gin.HandlerFunc {
 	}
 }
 
-func handleMessages(pool *pgxpool.Pool) gin.HandlerFunc {
+func handleMessages(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
 		if err != nil || page < 1 {
@@ -220,7 +220,7 @@ func handleMessages(pool *pgxpool.Pool) gin.HandlerFunc {
 			endDate = &endOfDay
 		}
 
-		result, err := getInboundMessages(c.Request.Context(), pool, startDate, endDate, page, pageSize)
+		result, err := getInboundMessages(c.Request.Context(), db, startDate, endDate, page, pageSize)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"message": "Internal server error"})
 			return
@@ -229,7 +229,7 @@ func handleMessages(pool *pgxpool.Pool) gin.HandlerFunc {
 	}
 }
 
-func handleMessageDetail(pool *pgxpool.Pool) gin.HandlerFunc {
+func handleMessageDetail(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		id, err := strconv.Atoi(c.Param("id"))
 		if err != nil {
@@ -237,7 +237,7 @@ func handleMessageDetail(pool *pgxpool.Pool) gin.HandlerFunc {
 			return
 		}
 
-		result, err := getInboundMessageDetail(c.Request.Context(), pool, id)
+		result, err := getInboundMessageDetail(c.Request.Context(), db, id)
 		if err != nil {
 			c.JSON(http.StatusNotFound, gin.H{"message": "Message not found"})
 			return
