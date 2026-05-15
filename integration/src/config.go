@@ -7,41 +7,32 @@ import (
 )
 
 type Config struct {
-	DB PostgresConfig
+	DBPath   string
 	AWConfig AWConfig
 }
 
-type PostgresConfig struct {
-	Host string
-	Port string
-	Username string
-	Password string
-	DbName string
-}
-
 type AWConfig struct {
-	BaseUrl string
-	RTBaseUrl string
+	BaseUrl          string
+	RTBaseUrl        string
 	DeviceMacAddress string
-	APIKey string
-	APPKey string
+	APIKey           string
+	APPKey           string
 }
 
 func LoadConfig() (*Config, error) {
+	dbPath := os.Getenv("DB_PATH")
+	if dbPath == "" {
+		dbPath = "/var/lib/saa-asema/integration.db"
+	}
+
 	cfg := &Config{
-		DB: PostgresConfig{
-			Host: os.Getenv("DB_HOST"),
-			Port: os.Getenv("DB_PORT"),
-			Username: os.Getenv("DB_USER"),
-			Password: os.Getenv("DB_PASSWORD"),
-			DbName: os.Getenv("DB_NAME"),
-		},
+		DBPath: dbPath,
 		AWConfig: AWConfig{
-			BaseUrl: os.Getenv("BASE_URL"),
-			RTBaseUrl: os.Getenv("RT_BASE_URL"),
+			BaseUrl:          os.Getenv("BASE_URL"),
+			RTBaseUrl:        os.Getenv("RT_BASE_URL"),
 			DeviceMacAddress: os.Getenv("DEVICE_MAC_ADDRESS"),
-			APIKey: os.Getenv("API_KEY"),
-			APPKey: os.Getenv("APP_KEY"),
+			APIKey:           os.Getenv("API_KEY"),
+			APPKey:           os.Getenv("APP_KEY"),
 		},
 	}
 

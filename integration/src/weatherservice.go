@@ -2,18 +2,18 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
 	"saa-asema/integration/weather"
 	"time"
-
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const DATA_LIMIT = 288
-const RATE_LIMIT_DELAY_MS = 1000;
+const RATE_LIMIT_DELAY_MS = 1000
 
 /*
  Job that fills in missing weather data points at application startup. If empty database, will continue until no more historical data is found.
@@ -26,12 +26,13 @@ func weatherDataSync(ctx context.Context, queries *weather.Queries) {
 	log.Printf("Starting data sync from %s", fetchStart.Format(time.RFC3339))
 
 	latestDate, err := queries.GetLatestDate(ctx)
-	if err != nil {
-		latestDate = pgtype.Timestamp{Valid: false}
+	hasLatestDate := err == nil
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		log.Printf("Warning: unexpected error getting latest date: %s", err)
 	}
 
-	if latestDate.Valid {
-		log.Printf("Latest date in database: %s. Fetching up to this date.", latestDate.Time.Format(time.RFC3339))
+	if hasLatestDate {
+		log.Printf("Latest date in database: %s. Fetching up to this date.", latestDate.Format(time.RFC3339))
 	} else {
 		log.Printf("Database is empty, fetching all available historical data.")
 	}
@@ -60,8 +61,8 @@ func weatherDataSync(ctx context.Context, queries *weather.Queries) {
 
 		for _, dataPoint := range weatherData {
 			newWeather := convertWeatherDataToDb(dataPoint)
-			if latestDate.Valid && (newWeather.Date.Time.Before(latestDate.Time) || newWeather.Date.Time.Equal(latestDate.Time)) {
-				log.Printf("[Batch %d] Reached existing data at %s. Stopping data sync.", batchNumber, newWeather.Date.Time.Format(time.RFC3339))
+			if hasLatestDate && (newWeather.Date.Before(latestDate) || newWeather.Date.Equal(latestDate)) {
+				log.Printf("[Batch %d] Reached existing data at %s. Stopping data sync.", batchNumber, newWeather.Date.Format(time.RFC3339))
 				reachedExistingData = true
 				break
 			}

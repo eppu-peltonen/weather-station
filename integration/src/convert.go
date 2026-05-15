@@ -1,93 +1,126 @@
 package main
 
 import (
-	"fmt"
+	"database/sql"
 	"time"
 
 	"saa-asema/integration/weather"
-
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func convertRealtimeDatatoDb(data RealtimeResponse) weather.InsertWeatherParams {
 	return weather.InsertWeatherParams{
-		DateUtc: int64ToPgInt8(data.DateUTC),
-		TempC: float64ToPgNumeric(fahrenheitToCelsius(data.TempF)),
-		Humidity: int8ToPgInt4(data.Humidity),
-		WindSpeedKph: float64ToPgNumeric(mphToKph(data.WindSpeedMPH)),
-		WindGustKph: float64ToPgNumeric(mphToKph(data.WindGustMPH)),
-		MaxDailyGustKph: float64ToPgNumeric(mphToKph(data.MaxDailyGust)),
-		WindDir: float64ToPgInt4(data.WindDir),
-		WindDirAvg10m: float64ToPgInt4(data.WindDirAvg10m),
-		//Uv: float64ToPgInt4(data.Device.LastData.UV),
-		//SolarRadiation: float64ToPgNumeric(data.SolarRadiation),
-		HourlyRainMm: float64ToPgNumeric(inchesToMm(data.HourlyRainIn)),
-		//EventRainMm: float64ToPgNumeric(inchesToMm(data.EventRainIn)),
-		DailyRainMm: float64ToPgNumeric(inchesToMm(data.DailyRainIn)),
-		//WeeklyRainMm: float64ToPgNumeric(inchesToMm(data.WeeklyRainIn)),
-		MonthlyRainMm: float64ToPgNumeric(inchesToMm(data.MonthlyRainIn)),
-		YearlyRainMm: float64ToPgNumeric(inchesToMm(data.YearlyRainIn)),
-		//BattOut: int8ToPgInt4(data.BattOut),
-		TempInC: float64ToPgNumeric(fahrenheitToCelsius(data.TempInF)),
-		HumidityIn: int8ToPgInt4(data.HumidityIn),
-		BaromRelIn: float64ToPgNumeric(inHgtoHpa(data.BaromRelIn)),
-		BaromAbsIn: float64ToPgNumeric(inHgtoHpa(data.BaromAbsIn)),
-		//BattIn: int8ToPgInt4(data.BattIn),
-		FeelsLike: float64ToPgNumeric(fahrenheitToCelsius(data.FeelsLike)),
-		//FeelsLikeIn: float64ToPgNumeric(fahrenheitToCelsius(data.FeelsLikeIn)),
-		DewPoint: float64ToPgNumeric(fahrenheitToCelsius(data.DewPoint)),
-		//DewPointIn: float64ToPgNumeric(fahrenheitToCelsius(data.DewPointIn)),
-		//LastRain: stringPtrToPgTimestamp(data.LastRain),
-		Date: stringToPgTimestamp(data.Date),
+		DateUtc:         toNullInt64(data.DateUTC),
+		TempC:           toNullFloat64(fahrenheitToCelsius(data.TempF)),
+		Humidity:        toNullInt64FromInt8(data.Humidity),
+		WindSpeedKph:    toNullFloat64(mphToKph(data.WindSpeedMPH)),
+		WindGustKph:     toNullFloat64(mphToKph(data.WindGustMPH)),
+		MaxDailyGustKph: toNullFloat64(mphToKph(data.MaxDailyGust)),
+		WindDir:         toNullInt64FromFloat64(data.WindDir),
+		WindDirAvg10m:   toNullInt64FromFloat64(data.WindDirAvg10m),
+		HourlyRainMm:    toNullFloat64(inchesToMm(data.HourlyRainIn)),
+		DailyRainMm:     toNullFloat64(inchesToMm(data.DailyRainIn)),
+		MonthlyRainMm:   toNullFloat64(inchesToMm(data.MonthlyRainIn)),
+		YearlyRainMm:    toNullFloat64(inchesToMm(data.YearlyRainIn)),
+		TempInC:         toNullFloat64(fahrenheitToCelsius(data.TempInF)),
+		HumidityIn:      toNullInt64FromInt8(data.HumidityIn),
+		BaromRelIn:      toNullFloat64(inHgtoHpa(data.BaromRelIn)),
+		BaromAbsIn:      toNullFloat64(inHgtoHpa(data.BaromAbsIn)),
+		FeelsLike:       toNullFloat64(fahrenheitToCelsius(data.FeelsLike)),
+		DewPoint:        toNullFloat64(fahrenheitToCelsius(data.DewPoint)),
+		Date:            parseTimeOrZero(data.Date),
 	}
 }
 
 func convertWeatherDataToDb(data WeatherData) weather.InsertWeatherParams {
 	return weather.InsertWeatherParams{
-		DateUtc: int64ToPgInt8(data.DateUTC),
-		TempC: float64ToPgNumeric(fahrenheitToCelsius(data.TempF)),
-		Humidity: int8ToPgInt4(data.Humidity),
-		WindSpeedKph: float64ToPgNumeric(mphToKph(data.WindSpeedMPH)),
-		WindGustKph: float64ToPgNumeric(mphToKph(data.WindGustMPH)),
-		MaxDailyGustKph: float64ToPgNumeric(mphToKph(data.MaxDailyGust)),
-		WindDir: float64ToPgInt4(data.WindDir),
-		WindDirAvg10m: float64ToPgInt4(data.WindDirAvg10m),
-		Uv: float64ToPgInt4(data.UV),
-		SolarRadiation: float64ToPgNumeric(data.SolarRadiation),
-		HourlyRainMm: float64ToPgNumeric(inchesToMm(data.HourlyRainIn)),
-		EventRainMm: float64ToPgNumeric(inchesToMm(data.EventRainIn)),
-		DailyRainMm: float64ToPgNumeric(inchesToMm(data.DailyRainIn)),
-		WeeklyRainMm: float64ToPgNumeric(inchesToMm(data.WeeklyRainIn)),
-		MonthlyRainMm: float64ToPgNumeric(inchesToMm(data.MonthlyRainIn)),
-		YearlyRainMm: float64ToPgNumeric(inchesToMm(data.YearlyRainIn)),
-		BattOut: int8ToPgInt4(data.BattOut),
-		TempInC: float64ToPgNumeric(fahrenheitToCelsius(data.TempInF)),
-		HumidityIn: int8ToPgInt4(data.HumidityIn),
-		BaromRelIn: float64ToPgNumeric(inHgtoHpa(data.BaromRelIn)),
-		BaromAbsIn: float64ToPgNumeric(inHgtoHpa(data.BaromAbsIn)),
-		BattIn: int8ToPgInt4(data.BattIn),
-		FeelsLike: float64ToPgNumeric(fahrenheitToCelsius(data.FeelsLike)),
-		FeelsLikeIn: float64ToPgNumeric(fahrenheitToCelsius(data.FeelsLikeIn)),
-		DewPoint: float64ToPgNumeric(fahrenheitToCelsius(data.DewPoint)),
-		DewPointIn: float64ToPgNumeric(fahrenheitToCelsius(data.DewPointIn)),
-		LastRain: stringPtrToPgTimestamp(data.LastRain),
-		Date: stringToPgTimestamp(data.Date),
-		Pass: stringPtrToPgText(data.Passkey),
-		Loc: stringPtrToPgText(data.Loc),
-	}	
+		DateUtc:         toNullInt64(data.DateUTC),
+		TempC:           toNullFloat64(fahrenheitToCelsius(data.TempF)),
+		Humidity:        toNullInt64FromInt8(data.Humidity),
+		WindSpeedKph:    toNullFloat64(mphToKph(data.WindSpeedMPH)),
+		WindGustKph:     toNullFloat64(mphToKph(data.WindGustMPH)),
+		MaxDailyGustKph: toNullFloat64(mphToKph(data.MaxDailyGust)),
+		WindDir:         toNullInt64FromFloat64(data.WindDir),
+		WindDirAvg10m:   toNullInt64FromFloat64(data.WindDirAvg10m),
+		Uv:              toNullInt64FromFloat64(data.UV),
+		SolarRadiation:  toNullFloat64(data.SolarRadiation),
+		HourlyRainMm:    toNullFloat64(inchesToMm(data.HourlyRainIn)),
+		EventRainMm:     toNullFloat64(inchesToMm(data.EventRainIn)),
+		DailyRainMm:     toNullFloat64(inchesToMm(data.DailyRainIn)),
+		WeeklyRainMm:    toNullFloat64(inchesToMm(data.WeeklyRainIn)),
+		MonthlyRainMm:   toNullFloat64(inchesToMm(data.MonthlyRainIn)),
+		YearlyRainMm:    toNullFloat64(inchesToMm(data.YearlyRainIn)),
+		BattOut:         toNullInt64FromInt8(data.BattOut),
+		TempInC:         toNullFloat64(fahrenheitToCelsius(data.TempInF)),
+		HumidityIn:      toNullInt64FromInt8(data.HumidityIn),
+		BaromRelIn:      toNullFloat64(inHgtoHpa(data.BaromRelIn)),
+		BaromAbsIn:      toNullFloat64(inHgtoHpa(data.BaromAbsIn)),
+		BattIn:          toNullInt64FromInt8(data.BattIn),
+		FeelsLike:       toNullFloat64(fahrenheitToCelsius(data.FeelsLike)),
+		FeelsLikeIn:     toNullFloat64(fahrenheitToCelsius(data.FeelsLikeIn)),
+		DewPoint:        toNullFloat64(fahrenheitToCelsius(data.DewPoint)),
+		DewPointIn:      toNullFloat64(fahrenheitToCelsius(data.DewPointIn)),
+		LastRain:        toNullTimeFromStringPtr(data.LastRain),
+		Date:            parseTimeOrZero(data.Date),
+		Pass:            toNullString(data.Passkey),
+		Loc:             toNullString(data.Loc),
+	}
 }
 
-func float64ToPgNumeric(f *float64) pgtype.Numeric {
+func toNullFloat64(f *float64) sql.NullFloat64 {
 	if f == nil {
-		return pgtype.Numeric{Valid: false}
+		return sql.NullFloat64{}
 	}
+	return sql.NullFloat64{Float64: *f, Valid: true}
+}
 
-	var num pgtype.Numeric
-	err := num.Scan(fmt.Sprintf("%.15g", *f))
-	if err != nil {
-		return pgtype.Numeric{Valid: false}
+func toNullInt64(i *int64) sql.NullInt64 {
+	if i == nil {
+		return sql.NullInt64{}
 	}
-	return num
+	return sql.NullInt64{Int64: *i, Valid: true}
+}
+
+func toNullInt64FromInt8(i *int8) sql.NullInt64 {
+	if i == nil {
+		return sql.NullInt64{}
+	}
+	return sql.NullInt64{Int64: int64(*i), Valid: true}
+}
+
+func toNullInt64FromFloat64(f *float64) sql.NullInt64 {
+	if f == nil {
+		return sql.NullInt64{}
+	}
+	return sql.NullInt64{Int64: int64(*f), Valid: true}
+}
+
+func toNullTimeFromStringPtr(s *string) sql.NullTime {
+	if s == nil || *s == "" {
+		return sql.NullTime{}
+	}
+	t, err := time.Parse(time.RFC3339, *s)
+	if err != nil {
+		return sql.NullTime{}
+	}
+	return sql.NullTime{Time: t, Valid: true}
+}
+
+func parseTimeOrZero(s string) time.Time {
+	if s == "" {
+		return time.Time{}
+	}
+	t, err := time.Parse(time.RFC3339, s)
+	if err != nil {
+		return time.Time{}
+	}
+	return t
+}
+
+func toNullString(s *string) sql.NullString {
+	if s == nil || *s == "" {
+		return sql.NullString{}
+	}
+	return sql.NullString{String: *s, Valid: true}
 }
 
 func fahrenheitToCelsius(f *float64) *float64 {
@@ -120,58 +153,4 @@ func inHgtoHpa(inHg *float64) *float64 {
 	}
 	hpa := *inHg * 33.8639
 	return &hpa
-}
-
-func int64ToPgInt8(i *int64) pgtype.Int8 {
-	if i == nil {
-		return pgtype.Int8{Valid: false}
-	}
-	return pgtype.Int8{Int64: *i, Valid: true}
-}
-
-func int8ToPgInt4(i *int8) pgtype.Int4 {
-	if i == nil {
-		return pgtype.Int4{Valid: false}
-	}
-	return pgtype.Int4{Int32: int32(*i), Valid: true}
-}
-
-func float64ToPgInt4(f *float64) pgtype.Int4 {
-	if f == nil {
-		return pgtype.Int4{Valid: false}
-	}
-	return pgtype.Int4{Int32: int32(*f), Valid: true}
-}
-
-func stringPtrToPgTimestamp(s *string) pgtype.Timestamp {
-	if s == nil || *s == "" {
-		return pgtype.Timestamp{Valid: false}
-	}
-
-	t, err := time.Parse(time.RFC3339, *s)
-	if err != nil {
-		return pgtype.Timestamp{Valid: false}
-	}
-
-	return pgtype.Timestamp{Time: t, Valid: true}
-}
-
-func stringToPgTimestamp(s string) pgtype.Timestamp {
-	if s == "" {
-		return pgtype.Timestamp{Valid: false}
-	}
-
-	t, err := time.Parse(time.RFC3339, s)
-	if err != nil {
-		return pgtype.Timestamp{Valid: false}
-	}
-
-	return pgtype.Timestamp{Time: t, Valid: true}
-}
-
-func stringPtrToPgText(s *string) pgtype.Text {
-	if s == nil || *s == "" {
-		return pgtype.Text{Valid: false}
-	}
-	return pgtype.Text{String: *s, Valid: true}
 }

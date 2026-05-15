@@ -1,58 +1,55 @@
 CREATE TABLE weather (
-    id SERIAL PRIMARY KEY,
-    date_utc BIGINT,
-    temp_c NUMERIC,
+    id INTEGER PRIMARY KEY,
+    date_utc INTEGER,
+    temp_c REAL,
     humidity INTEGER,
-    wind_speed_kph NUMERIC,
-    wind_gust_kph NUMERIC,
-    max_daily_gust_kph NUMERIC,
+    wind_speed_kph REAL,
+    wind_gust_kph REAL,
+    max_daily_gust_kph REAL,
     wind_dir INTEGER,
     wind_dir_avg10m INTEGER,
     uv INTEGER,
-    solar_radiation NUMERIC,
-    hourly_rain_mm NUMERIC,
-    event_rain_mm NUMERIC,
-    daily_rain_mm NUMERIC,
-    weekly_rain_mm NUMERIC,
-    monthly_rain_mm NUMERIC,
-    yearly_rain_mm NUMERIC,
+    solar_radiation REAL,
+    hourly_rain_mm REAL,
+    event_rain_mm REAL,
+    daily_rain_mm REAL,
+    weekly_rain_mm REAL,
+    monthly_rain_mm REAL,
+    yearly_rain_mm REAL,
     batt_out INTEGER,
-    temp_in_c NUMERIC,
+    temp_in_c REAL,
     humidity_in INTEGER,
-    barom_rel_in NUMERIC,
-    barom_abs_in NUMERIC,
+    barom_rel_in REAL,
+    barom_abs_in REAL,
     batt_in INTEGER,
-    feels_like NUMERIC,
-    feels_like_in NUMERIC,
-    dew_point NUMERIC,
-    dew_point_in NUMERIC,
-    last_rain TIMESTAMP,
-    date TIMESTAMP NOT NULL UNIQUE,
-    pass VARCHAR(255),
-    loc VARCHAR(255),
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    feels_like REAL,
+    feels_like_in REAL,
+    dew_point REAL,
+    dew_point_in REAL,
+    last_rain DATETIME,
+    date DATETIME NOT NULL UNIQUE,
+    pass TEXT,
+    loc TEXT,
+    created_at DATETIME NOT NULL DEFAULT (datetime('now')),
+    updated_at DATETIME DEFAULT (datetime('now'))
 );
 
-CREATE INDEX weather_date_idx
-    ON weather (date);
+CREATE INDEX weather_date_idx ON weather (date);
 
 CREATE TABLE inbound_message (
-	id SERIAL PRIMARY KEY,
-	message TEXT,
-	created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    id INTEGER PRIMARY KEY,
+    message TEXT,
+    created_at DATETIME NOT NULL DEFAULT (datetime('now'))
 );
 
-CREATE INDEX inbound_message_created_at_idx
-	ON inbound_message (created_at);
+CREATE INDEX inbound_message_created_at_idx ON inbound_message (created_at);
 
 CREATE TABLE weather_log (
-	id SERIAL PRIMARY KEY,
-	created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-	level VARCHAR(10) NOT NULL DEFAULT 'error',
-	log_message TEXT,
-	inbound_message_id INTEGER REFERENCES inbound_message(id) ON DELETE SET NULL
+    id INTEGER PRIMARY KEY,
+    created_at DATETIME NOT NULL DEFAULT (datetime('now')),
+    level TEXT NOT NULL DEFAULT 'error',
+    log_message TEXT,
+    inbound_message_id INTEGER REFERENCES inbound_message(id) ON DELETE SET NULL
 );
 
-CREATE INDEX weather_log_created_at_idx
-	ON weather_log (created_at);
+CREATE INDEX weather_log_created_at_idx ON weather_log (created_at);

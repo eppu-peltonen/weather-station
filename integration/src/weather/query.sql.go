@@ -7,17 +7,17 @@ package weather
 
 import (
 	"context"
-
-	"github.com/jackc/pgx/v5/pgtype"
+	"database/sql"
+	"time"
 )
 
 const getLatestDate = `-- name: GetLatestDate :one
 SELECT date FROM weather ORDER BY date DESC LIMIT 1
 `
 
-func (q *Queries) GetLatestDate(ctx context.Context) (pgtype.Timestamp, error) {
-	row := q.db.QueryRow(ctx, getLatestDate)
-	var date pgtype.Timestamp
+func (q *Queries) GetLatestDate(ctx context.Context) (time.Time, error) {
+	row := q.db.QueryRowContext(ctx, getLatestDate)
+	var date time.Time
 	err := row.Scan(&date)
 	return date, err
 }
@@ -26,9 +26,9 @@ const getLatestWeather = `-- name: GetLatestWeather :one
 SELECT temp_c FROM weather ORDER BY date DESC LIMIT 1
 `
 
-func (q *Queries) GetLatestWeather(ctx context.Context) (pgtype.Numeric, error) {
-	row := q.db.QueryRow(ctx, getLatestWeather)
-	var temp_c pgtype.Numeric
+func (q *Queries) GetLatestWeather(ctx context.Context) (sql.NullFloat64, error) {
+	row := q.db.QueryRowContext(ctx, getLatestWeather)
+	var temp_c sql.NullFloat64
 	err := row.Scan(&temp_c)
 	return temp_c, err
 }
@@ -66,47 +66,47 @@ INSERT INTO weather (
     pass,
     loc
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-    $11, $12, $13, $14, $15, $16, $17, $18, $19, $20,
-    $21, $22, $23, $24, $25, $26, $27, $28, $29, $30
+    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
 )
 `
 
 type InsertWeatherParams struct {
-	DateUtc         pgtype.Int8
-	TempC           pgtype.Numeric
-	Humidity        pgtype.Int4
-	WindSpeedKph    pgtype.Numeric
-	WindGustKph     pgtype.Numeric
-	MaxDailyGustKph pgtype.Numeric
-	WindDir         pgtype.Int4
-	WindDirAvg10m   pgtype.Int4
-	Uv              pgtype.Int4
-	SolarRadiation  pgtype.Numeric
-	HourlyRainMm    pgtype.Numeric
-	EventRainMm     pgtype.Numeric
-	DailyRainMm     pgtype.Numeric
-	WeeklyRainMm    pgtype.Numeric
-	MonthlyRainMm   pgtype.Numeric
-	YearlyRainMm    pgtype.Numeric
-	BattOut         pgtype.Int4
-	TempInC         pgtype.Numeric
-	HumidityIn      pgtype.Int4
-	BaromRelIn      pgtype.Numeric
-	BaromAbsIn      pgtype.Numeric
-	BattIn          pgtype.Int4
-	FeelsLike       pgtype.Numeric
-	FeelsLikeIn     pgtype.Numeric
-	DewPoint        pgtype.Numeric
-	DewPointIn      pgtype.Numeric
-	LastRain        pgtype.Timestamp
-	Date            pgtype.Timestamp
-	Pass            pgtype.Text
-	Loc             pgtype.Text
+	DateUtc         sql.NullInt64
+	TempC           sql.NullFloat64
+	Humidity        sql.NullInt64
+	WindSpeedKph    sql.NullFloat64
+	WindGustKph     sql.NullFloat64
+	MaxDailyGustKph sql.NullFloat64
+	WindDir         sql.NullInt64
+	WindDirAvg10m   sql.NullInt64
+	Uv              sql.NullInt64
+	SolarRadiation  sql.NullFloat64
+	HourlyRainMm    sql.NullFloat64
+	EventRainMm     sql.NullFloat64
+	DailyRainMm     sql.NullFloat64
+	WeeklyRainMm    sql.NullFloat64
+	MonthlyRainMm   sql.NullFloat64
+	YearlyRainMm    sql.NullFloat64
+	BattOut         sql.NullInt64
+	TempInC         sql.NullFloat64
+	HumidityIn      sql.NullInt64
+	BaromRelIn      sql.NullFloat64
+	BaromAbsIn      sql.NullFloat64
+	BattIn          sql.NullInt64
+	FeelsLike       sql.NullFloat64
+	FeelsLikeIn     sql.NullFloat64
+	DewPoint        sql.NullFloat64
+	DewPointIn      sql.NullFloat64
+	LastRain        sql.NullTime
+	Date            time.Time
+	Pass            sql.NullString
+	Loc             sql.NullString
 }
 
 func (q *Queries) InsertWeather(ctx context.Context, arg InsertWeatherParams) error {
-	_, err := q.db.Exec(ctx, insertWeather,
+	_, err := q.db.ExecContext(ctx, insertWeather,
 		arg.DateUtc,
 		arg.TempC,
 		arg.Humidity,
@@ -142,36 +142,37 @@ func (q *Queries) InsertWeather(ctx context.Context, arg InsertWeatherParams) er
 }
 
 const insertWeatherLog = `-- name: InsertWeatherLog :exec
-INSERT INTO weather_log (level, log_message, inbound_message_id) VALUES ($1, $2, $3)
+INSERT INTO weather_log (level, log_message, inbound_message_id) VALUES (?, ?, ?)
 `
 
 type InsertWeatherLogParams struct {
 	Level            string
-	LogMessage       pgtype.Text
-	InboundMessageID pgtype.Int4
+	LogMessage       sql.NullString
+	InboundMessageID sql.NullInt64
 }
 
 func (q *Queries) InsertWeatherLog(ctx context.Context, arg InsertWeatherLogParams) error {
-	_, err := q.db.Exec(ctx, insertWeatherLog, arg.Level, arg.LogMessage, arg.InboundMessageID)
+	_, err := q.db.ExecContext(ctx, insertWeatherLog, arg.Level, arg.LogMessage, arg.InboundMessageID)
 	return err
 }
 
 const insertInboundMessage = `-- name: InsertInboundMessage :one
-INSERT INTO inbound_message (message) VALUES ($1) RETURNING id
+INSERT INTO inbound_message (message) VALUES (?) RETURNING id
 `
 
-func (q *Queries) InsertInboundMessage(ctx context.Context, message pgtype.Text) (int32, error) {
-	row := q.db.QueryRow(ctx, insertInboundMessage, message)
-	var id int32
+func (q *Queries) InsertInboundMessage(ctx context.Context, message sql.NullString) (int64, error) {
+	row := q.db.QueryRowContext(ctx, insertInboundMessage, message)
+	var id int64
 	err := row.Scan(&id)
 	return id, err
 }
 
 const cleanupOldInboundMessages = `-- name: CleanupOldInboundMessages :exec
-DELETE FROM inbound_message WHERE created_at < NOW() - INTERVAL '7 days'
+DELETE FROM inbound_message WHERE created_at < datetime('now', '-7 days')
 `
 
 func (q *Queries) CleanupOldInboundMessages(ctx context.Context) error {
-	_, err := q.db.Exec(ctx, cleanupOldInboundMessages)
+	_, err := q.db.ExecContext(ctx, cleanupOldInboundMessages)
 	return err
 }
+

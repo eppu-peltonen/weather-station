@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -13,7 +14,6 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func connectRealtimeApi(ctx context.Context, queries *weather.Queries) {
@@ -235,8 +235,8 @@ func handleRealtimeData(raw json.RawMessage, queries *weather.Queries, ctx conte
 	log.Printf("Inserted realtime data for %s", responseDate.Format(time.RFC3339))
 }
 
-func saveInboundMessage(ctx context.Context, queries *weather.Queries, message string) *int32 {
-	id, err := queries.InsertInboundMessage(ctx, pgtype.Text{String: message, Valid: true})
+func saveInboundMessage(ctx context.Context, queries *weather.Queries, message string) *int64 {
+	id, err := queries.InsertInboundMessage(ctx, sql.NullString{String: message, Valid: true})
 	if err != nil {
 		log.Printf("failed to save inbound message: %s", err)
 		return nil

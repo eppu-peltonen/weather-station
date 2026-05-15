@@ -10,12 +10,18 @@ import (
 func main() {
 	ctx := context.Background()
 
-	pool, err := connectToDatabase(ctx)
+	cfg, err := LoadConfig()
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	queries := weather.New(pool)
+	db, err := connectToDatabase(cfg)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer db.Close()
+
+	queries := weather.New(db)
 
 	weatherDataSync(ctx, queries)
 
@@ -34,6 +40,4 @@ func main() {
 	}()
 
 	connectRealtimeApi(ctx, queries)
-
-	defer pool.Close()
 }
