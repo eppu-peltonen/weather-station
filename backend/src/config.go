@@ -11,22 +11,20 @@ type Config struct {
 	DBPath        string
 	APIPort       string
 	JWTSecret     string
-	CookieSecure  bool
 	AllowedOrigin string
 }
 
 func LoadConfig() *Config {
 	port := os.Getenv("API_PORT")
 	if port == "" {
-		port = "3001"
+		log.Fatal("API_PORT environment variable is required")
 	}
 
 	dbPath := os.Getenv("DB_PATH")
 	if dbPath == "" {
-		dbPath = "/var/lib/saa-asema/weather.db"
+		log.Fatal("DB_PATH environment variable is required")
 	}
 	
-	cookieSecure := os.Getenv("COOKIE_SECURE") == "true"
 
 	jwtSecret := os.Getenv("JWT_SECRET")
 	if jwtSecret == "" {
@@ -37,7 +35,6 @@ func LoadConfig() *Config {
 		DBPath:        dbPath,
 		APIPort:       port,
 		JWTSecret:     jwtSecret,
-		CookieSecure:  cookieSecure,
 		AllowedOrigin: os.Getenv("ALLOWED_ORIGIN"),
 	}
 }

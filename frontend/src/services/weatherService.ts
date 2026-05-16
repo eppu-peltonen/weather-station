@@ -10,27 +10,27 @@ import type {
 } from "../dtos";
 
 const getLatestWeather = async () => {
-    return apiGet<WeatherLatestDto>("/api/latest");
+    return apiGet<WeatherLatestDto>("/latest");
 };
 
 const getMonthlyAverageTemperatures = async (month: number) => {
-    return apiGet<ValueByMonthDto[]>(`/api/monthlyAvgTemps/${month}`);
+    return apiGet<ValueByMonthDto[]>(`/monthlyAvgTemps/${month}`);
 };
 
 const getMonthlyAvgIndoorTemps = async (month: number) => {
-    return apiGet<ValueByMonthDto[]>(`/api/monthlyAvgIndoorTemps/${month}`);
+    return apiGet<ValueByMonthDto[]>(`/monthlyAvgIndoorTemps/${month}`);
 };
 
 const getMonthlyRain = async (month: number) => {
-    return apiGet<ValueByMonthDto[]>(`/api/monthlyRain/${month}`);
+    return apiGet<ValueByMonthDto[]>(`/monthlyRain/${month}`);
 };
 
 const getWeatherDataYears = async () => {
-    return apiGet<number[]>("/api/weatherDataYears");
+    return apiGet<number[]>("/weatherDataYears");
 };
 
 const getAvgTempsByYear = async (year: number | null) => {
-    return apiGet<ValueByYearDto[]>(`/api/avgTempsByYear/${year}`);
+    return apiGet<ValueByYearDto[]>(`/avgTempsByYear/${year}`);
 };
 
 const getWeatherLogs = async (params: {
@@ -45,7 +45,7 @@ const getWeatherLogs = async (params: {
     });
     if (params.startDate) searchParams.set("startDate", params.startDate);
     if (params.endDate) searchParams.set("endDate", params.endDate);
-    return apiGet<PaginatedResponse<WeatherLogDto>>(`/api/logs?${searchParams}`);
+    return apiGet<PaginatedResponse<WeatherLogDto>>(`/logs?${searchParams}`);
 };
 
 const getInboundMessages = async (params: {
@@ -60,11 +60,11 @@ const getInboundMessages = async (params: {
     });
     if (params.startDate) searchParams.set("startDate", params.startDate);
     if (params.endDate) searchParams.set("endDate", params.endDate);
-    return apiGet<PaginatedResponse<InboundMessageDto>>(`/api/messages?${searchParams}`);
+    return apiGet<PaginatedResponse<InboundMessageDto>>(`/messages?${searchParams}`);
 };
 
 const getInboundMessageDetail = async (id: number) => {
-    return apiGet<InboundMessageDetailDto>(`/api/messages/${id}`);
+    return apiGet<InboundMessageDetailDto>(`/messages/${id}`);
 };
 
 export {

@@ -349,9 +349,15 @@ const getUserByUsername = `-- name: GetUserByUsername :one
 SELECT id, username, password_hash FROM users WHERE username = ?
 `
 
-func (q *Queries) GetUserByUsername(ctx context.Context, username string) (User, error) {
+type GetUserByUsernameRow struct {
+	ID           int64
+	Username     string
+	PasswordHash string
+}
+
+func (q *Queries) GetUserByUsername(ctx context.Context, username string) (GetUserByUsernameRow, error) {
 	row := q.db.QueryRowContext(ctx, getUserByUsername, username)
-	var i User
+	var i GetUserByUsernameRow
 	err := row.Scan(&i.ID, &i.Username, &i.PasswordHash)
 	return i, err
 }

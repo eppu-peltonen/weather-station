@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"strings"
 	"time"
 
 	"github.com/gin-contrib/cors"
@@ -19,10 +20,12 @@ func main() {
 
 	r := gin.Default()
 
+	allowedOrigins := strings.Split(cfg.AllowedOrigin, ",")
+
 	corsConfig := cors.Config{
-		AllowOrigins:     []string{cfg.AllowedOrigin},
+		AllowOrigins:     allowedOrigins,
 		AllowMethods:     []string{"GET", "POST", "OPTIONS"},
-		AllowHeaders:     []string{"Content-Type"},
+		AllowHeaders:     []string{"Origin", "Content-Type", "Authorization"},
 		AllowCredentials: true,
 		MaxAge:           12 * time.Hour,
 	}
@@ -31,7 +34,7 @@ func main() {
 	registerRoutes(r, db, cfg)
 
 	log.Printf("Server is running on port %s", cfg.APIPort)
-	if err := r.Run("0.0.0.0:" + cfg.APIPort); err != nil {
+	if err := r.Run(":" + cfg.APIPort); err != nil {
 		log.Fatalf("Failed to start server: %v", err)
 	}
 }
