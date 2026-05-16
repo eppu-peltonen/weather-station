@@ -113,7 +113,7 @@ func weatherDataSync(ctx context.Context, queries *weather.Queries) {
 func fetchWeatherData(ctx context.Context, startDate time.Time, limit int) ([]WeatherData, error) {
 	cfg, err := LoadConfig()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to load config: %w", err)
 	}
 
 	url := fmt.Sprintf("%s/%s?apiKey=%s&applicationKey=%s&limit=%d&endDate=%d",
@@ -124,9 +124,11 @@ func fetchWeatherData(ctx context.Context, startDate time.Time, limit int) ([]We
 		limit,
 		startDate.UnixMilli())
 
+	log.Printf("Fetching weather data from URL: %s", url)
+
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to create HTTP request: %w", err)
 	}
 
 	client := &http.Client{
@@ -135,7 +137,7 @@ func fetchWeatherData(ctx context.Context, startDate time.Time, limit int) ([]We
 
 	res, err := client.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("HTTP request failed: %w", err)
 	}
 
 	defer res.Body.Close()
@@ -147,7 +149,7 @@ func fetchWeatherData(ctx context.Context, startDate time.Time, limit int) ([]We
 	var weatherData []WeatherData
 
 	if err := json.NewDecoder(res.Body).Decode(&weatherData); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to decode response: %w", err)
 	}
 
 	return weatherData, nil

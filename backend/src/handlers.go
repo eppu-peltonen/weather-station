@@ -12,16 +12,16 @@ import (
 func registerRoutes(r *gin.Engine, db *sql.DB, cfg *Config) {
 	api := r.Group("/api")
 
+	api.GET("/", func(c *gin.Context){
+		c.String(http.StatusOK, time.Now().String())
+	})
+
 	// Public routes
 	api.POST("/auth/login", handleLogin(db, cfg))
 
 	// Protected routes
 	protected := api.Group("/")
 	protected.Use(AuthRequired(cfg.JWTSecret))
-
-	protected.GET("/", func(c *gin.Context) {
-		c.String(http.StatusOK, time.Now().String())
-	})
 
 	protected.GET("/auth/me", handleMe())
 	protected.POST("/auth/logout", handleLogout())

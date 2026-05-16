@@ -3,8 +3,9 @@ package main
 import (
 	"context"
 	"log"
-	"saa-asema/integration/weather"
 	"time"
+
+	"saa-asema/integration/weather"
 )
 
 func main() {
@@ -20,6 +21,10 @@ func main() {
 		log.Fatal(err)
 	}
 	defer db.Close()
+
+	if err := runMigrations(db); err != nil {
+		log.Fatal(err)
+	}
 
 	queries := weather.New(db)
 

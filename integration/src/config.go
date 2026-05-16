@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 
 	_ "github.com/joho/godotenv/autoload"
@@ -22,7 +23,7 @@ type AWConfig struct {
 func LoadConfig() (*Config, error) {
 	dbPath := os.Getenv("DB_PATH")
 	if dbPath == "" {
-		dbPath = "/var/lib/saa-asema/integration.db"
+		return nil, fmt.Errorf("DB_PATH environment variable is required")
 	}
 
 	cfg := &Config{

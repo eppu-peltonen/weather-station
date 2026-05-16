@@ -85,7 +85,7 @@ func handleLogin(db *sql.DB, cfg *Config) gin.HandlerFunc {
 			return
 		}
 
-		c.SetCookie(cookieName, tokenString, 86400, "/", "", cfg.CookieSecure, true)
+		c.SetCookie(cookieName, tokenString, 86400, "/", "", true, true)
 		c.JSON(http.StatusOK, gin.H{"username": user.Username})
 	}
 }
