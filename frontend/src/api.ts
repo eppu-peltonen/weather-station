@@ -1,4 +1,4 @@
-const apiUrl = import.meta.env.VITE_API_URL || "";
+const apiUrl = import.meta.env.VITE_API_URL || "/api";
 
 export async function apiGet<T>(resource: string): Promise<T> {
     const response = await fetch(`${apiUrl}${resource}`, {
