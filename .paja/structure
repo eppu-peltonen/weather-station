@@ -1,0 +1,11 @@
+# Vasara's structure rules for Paja. Mestari reads this file from main, never from the branch
+# under review. Each rule is a ratchet: what is already so on main passes while it doesn't get
+# worse, and a change that makes it worse fails.
+#
+# file-lines <most lines> <path glob> [<path glob>...]   (the first matching glob decides)
+# A file over its budget fails a change that adds it, takes it past the budget or makes it
+# longer. The budget is loose on purpose; lower it as files get split by responsibility.
+# Paja found no stack it knows here. Change `src/**` to where the source files are, and add a
+# `forbid` rule for each comment that turns the linter off, for example:
+# forbid src/** lint-disable -- fix what the linter reports instead of turning it off
+file-lines 1000 src/**
