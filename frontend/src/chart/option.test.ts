@@ -3,7 +3,7 @@ import { fixtures } from "./fixtures";
 import { buildOption } from "./option";
 import { palette } from "./testPalette";
 import { buildTheme } from "./theme";
-import { type ChartHeight, chartHeights } from "./types";
+import { type ChartHeight, chartHeights, type LineSpec } from "./types";
 
 const option = (
     key: keyof typeof fixtures,
@@ -44,6 +44,39 @@ describe("buildOption", () => {
     it("centres the temperature heat map on zero", () => {
         const { min, max } = option("heat").visualMap;
         expect(min).toBe(-max);
+    });
+
+    it("draws a second series of one measure thinner and dashed", () => {
+        const points = [
+            [0, 1],
+            [3_600_000, 2],
+        ] as const;
+        const series = (name: string) => ({
+            name,
+            measure: "outdoor-temp" as const,
+            points,
+        });
+        const spec: LineSpec = {
+            kind: "line",
+            title: "Lämpötila",
+            unit: "°C",
+            bucketMs: 3_600_000,
+            series: [
+                series("a"),
+                { ...series("b"), thin: true, dash: "dashed" },
+                { ...series("c"), thin: true, dash: "dotted" },
+            ],
+        };
+        const o = JSON.parse(
+            JSON.stringify(
+                buildOption(spec, palette, { height: "standard", wide: true }),
+            ),
+        );
+        expect(o.series[0].lineStyle).toBeUndefined();
+        expect(o.series[1].lineStyle).toEqual({ width: 1, type: "dashed" });
+        expect(o.series[2].lineStyle.type).toBe("dotted");
+        expect(o.series[1].color).toBe(o.series[0].color);
+        expect(o.series[2].color).toBe(o.series[0].color);
     });
 
     it("hides axes and title on a sparkline", () => {

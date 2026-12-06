@@ -133,9 +133,31 @@ export const strings = {
         nowEmpty: "Ei havaintoja vielä",
         nowHint: "Mittaukset ilmestyvät tähän.",
         emptyTitle: "Ei sisältöä vielä",
-        historyHint: "Historia tulee tähän.",
         compareHint: "Vertailu tulee tähän.",
         reportsHint: "Raportit tulevat tähän.",
+    },
+    history: {
+        range: "Aikaväli",
+        ranges: {
+            "24h": "24 h",
+            "7d": "7 pv",
+            "30d": "30 pv",
+            "90d": "90 pv",
+            "1y": "1 v",
+            all: "kaikki",
+            custom: "Oma",
+        },
+        from: "Alkaen",
+        to: "Asti",
+        back: "Edellinen aikaväli",
+        forward: "Seuraava aikaväli",
+        span: (from: string, to: string) => `${from} – ${to}`,
+        temperature: {
+            title: "Ulkolämpötila",
+            temperature: "Lämpötila",
+            feelsLike: "Tuntuu kuin",
+            dewPoint: "Kastepiste",
+        },
     },
     messages: {
         from: "Alkaen",
@@ -147,7 +169,8 @@ export const strings = {
         tableCaption: "Vastaanotetut sanomat",
         empty: "Ei sanomia",
         emptyHint: "Valitulla aikavälillä ei ole sanomia. Laajenna aikaväliä.",
-        loadError: "Sanomia ei voitu ladata. Tarkista yhteys ja yritä uudelleen.",
+        loadError:
+            "Sanomia ei voitu ladata. Tarkista yhteys ja yritä uudelleen.",
         summary: (total: number, page: number, pages: number) =>
             `Yhteensä ${total} sanomaa. Sivu ${page} / ${pages}`,
         previous: "Edellinen",

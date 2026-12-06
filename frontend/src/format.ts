@@ -73,3 +73,33 @@ export function formatTime(date: Date): string {
     const p = dateParts(date);
     return `klo ${Number(p.hour)}.${p.minute}`;
 }
+
+const dayFormat = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+});
+
+const offsetFormat = new Intl.DateTimeFormat("en-GB", {
+    timeZone: TIME_ZONE,
+    timeZoneName: "longOffset",
+});
+
+/** The Helsinki calendar day of an instant, as `2026-12-02`. */
+export function isoDayOf(date: Date): string {
+    return dayFormat.format(date);
+}
+
+/** The instant a Helsinki calendar day (`2026-12-02`) begins. */
+export function startOfDay(isoDay: string): Date {
+    const utcMidnight = Date.parse(`${isoDay}T00:00:00Z`);
+    // Clock changes happen at night after local midnight, so the offset half a day earlier is the one at midnight.
+    const name = offsetFormat
+        .formatToParts(new Date(utcMidnight - 12 * 3_600_000))
+        .find((p) => p.type === "timeZoneName")?.value;
+    const match = /([+-])(\d{2}):(\d{2})/.exec(name ?? "");
+    const sign = match?.[1] === "-" ? -1 : 1;
+    const minutes = match ? Number(match[2]) * 60 + Number(match[3]) : 0;
+    return new Date(utcMidnight - sign * minutes * 60_000);
+}
