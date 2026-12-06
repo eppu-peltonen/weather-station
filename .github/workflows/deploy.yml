@@ -1,9 +1,8 @@
 name: Deploy to server
 
+# Deploys only when started by hand (Actions > Deploy to server > Run workflow, or
+# `gh workflow run deploy.yml`), never on a merge: Paja lands many changes on main.
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 jobs:
