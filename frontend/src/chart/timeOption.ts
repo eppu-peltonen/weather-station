@@ -83,7 +83,9 @@ export const lineOption = (spec: LineSpec, p: Palette, l: Layout) => ({
                 : s.points,
         endLabel: { show: labelsOnLines(spec, l), formatter: "{a}" },
         markLine: spec.zeroLine && i === 0 ? zeroLine : undefined,
-        markArea: i === 0 ? shadeArea(spec.shade, p.measures[spec.series[0].measure])
+        markArea:
+            i === 0
+                ? shadeArea(spec.shade, p.measures[spec.series[0].measure])
                 : undefined,
     })),
 });
@@ -95,6 +97,15 @@ const spread = (low: readonly Point[], high: readonly Point[]): Point[] => {
         return [t, v === null || base == null ? null : v - base];
     });
 };
+
+const overlayLine = (s: Series, spec: BandSpec, p: Palette) => ({
+    type: "line",
+    name: s.name,
+    color: seriesColour(s, p),
+    showSymbol: false,
+    lineStyle: seriesLineStyle(s),
+    data: breakGaps(s.points, spec.bucketMs),
+});
 
 /** A min–max band is two stacked areas, the first one invisible, under a mean line. */
 export const bandOption = (spec: BandSpec, p: Palette, l: Layout) => {
@@ -127,6 +138,7 @@ export const bandOption = (spec: BandSpec, p: Palette, l: Layout) => {
                 markLine: spec.zeroLine ? zeroLine : undefined,
                 markArea: shadeArea(spec.shade, color),
             },
+            ...(spec.overlay ? [overlayLine(spec.overlay, spec, p)] : []),
         ],
     };
 };

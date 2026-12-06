@@ -23,7 +23,13 @@ const PRESET_SPAN_MS: Record<Preset, number> = {
  * What the URL holds. `to` is where a preset range ends (an ISO instant; unset means now);
  * a custom range holds `from` and `to` as inclusive days.
  */
-export type HistorySearch = { range?: RangeKey; from?: string; to?: string };
+export type HistorySearch = {
+    range?: RangeKey;
+    from?: string;
+    to?: string;
+    /** Indoor series shown beside the outdoor ones; only ever `true`, off is unset. */
+    indoor?: true;
+};
 
 /** A span of time, `to` exclusive. */
 export type Window = { from: Date; to: Date };
@@ -36,6 +42,11 @@ const isDay = (v: unknown): v is string =>
 
 /** Reads the URL's search object once; anything malformed becomes "not set". */
 export function parseSearch(raw: Record<string, unknown>): HistorySearch {
+    const indoor = raw.indoor === true || raw.indoor === "true";
+    return { ...parseRange(raw), indoor: indoor ? true : undefined };
+}
+
+function parseRange(raw: Record<string, unknown>): HistorySearch {
     const range = (PRESETS as readonly unknown[]).includes(raw.range)
         ? (raw.range as RangeKey)
         : raw.range === "custom"

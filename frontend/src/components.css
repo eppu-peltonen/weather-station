@@ -188,3 +188,4 @@
 .message-dialog { width: min(50rem, 90vw); max-height: 80vh; overflow: auto; background: var(--raised); color: var(--ink); border: var(--line-width) solid var(--line); border-radius: var(--radius-b); }
 .message-dialog-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
 .message-body { overflow: auto; max-height: 18rem; white-space: pre-wrap; word-break: break-all; font-size: var(--text-14); }
+.history-indoor { display: inline-flex; align-items: center; gap: var(--space-2); margin-block-end: var(--space-4); }

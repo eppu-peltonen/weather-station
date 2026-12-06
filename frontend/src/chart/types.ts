@@ -64,6 +64,8 @@ export type BandSpec = Common & {
     low: readonly Point[];
     high: readonly Point[];
     mean: readonly Point[];
+    /** One more line over the band, in its own measure and line style. */
+    overlay?: Series;
     shade?: Shade;
     bucketMs: number;
     zeroLine?: boolean;
