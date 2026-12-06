@@ -115,13 +115,6 @@ func backfillAfterReconnect(ctx context.Context, history *weatherSync) {
 	}
 }
 
-func handleEvent(msg []byte) {
-	var event RealtimeResponse
-	if err := json.Unmarshal(msg, &event); err != nil {
-		log.Println("Unmarshal error: ", err)
-	}
-}
-
 func readLoop(conn *websocket.Conn, apiKey string, queries *weather.Queries, ctx context.Context, writeMu *sync.Mutex) error {
 	for {
 		_, msg, err := conn.ReadMessage()
@@ -222,7 +215,7 @@ func subscribe(conn *websocket.Conn, apiKey string) {
 }
 
 func handleRealtimeData(raw json.RawMessage, queries *weather.Queries, ctx context.Context) {
-	var response RealtimeResponse
+	var response WeatherData
 	if err := json.Unmarshal(raw, &response); err != nil {
 		msgID := saveInboundMessage(ctx, queries, string(raw))
 		logErrorWithMessage(ctx, queries, "error", fmt.Sprintf("json unmarshal error: %s", err), msgID)
@@ -243,7 +236,7 @@ func handleRealtimeData(raw json.RawMessage, queries *weather.Queries, ctx conte
 
 	msgID := saveInboundMessage(ctx, queries, string(raw))
 
-	newWeather := convertRealtimeDatatoDb(response)
+	newWeather := realtimeRow(response)
 
 	err := queries.InsertWeather(ctx, newWeather)
 	if err != nil {
@@ -251,6 +244,15 @@ func handleRealtimeData(raw json.RawMessage, queries *weather.Queries, ctx conte
 	}
 
 	log.Printf("Inserted realtime data for %s", responseDate.Format(time.RFC3339))
+}
+
+// realtimeRow converts a realtime reading to a row. Realtime rows have never stored pass and
+// loc, so both stay NULL even when the message carries them.
+func realtimeRow(data WeatherData) weather.InsertWeatherParams {
+	row := convertWeatherDataToDb(data)
+	row.Pass = sql.NullString{}
+	row.Loc = sql.NullString{}
+	return row
 }
 
 func saveInboundMessage(ctx context.Context, queries *weather.Queries, message string) *int64 {
@@ -262,98 +264,3 @@ func saveInboundMessage(ctx context.Context, queries *weather.Queries, message s
 	return &id
 }
 
-type RealtimeResponse struct {
-	MacAddress string `json:"macAddress"`
-	DateUTC    *int64  `json:"dateutc"`
-	Date       string `json:"date"`
-	WindDir        *float64 `json:"winddir,omitempty"`
-	WindSpeedMPH   *float64 `json:"windspeedmph,omitempty"`
-	WindGustMPH    *float64 `json:"windgustmph,omitempty"`
-	MaxDailyGust   *float64 `json:"maxdailygust,omitempty"`
-	WindGustDir    *float64 `json:"windgustdir,omitempty"`
-	WindDirAvg2m   *float64 `json:"winddir_avg2m,omitempty"`
-	WindSpdAvg2m   *float64 `json:"windspdmph_avg2m,omitempty"`
-	WindDirAvg10m  *float64 `json:"winddir_avg10m,omitempty"`
-	WindSpdAvg10m  *float64 `json:"windspdmph_avg10m,omitempty"`
-	TempF          *float64 `json:"tempf,omitempty"`
-	Humidity       *int8 `json:"humidity,omitempty"`
-	BaromRelIn     *float64 `json:"baromrelin,omitempty"`
-	BaromAbsIn     *float64 `json:"baromabsin,omitempty"`
-	TempInF        *float64 `json:"tempinf,omitempty"`
-	HumidityIn     *int8 `json:"humidityin,omitempty"`
-	HourlyRainIn   *float64 `json:"hourlyrainin,omitempty"`
-	EventRainIn    *float64 `json:"eventrainin,omitempty"`
-	DailyRainIn    *float64 `json:"dailyrainin,omitempty"`
-	WeeklyRainIn   *float64 `json:"weeklyrainin,omitempty"`
-	MonthlyRainIn  *float64 `json:"monthlyrainin,omitempty"`
-	YearlyRainIn   *float64 `json:"yearlyrainin,omitempty"`
-	UV             *float64 `json:"uv,omitempty"`
-	SolarRadiation *float64 `json:"solarradiation,omitempty"`
-	BattOut        *int8    `json:"battout,omitempty"`
-	BattIn         *int8    `json:"battin,omitempty"`
-	FeelsLike      *float64 `json:"feelsLike,omitempty"`
-	FeelsLikeIn    *float64 `json:"feelsLikein,omitempty"`
-	DewPoint       *float64 `json:"dewPoint,omitempty"`
-	DewPointIn     *float64 `json:"dewPointin,omitempty"`
-	LastRain       *string  `json:"lastRain,omitempty"`
-	TZ             *string  `json:"tz,omitempty"`
-	Device *Device `json:"device,omitempty"`
-}
-
-type LastData struct {
-	DateUTC *int64  `json:"dateutc"`
-	Date    string `json:"date"`
-	WindDir        *float64 `json:"winddir,omitempty"`
-	WindSpeedMPH   *float64 `json:"windspeedmph,omitempty"`
-	WindGustMPH    *float64 `json:"windgustmph,omitempty"`
-	MaxDailyGust   *float64 `json:"maxdailygust,omitempty"`
-	WindGustDir    *float64 `json:"windgustdir,omitempty"`
-	WindDirAvg2m   *float64 `json:"winddir_avg2m,omitempty"`
-	WindSpdAvg2m   *float64 `json:"windspdmph_avg2m,omitempty"`
-	WindDirAvg10m  *float64 `json:"winddir_avg10m,omitempty"`
-	WindSpdAvg10m  *float64 `json:"windspdmph_avg10m,omitempty"`
-	TempF          *float64 `json:"tempf,omitempty"`
-	Humidity       *float64 `json:"humidity,omitempty"`
-	BaromRelIn     *float64 `json:"baromrelin,omitempty"`
-	BaromAbsIn     *float64 `json:"baromabsin,omitempty"`
-	TempInF        *float64 `json:"tempinf,omitempty"`
-	HumidityIn     *int8 `json:"humidityin,omitempty"`
-	HourlyRainIn   *float64 `json:"hourlyrainin,omitempty"`
-	DailyRainIn    *float64 `json:"dailyrainin,omitempty"`
-	MonthlyRainIn  *float64 `json:"monthlyrainin,omitempty"`
-	YearlyRainIn   *float64 `json:"yearlyrainin,omitempty"`
-	FeelsLike      *float64 `json:"feelsLike,omitempty"`
-	DewPoint       *float64 `json:"dewPoint,omitempty"`
-	DeviceID       *string  `json:"deviceId,omitempty"`
-	TZ             *string  `json:"tz,omitempty"`
-}
-
-type Device struct {
-	MacAddress string     `json:"macAddress"`
-	Info       DeviceInfo `json:"info"`
-	LastData   *LastData  `json:"lastData,omitempty"`
-	APIKey     *string    `json:"apiKey,omitempty"`
-}
-
-type DeviceInfo struct {
-	Name      string      `json:"name"`
-	Coords    *CoordsWrap `json:"coords,omitempty"`
-	Address   *string     `json:"address,omitempty"`
-	Location  *string     `json:"location,omitempty"`
-	Elevation *float64    `json:"elevation,omitempty"`
-	Geo       *GeoPoint   `json:"geo,omitempty"`
-}
-
-type CoordsWrap struct {
-	Coords Coordinates `json:"coords"`
-}
-
-type Coordinates struct {
-	Lat *float64 `json:"lat"`
-	Lon *float64 `json:"lon"`
-}
-
-type GeoPoint struct {
-	Type        string     `json:"type"`
-	Coordinates [2]float64 `json:"coordinates"`
-}

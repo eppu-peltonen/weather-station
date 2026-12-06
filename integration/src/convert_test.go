@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"math"
+	"strings"
 	"testing"
 	"time"
 )
@@ -39,13 +40,31 @@ func near(t *testing.T, name string, got, want float64) {
 	}
 }
 
+func TestRealtimeRowLeavesPassAndLocNull(t *testing.T) {
+	message := strings.Replace(realtimeMessage, `"tempf": 50,`, `"tempf": 50, "passkey": "secret", "loc": "home",`, 1)
+	var msg WeatherData
+	if err := json.Unmarshal([]byte(message), &msg); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if msg.Passkey == nil || msg.Loc == nil {
+		t.Fatal("fixture did not carry passkey and loc")
+	}
+
+	row := realtimeRow(msg)
+
+	if row.Pass.Valid || row.Loc.Valid {
+		t.Errorf("Pass = %+v, Loc = %+v, want both NULL", row.Pass, row.Loc)
+	}
+	near(t, "TempC", row.TempC.Float64, 10)
+}
+
 func TestConvertRealtimeDataMapsAllFields(t *testing.T) {
-	var msg RealtimeResponse
+	var msg WeatherData
 	if err := json.Unmarshal([]byte(realtimeMessage), &msg); err != nil {
 		t.Fatalf("unmarshal: %v", err)
 	}
 
-	row := convertRealtimeDatatoDb(msg)
+	row := convertWeatherDataToDb(msg)
 
 	if !row.Uv.Valid || row.Uv.Int64 != 3 {
 		t.Errorf("Uv = %+v, want 3", row.Uv)
