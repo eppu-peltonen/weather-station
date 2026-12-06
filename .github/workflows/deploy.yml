@@ -19,12 +19,12 @@ jobs:
           node-version: "24"
 
       - name: Install dependencies
-        run: npm install
-        working-directory: legacy-frontend
+        run: npm ci
+        working-directory: frontend
 
       - name: Build project
         run: npm run build
-        working-directory: legacy-frontend
+        working-directory: frontend
 
       - name: Clean temp directory
         uses: appleboy/ssh-action@v1.0.3
@@ -43,7 +43,7 @@ jobs:
           REMOTE_HOST: ${{ secrets.SERVER_IP }}
           REMOTE_USER: ${{ secrets.SERVER_USER }}
           TARGET: "/tmp/saa-asema-frontend"
-          SOURCE: "./legacy-frontend/dist/"
+          SOURCE: "./frontend/dist/"
 
       - name: Swap deployment and reload Caddy
         uses: appleboy/ssh-action@v1.0.3
@@ -55,6 +55,27 @@ jobs:
             sudo rm -rf /var/www/saa-asema/frontend/
             sudo mv /tmp/saa-asema-frontend /var/www/saa-asema/frontend/
             sudo systemctl reload caddy
+
+  # The legacy frontend is no longer deployed; this only keeps it building.
+  legacy-frontend-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install dependencies
+        run: npm install
+        working-directory: legacy-frontend
+
+      - name: Build legacy frontend
+        run: npm run build
+        working-directory: legacy-frontend
 
   integration-deploy:
     runs-on: ubuntu-latest
