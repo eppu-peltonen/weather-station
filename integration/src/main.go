@@ -2,7 +2,10 @@ package main
 
 import (
 	"context"
+	"database/sql"
+	"flag"
 	"log"
+	"os"
 	"time"
 
 	"saa-asema/integration/weather"
@@ -24,6 +27,11 @@ func main() {
 
 	if err := runMigrations(db); err != nil {
 		log.Fatal(err)
+	}
+
+	if len(os.Args) > 1 && os.Args[1] == "backfill" {
+		runBackfillCommand(ctx, db, os.Args[2:])
+		return
 	}
 
 	queries := weather.New(db)
@@ -48,4 +56,21 @@ func main() {
 	}()
 
 	connectRealtimeApi(ctx, queries, history)
+}
+
+// runBackfillCommand is the one-off `backfill [--dry-run]` subcommand.
+func runBackfillCommand(ctx context.Context, db *sql.DB, args []string) {
+	fs := flag.NewFlagSet("backfill", flag.ExitOnError)
+	dryRun := fs.Bool("dry-run", false, "only print how many rows would be filled")
+	fs.Parse(args)
+
+	b := backfill{
+		store: backfillStore{db: db},
+		fetch: fetchWeatherData,
+		wait:  func() { time.Sleep(RATE_LIMIT_DELAY_MS * time.Millisecond) },
+		out:   os.Stdout,
+	}
+	if err := b.runCommand(ctx, time.Now(), *dryRun); err != nil {
+		log.Fatal(err)
+	}
 }

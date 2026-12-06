@@ -282,11 +282,20 @@ type RealtimeResponse struct {
 	TempInF        *float64 `json:"tempinf,omitempty"`
 	HumidityIn     *int8 `json:"humidityin,omitempty"`
 	HourlyRainIn   *float64 `json:"hourlyrainin,omitempty"`
+	EventRainIn    *float64 `json:"eventrainin,omitempty"`
 	DailyRainIn    *float64 `json:"dailyrainin,omitempty"`
+	WeeklyRainIn   *float64 `json:"weeklyrainin,omitempty"`
 	MonthlyRainIn  *float64 `json:"monthlyrainin,omitempty"`
 	YearlyRainIn   *float64 `json:"yearlyrainin,omitempty"`
+	UV             *float64 `json:"uv,omitempty"`
+	SolarRadiation *float64 `json:"solarradiation,omitempty"`
+	BattOut        *int8    `json:"battout,omitempty"`
+	BattIn         *int8    `json:"battin,omitempty"`
 	FeelsLike      *float64 `json:"feelsLike,omitempty"`
+	FeelsLikeIn    *float64 `json:"feelsLikein,omitempty"`
 	DewPoint       *float64 `json:"dewPoint,omitempty"`
+	DewPointIn     *float64 `json:"dewPointin,omitempty"`
+	LastRain       *string  `json:"lastRain,omitempty"`
 	TZ             *string  `json:"tz,omitempty"`
 	Device *Device `json:"device,omitempty"`
 }

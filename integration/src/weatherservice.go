@@ -140,7 +140,7 @@ func fetchWeatherData(ctx context.Context, startDate time.Time, limit int) ([]We
 		limit,
 		startDate.UnixMilli())
 
-	log.Printf("Fetching weather data from URL: %s", url)
+	log.Printf("Fetching weather data from URL: %s", maskAPIKeys(url))
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
