@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log"
 	"strings"
 	"time"
@@ -17,6 +18,13 @@ func main() {
 		log.Fatalf("Failed to connect to database: %v", err)
 	}
 	defer db.Close()
+
+	derived, err := openDerivedDB(cfg.DerivedDBPath)
+	if err != nil {
+		log.Fatalf("Failed to open derived store: %v", err)
+	}
+	defer derived.Close()
+	go runDerived(context.Background(), db, derived)
 
 	r := gin.Default()
 

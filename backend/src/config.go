@@ -9,6 +9,7 @@ import (
 
 type Config struct {
 	DBPath        string
+	DerivedDBPath string
 	APIPort       string
 	JWTSecret     string
 	AllowedOrigin string
@@ -24,7 +25,11 @@ func LoadConfig() *Config {
 	if dbPath == "" {
 		log.Fatal("DB_PATH environment variable is required")
 	}
-	
+
+	derivedDBPath := os.Getenv("DERIVED_DB_PATH")
+	if derivedDBPath == "" {
+		log.Fatal("DERIVED_DB_PATH environment variable is required: set it to a writable file path for the backend's derived store")
+	}
 
 	jwtSecret := os.Getenv("JWT_SECRET")
 	if jwtSecret == "" {
@@ -33,6 +38,7 @@ func LoadConfig() *Config {
 
 	return &Config{
 		DBPath:        dbPath,
+		DerivedDBPath: derivedDBPath,
 		APIPort:       port,
 		JWTSecret:     jwtSecret,
 		AllowedOrigin: os.Getenv("ALLOWED_ORIGIN"),
