@@ -50,7 +50,7 @@ func getSeries(ctx context.Context, db *sql.DB, req seriesRequest) (*SeriesDto, 
 	}
 	defer rows.Close()
 
-	dto := &SeriesDto{T: []int64{}, Fields: map[string]seriesField{}}
+	dto := &SeriesDto{Bucket: req.Bucket, T: []int64{}, Fields: map[string]seriesField{}}
 	for _, name := range req.Fields {
 		dto.Fields[name] = seriesField{}
 	}

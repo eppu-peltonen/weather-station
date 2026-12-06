@@ -23,7 +23,7 @@ func getMetaResponse(t *testing.T, authed bool, rows ...testWeatherRow) (*httpte
 		}
 	}
 	r := gin.New()
-	registerRoutes(r, db, &Config{JWTSecret: metaTestSecret})
+	registerRoutes(r, db, nil, &Config{JWTSecret: metaTestSecret})
 
 	req := httptest.NewRequest(http.MethodGet, "/api/meta", nil)
 	if authed {

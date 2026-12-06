@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"fmt"
 	"strings"
-	"time"
 
 	"saa-asema/api/helsinki"
 )
@@ -67,8 +66,7 @@ func upsertSummarySQL() string {
 
 // args returns the row values in the order of summaryColumns, preceded by day and rows.
 func (s daySummary) args(day helsinki.Day) []any {
-	key := time.Date(day.Year, day.Month, day.Day, 0, 0, 0, 0, time.UTC).Format(dayKeyLayout)
-	out := []any{key, s.Rows}
+	out := []any{dayKey(day), s.Rows}
 	for i, m := range metaMeasures {
 		switch m.name {
 		case "wind_dir":
