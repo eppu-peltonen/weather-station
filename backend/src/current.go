@@ -36,6 +36,7 @@ type CurrentDto struct {
 	// Values holds every measure of the newest record; a measure without a value is null.
 	Values map[string]*float64 `json:"values"`
 	// Today holds the extremes of each measure over the Helsinki local day of the newest record.
+	// Wind direction has no extremes, and today's rain total is values.rain, so neither is a key.
 	Today map[string]currentExtremes `json:"today"`
 	// PressureChange3h is the pressure now minus the pressure 3 hours earlier, in hPa.
 	PressureChange3h *float64 `json:"pressure_change_3h"`
@@ -67,6 +68,9 @@ func buildCurrent(in currentInput) CurrentDto {
 	summary := summarizeDay(in.DaySamples)
 	for i, m := range metaMeasures {
 		dto.Values[m.name] = toDisplayUnit(m.name, newest.Values[i])
+		if m.name == "wind_dir" || m.name == "rain" {
+			continue
+		}
 		dto.Today[m.name] = currentExtremes{Min: toCurrentExtreme(summary.Measures[i].Min), Max: toCurrentExtreme(summary.Measures[i].Max)}
 	}
 	if now, then := dto.Values["pressure"], in.PressureThen; now != nil && then != nil {

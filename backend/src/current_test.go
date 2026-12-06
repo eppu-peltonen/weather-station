@@ -29,6 +29,36 @@ func TestCurrentTodayExtremesUseHelsinkiDay(t *testing.T) {
 	if v := dto.Values["temp_c"]; v == nil || *v != 5 {
 		t.Errorf("temp_c = %v, want 5", v)
 	}
+	for _, name := range []string{"rain", "wind_dir"} {
+		if _, ok := dto.Today[name]; ok {
+			t.Errorf("today has a %q key, want none", name)
+		}
+	}
+	if _, ok := dto.Today["temp_c"]; !ok {
+		t.Error("today has no temp_c key")
+	}
+}
+
+func TestCurrentReadsLastRainFromNewestRecord(t *testing.T) {
+	start := time.Date(2026, 12, 5, 10, 0, 0, 0, time.UTC)
+	rows := generateTestRows(start, 2)
+	db := newTestDB(t, rows...)
+	newest := rows[1].Date
+	rain := newest.Add(-90 * time.Minute)
+	if _, err := db.Exec(`UPDATE weather SET last_rain = ? WHERE date_utc = ?`, rain, newest.UnixMilli()); err != nil {
+		t.Fatal(err)
+	}
+
+	var dto CurrentDto
+	if code := getJSON(t, "/api/current", url.Values{}, db, &dto); code != http.StatusOK {
+		t.Fatalf("status = %d", code)
+	}
+	if dto.LastRain == nil || !dto.LastRain.Equal(rain) {
+		t.Errorf("last rain = %v, want %v", dto.LastRain, rain)
+	}
+	if dto.SinceRainSeconds == nil || *dto.SinceRainSeconds < 90*60 {
+		t.Errorf("since rain = %v, want at least %d", dto.SinceRainSeconds, 90*60)
+	}
 }
 
 func TestCurrentPressureChangeOverThreeHours(t *testing.T) {
