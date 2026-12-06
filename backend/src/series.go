@@ -35,6 +35,8 @@ type SeriesDto struct {
 	Bucket seriesBucket           `json:"bucket"`
 	T      []int64                `json:"t"`
 	Fields map[string]seriesField `json:"fields"`
+	// Incomplete flags each day bucket that has under 80 % of its expected rows; only day buckets carry it.
+	Incomplete []bool `json:"incomplete,omitempty"`
 }
 
 // parseSeriesRequest validates the query values; every error says how to fix the request.

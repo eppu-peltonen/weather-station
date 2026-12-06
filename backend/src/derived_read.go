@@ -40,7 +40,7 @@ func (h measureHolder) summary() measureSummary {
 // loadSummaries reads the rows for the local days fromKey to toKey inclusive, oldest first.
 func loadSummaries(ctx context.Context, derived *sql.DB, fromKey, toKey string) ([]summaryRecord, error) {
 	names, _ := summaryColumns()
-	query := "SELECT day, rows, " + strings.Join(names, ", ") + " FROM daily_summary WHERE day >= ? AND day <= ? ORDER BY day"
+	query := "SELECT day, rows, incomplete, " + strings.Join(names, ", ") + " FROM daily_summary WHERE day >= ? AND day <= ? ORDER BY day"
 	rows, err := derived.QueryContext(ctx, query, fromKey, toKey)
 	if err != nil {
 		return nil, err
@@ -61,7 +61,7 @@ func loadSummaries(ctx context.Context, derived *sql.DB, fromKey, toKey string) 
 func scanSummary(rows *sql.Rows) (summaryRecord, error) {
 	rec := summaryRecord{daySummary: daySummary{Measures: make([]measureSummary, len(metaMeasures))}}
 	holders := make([]measureHolder, len(metaMeasures))
-	dest := []any{&rec.Day, &rec.Rows}
+	dest := []any{&rec.Day, &rec.Rows, &rec.Incomplete}
 	for i, m := range metaMeasures {
 		h := &holders[i]
 		switch m.name {
