@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+
+	"saa-asema/api/helsinki"
 )
 
 // pressureChangeWindow is how far back the pressure change looks.
@@ -65,7 +67,7 @@ func buildCurrent(in currentInput) CurrentDto {
 		Today:      map[string]currentExtremes{},
 		LastRain:   in.LastRain,
 	}
-	summary := summarizeDay(in.DaySamples)
+	summary := summarizeDay(helsinki.DayAt(newest.AtMs), in.DaySamples)
 	for i, m := range metaMeasures {
 		dto.Values[m.name] = toDisplayUnit(m.name, newest.Values[i])
 		if m.name == "wind_dir" || m.name == "rain" {
