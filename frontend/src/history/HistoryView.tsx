@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "../api";
 import { HistoryChart } from "./HistoryChart";
+import { HUMIDITY_FIELDS, humiditySpec } from "./humidity";
+import { PRESSURE_FIELDS, pressureSpec } from "./pressure";
 import { RangeControls } from "./RangeControls";
 import { RAIN_FIELDS, rainSpec } from "./rain";
 import { type HistorySearch, resolveWindow } from "./range";
@@ -46,6 +48,16 @@ export function HistoryView({
             />
             <HistoryChart {...chart} fields={RAIN_FIELDS} toSpec={rainSpec} />
             <HistoryChart {...chart} fields={WIND_FIELDS} toSpec={windSpec} />
+            <HistoryChart
+                {...chart}
+                fields={PRESSURE_FIELDS}
+                toSpec={pressureSpec}
+            />
+            <HistoryChart
+                {...chart}
+                fields={HUMIDITY_FIELDS}
+                toSpec={humiditySpec}
+            />
         </>
     );
 }

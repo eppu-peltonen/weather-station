@@ -40,9 +40,14 @@ type Common = {
     unit: Unit;
 };
 
+/** A stretch of time, from and to in epoch milliseconds. */
+export type Span = [from: number, to: number];
+
 export type LineSpec = Common & {
     kind: "line" | "bar";
     series: SeriesList;
+    /** Stretches shaded behind the first series, in its measure's colour. */
+    shade?: { name: string; spans: readonly Span[] };
     /** Bucket length in ms; a gap of more than two buckets is not bridged. */
     bucketMs: number;
     /** Draws a solid line at zero, for temperatures. */
