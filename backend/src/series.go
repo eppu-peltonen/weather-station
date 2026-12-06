@@ -46,14 +46,8 @@ func parseSeriesRequest(from, to, fields, bucket string) (seriesRequest, error) 
 		return req, fmt.Errorf("bucket %q is not supported: use raw, hour, day, month or auto", bucket)
 	}
 	var err error
-	if req.From, err = time.Parse(time.RFC3339, from); err != nil {
-		return req, fmt.Errorf("from %q is not a time: use RFC 3339, for example 2026-12-05T00:00:00Z", from)
-	}
-	if req.To, err = time.Parse(time.RFC3339, to); err != nil {
-		return req, fmt.Errorf("to %q is not a time: use RFC 3339, for example 2026-12-06T00:00:00Z", to)
-	}
-	if !req.To.After(req.From) {
-		return req, fmt.Errorf("to must be after from")
+	if req.From, req.To, err = parseTimeRange(from, to); err != nil {
+		return req, err
 	}
 	if req.Bucket == bucketAuto {
 		req.Bucket = autoBucket(req.From, req.To)
