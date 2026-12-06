@@ -7,39 +7,6 @@ import (
 	"saa-asema/integration/weather"
 )
 
-func convertRealtimeDatatoDb(data RealtimeResponse) weather.InsertWeatherParams {
-	return weather.InsertWeatherParams{
-		DateUtc:         toNullInt64(data.DateUTC),
-		TempC:           toNullFloat64(fahrenheitToCelsius(data.TempF)),
-		Humidity:        toNullInt64FromInt8(data.Humidity),
-		WindSpeedKph:    toNullFloat64(mphToKph(data.WindSpeedMPH)),
-		WindGustKph:     toNullFloat64(mphToKph(data.WindGustMPH)),
-		MaxDailyGustKph: toNullFloat64(mphToKph(data.MaxDailyGust)),
-		WindDir:         toNullInt64FromFloat64(data.WindDir),
-		WindDirAvg10m:   toNullInt64FromFloat64(data.WindDirAvg10m),
-		Uv:              toNullInt64FromFloat64(data.UV),
-		SolarRadiation:  toNullFloat64(data.SolarRadiation),
-		HourlyRainMm:    toNullFloat64(inchesToMm(data.HourlyRainIn)),
-		EventRainMm:     toNullFloat64(inchesToMm(data.EventRainIn)),
-		DailyRainMm:     toNullFloat64(inchesToMm(data.DailyRainIn)),
-		WeeklyRainMm:    toNullFloat64(inchesToMm(data.WeeklyRainIn)),
-		MonthlyRainMm:   toNullFloat64(inchesToMm(data.MonthlyRainIn)),
-		YearlyRainMm:    toNullFloat64(inchesToMm(data.YearlyRainIn)),
-		BattOut:         toNullInt64FromInt8(data.BattOut),
-		TempInC:         toNullFloat64(fahrenheitToCelsius(data.TempInF)),
-		HumidityIn:      toNullInt64FromInt8(data.HumidityIn),
-		BaromRelIn:      toNullFloat64(inHgtoHpa(data.BaromRelIn)),
-		BaromAbsIn:      toNullFloat64(inHgtoHpa(data.BaromAbsIn)),
-		BattIn:          toNullInt64FromInt8(data.BattIn),
-		FeelsLike:       toNullFloat64(fahrenheitToCelsius(data.FeelsLike)),
-		FeelsLikeIn:     toNullFloat64(fahrenheitToCelsius(data.FeelsLikeIn)),
-		DewPoint:        toNullFloat64(fahrenheitToCelsius(data.DewPoint)),
-		DewPointIn:      toNullFloat64(fahrenheitToCelsius(data.DewPointIn)),
-		LastRain:        toNullTimeFromStringPtr(data.LastRain),
-		Date:            parseTimeOrZero(data.Date),
-	}
-}
-
 func convertWeatherDataToDb(data WeatherData) weather.InsertWeatherParams {
 	return weather.InsertWeatherParams{
 		DateUtc:         toNullInt64(data.DateUTC),
