@@ -80,7 +80,7 @@ func (b backfill) fillPage(ctx context.Context, page []WeatherData, seen map[int
 		seen[*rec.DateUTC] = true
 		ok, err := b.store.fill(ctx, convertWeatherDataToDb(rec), dryRun)
 		if err != nil {
-			return n, fmt.Errorf("filling row %d: %w", *rec.DateUTC, err)
+			return n, fmt.Errorf("filling row %d: %w (rerun the command; rows already filled are kept)", *rec.DateUTC, err)
 		}
 		if ok {
 			n++
@@ -102,7 +102,7 @@ func (b backfill) runCommand(ctx context.Context, now time.Time, dryRun bool) er
 	fmt.Fprintf(b.out, "filled %d rows\n", filled)
 	missing, err := b.store.emptyUVSince(ctx, backfillSince)
 	if err != nil {
-		return fmt.Errorf("counting rows without uv: %w", err)
+		return fmt.Errorf("counting rows without uv: %w (the fill is done; rerun with --dry-run to check it, then rerun without it for the report)", err)
 	}
 	fmt.Fprintf(b.out, "%d rows since %s still have no uv\n", len(missing), backfillSince.Format("2006-01-02"))
 	for _, r := range groupRanges(missing, maxRowGap) {
