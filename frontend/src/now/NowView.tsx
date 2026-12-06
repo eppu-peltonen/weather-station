@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { ApiError, apiGet } from "../api";
-import { StatTile } from "../components/StatTile";
 import { EmptyState, ErrorState, LoadingState } from "../components/States";
 import { strings } from "../strings";
-import { buildNow, type CurrentDto } from "./current";
+import { buildNow, type CurrentDto, SPARK_FIELDS } from "./current";
+import { NowTile } from "./NowTile";
+import { lastDayQuery, type SeriesDto } from "./series";
 
 const REFRESH_MS = 60_000;
 
@@ -12,6 +13,14 @@ export function NowView() {
         queryKey: ["current"],
         queryFn: () => apiGet<CurrentDto>("/current"),
         refetchInterval: REFRESH_MS,
+    });
+    const series = useQuery({
+        queryKey: ["series-24h", data?.date],
+        queryFn: () =>
+            apiGet<SeriesDto>(
+                lastDayQuery(new Date(data?.date ?? 0), SPARK_FIELDS),
+            ),
+        enabled: !!data,
     });
     if (error instanceof ApiError && error.status === 404) {
         return (
@@ -26,7 +35,7 @@ export function NowView() {
     }
     if (!data) return <LoadingState />;
     const age = data.age_seconds + (Date.now() - dataUpdatedAt) / 1000;
-    const model = buildNow(data, age);
+    const model = buildNow(data, age, series.data ?? null);
     return (
         <>
             <div className="now-hero">
@@ -41,10 +50,11 @@ export function NowView() {
             </p>
             <div className="now-tiles">
                 {model.tiles.map((t) => (
-                    <div key={t.key}>
-                        <StatTile label={t.label} value={t.value} />
-                        {t.note && <small className="now-note">{t.note}</small>}
-                    </div>
+                    <NowTile
+                        key={t.key}
+                        tile={t}
+                        loadingSeries={series.isPending}
+                    />
                 ))}
             </div>
         </>

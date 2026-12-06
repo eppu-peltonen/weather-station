@@ -69,3 +69,49 @@ describe("formatSpan", () => {
         expect(formatSpan(3 * 86400)).toBe("3 vrk");
     });
 });
+
+describe("buildNow sparklines, extremes, trend and compass", () => {
+    const at = "2026-12-06T10:00:00Z";
+    const base = {
+        ...dto({ pressure: 1012, wind_speed: 0, wind_dir: 90 }),
+        date: at,
+        pressure_change_3h: -2.4,
+        today: {
+            pressure: {
+                min: { value: 1010, at: "2026-12-06T06:00:00Z" },
+                max: { value: 1015, at: "2026-12-06T00:30:00Z" },
+            },
+            wind_gust: { min: null, max: { value: 0, at: at } },
+        },
+    };
+    const series = {
+        t: [Date.parse(at) - 300_000, Date.parse(at)],
+        fields: {
+            pressure: { values: [1013, 1011] },
+            wind_dir: { values: [90, 90] },
+        },
+    };
+    const tile = (key: string) =>
+        buildNow(base, 0, series).tiles.find((t) => t.key === key);
+    it("ends the sparkline on the tile's value", () => {
+        const points = tile("pressure")?.spark?.points ?? [];
+        expect(points.at(-1)).toEqual([Date.parse(at), 1012]);
+        expect(points).toHaveLength(2);
+    });
+    it("words the pressure trend from the 3 h change", () => {
+        expect(tile("pressure")?.trend).toBe("↓ laskee (3 h)");
+    });
+    it("shows today's extremes with times", () => {
+        expect(tile("pressure")?.extremes).toBe(
+            "pienin 1010 hPa klo 8.00 · suurin 1015 hPa klo 2.30",
+        );
+    });
+    it("points the compass at the 10 minute mean and shows a gust of 0", () => {
+        const c = tile("wind")?.compass;
+        expect(c?.degrees).toBe(90);
+        expect(c?.gust).toContain("0,0 m/s");
+    });
+    it("has no sparkline before the series arrives", () => {
+        expect(buildNow(base, 0).tiles[0].spark).toBeUndefined();
+    });
+});
