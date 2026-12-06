@@ -44,3 +44,5 @@ migrate.sh
 migrate.ps1
 
 scripts/
+# Built binaries
+*.exe
