@@ -120,21 +120,22 @@ describe("selectRange and seriesPath", () => {
 describe("temperatureSpec", () => {
     it("draws feels-like and dew point thinner and in another line style", () => {
         const spec = temperatureSpec({
-            bucket: "hour",
-            t: [0, 3_600_000],
+            bucket: "raw",
+            t: [0, 300_000],
             fields: {
-                temp_c: { mean: [0, 1] },
-                feels_like: { mean: [-2, null] },
-                dew_point: { mean: [-1, -1] },
+                temp_c: { values: [0, 1] },
+                feels_like: { values: [-2, null] },
+                dew_point: { values: [-1, -1] },
             },
         });
+        if (spec.kind !== "line") throw new Error("not a line");
         expect(spec.series[0].points).toEqual([
             [0, 0],
-            [3_600_000, 1],
+            [300_000, 1],
         ]);
         expect(spec.series[1]).toMatchObject({ thin: true, dash: "dashed" });
-        expect(spec.series[1]?.points[1]).toEqual([3_600_000, null]);
+        expect(spec.series[1]?.points[1]).toEqual([300_000, null]);
         expect(spec.series[2]).toMatchObject({ thin: true, dash: "dotted" });
-        expect(spec.bucketMs).toBe(3_600_000);
+        expect(spec.bucketMs).toBe(300_000);
     });
 });

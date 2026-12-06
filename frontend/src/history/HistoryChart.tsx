@@ -5,6 +5,9 @@ import { Chart, type ChartState } from "../components/Chart";
 import { seriesPath, type Window } from "./range";
 import { EMPTY_SERIES, type HistorySeriesDto } from "./series";
 
+/** The Historia charts share one time axis, so one crosshair. */
+const CROSSHAIR_GROUP = "history";
+
 /** One history chart: fetches its fields for the window and draws them. */
 export function HistoryChart({
     window,
@@ -42,5 +45,5 @@ export function HistoryChart({
     } else if (windowKnown && window === null) {
         state = { status: "ready", spec: toSpec(EMPTY_SERIES) };
     }
-    return <Chart state={state} height="tall" />;
+    return <Chart state={state} height="tall" group={CROSSHAIR_GROUP} />;
 }
