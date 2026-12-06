@@ -1,9 +1,9 @@
-import { formatDate, formatTime, formatValue } from "../format";
+import { formatDate, formatNumber, formatTime, formatValue } from "../format";
 import { strings } from "../strings";
 import type { ChartSpec, Point } from "./types";
 
 type Stats = { min: number; max: number; mean: number };
-type Entry = { name?: string; stats: Stats };
+type Entry = { name?: string; stats: Stats; unitless?: boolean };
 
 const values = (points: readonly Point[]): number[] =>
     points.flatMap(([, v]) => (v === null ? [] : [v]));
@@ -21,7 +21,9 @@ const entries = (spec: ChartSpec): Entry[] => {
     if (spec.kind === "line" || spec.kind === "bar") {
         for (const s of spec.series) {
             const stats = statsOf(values(s.points));
-            found.push(stats && { name: s.name, stats });
+            found.push(
+                stats && { name: s.name, stats, unitless: s.unitless },
+            );
         }
     } else if (spec.kind === "band") {
         const low = statsOf(values(spec.low));
@@ -69,8 +71,12 @@ const rangeOf = (spec: ChartSpec): string | null => {
     return `${text(from)}–${text(to)}`;
 };
 
-const describeEntry = (spec: ChartSpec, { name, stats }: Entry): string => {
-    const at = (v: number) => formatValue(v, spec.unit);
+const describeEntry = (
+    spec: ChartSpec,
+    { name, stats, unitless }: Entry,
+): string => {
+    const at = (v: number) =>
+        unitless ? formatNumber(v, 1) : formatValue(v, spec.unit);
     const c = strings.chart;
     const parts = `${c.min} ${at(stats.min)}, ${c.max} ${at(stats.max)}, ${c.mean} ${at(stats.mean)}.`;
     return name ? `${name}: ${parts}` : parts;
