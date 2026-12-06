@@ -204,3 +204,31 @@ func TestShortDayExpectsFewerRows(t *testing.T) {
 		t.Errorf("25 hour day threshold is not 240 rows")
 	}
 }
+
+func TestOpenDerivedDBReplacesOutdatedSummary(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "derived.db")
+	old, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, stmt := range []string{
+		"CREATE TABLE daily_summary (day TEXT PRIMARY KEY, rows INTEGER NOT NULL)",
+		"INSERT INTO daily_summary (day, rows) VALUES ('2026-06-01', 288)",
+	} {
+		if _, err := old.Exec(stmt); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := old.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	d := newTestDerived(t, path)
+	var n int
+	if err := d.QueryRow("SELECT COUNT(*) FROM pragma_table_info('daily_summary') WHERE name = 'incomplete'").Scan(&n); err != nil || n != 1 {
+		t.Errorf("incomplete column count = %d, err %v, want 1", n, err)
+	}
+	if err := d.QueryRow("SELECT COUNT(*) FROM daily_summary").Scan(&n); err != nil || n != 0 {
+		t.Errorf("old rows = %d, err %v, want 0", n, err)
+	}
+}
