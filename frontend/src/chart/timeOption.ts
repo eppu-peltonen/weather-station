@@ -1,7 +1,7 @@
 import { breakGaps } from "./gaps";
 import { isSparkline, type Layout, labelsOnLines } from "./layout";
 import { timeTooltip } from "./tooltip";
-import type { BandSpec, LineSpec, Palette, Point } from "./types";
+import type { BandSpec, LineSpec, Palette, Point, Series } from "./types";
 
 const FILL = 0.2;
 const invisible = { opacity: 0 };
@@ -22,6 +22,13 @@ export const timeTooltipOption = (spec: LineSpec | BandSpec, p: Palette) => ({
     formatter: timeTooltip(spec, p),
 });
 
+const THIN_WIDTH = 1;
+
+const seriesLineStyle = (s: Series) =>
+    s.thin || s.dash
+        ? { width: s.thin ? THIN_WIDTH : undefined, type: s.dash ?? "solid" }
+        : undefined;
+
 export const lineOption = (spec: LineSpec, p: Palette, l: Layout) => ({
     ...timeAxes(l, spec.kind === "line"),
     series: spec.series.map((s, i) => ({
@@ -29,6 +36,7 @@ export const lineOption = (spec: LineSpec, p: Palette, l: Layout) => ({
         type: spec.kind,
         color: p.measures[s.measure],
         showSymbol: false,
+        lineStyle: seriesLineStyle(s),
         data:
             spec.kind === "line"
                 ? breakGaps(s.points, spec.bucketMs)

@@ -1,15 +1,23 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { EmptyState } from "../../components/States";
+import { HistoryView } from "../../history/HistoryView";
+import { parseSearch } from "../../history/range";
 import { strings } from "../../strings";
 
-export const Route = createFileRoute("/_authed/historia")({
-    component: () => (
+const Page = () => {
+    const search = Route.useSearch();
+    const navigate = Route.useNavigate();
+    return (
         <>
             <h1>{strings.nav.history}</h1>
-            <EmptyState
-                title={strings.views.emptyTitle}
-                hint={strings.views.historyHint}
+            <HistoryView
+                search={search}
+                onSearch={(next) => navigate({ search: next })}
             />
         </>
-    ),
+    );
+};
+
+export const Route = createFileRoute("/_authed/historia")({
+    validateSearch: parseSearch,
+    component: Page,
 });

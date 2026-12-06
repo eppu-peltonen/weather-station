@@ -17,6 +17,10 @@ export type Series = {
     name: string;
     measure: Measure;
     points: readonly Point[];
+    /** A thinner line, for a measure drawn beside its main series. */
+    thin?: boolean;
+    /** Line style; a second series of one measure differs by it as well as by width. */
+    dash?: "dashed" | "dotted";
 };
 
 /** One to three series: more than that is not readable. */
