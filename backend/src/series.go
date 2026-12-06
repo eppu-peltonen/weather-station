@@ -14,26 +14,6 @@ import (
 // maxSeriesBuckets is the most points one /api/series response may hold.
 const maxSeriesBuckets = 1500
 
-const (
-	rawStep  = 5 * time.Minute // the station's reporting grid
-	hourStep = time.Hour
-)
-
-// seriesBucket is the closed set of resolutions /api/series offers.
-type seriesBucket string
-
-const (
-	bucketRaw  seriesBucket = "raw"
-	bucketHour seriesBucket = "hour"
-)
-
-func (b seriesBucket) step() time.Duration {
-	if b == bucketHour {
-		return hourStep
-	}
-	return rawStep
-}
-
 // seriesRequest is a validated /api/series query.
 type seriesRequest struct {
 	From, To time.Time
@@ -51,6 +31,8 @@ type seriesField struct {
 
 // SeriesDto is the column-array response of /api/series.
 type SeriesDto struct {
+	// Bucket is the resolution used, which is what auto resolved to.
+	Bucket seriesBucket           `json:"bucket"`
 	T      []int64                `json:"t"`
 	Fields map[string]seriesField `json:"fields"`
 }
@@ -58,8 +40,8 @@ type SeriesDto struct {
 // parseSeriesRequest validates the query values; every error says how to fix the request.
 func parseSeriesRequest(from, to, fields, bucket string) (seriesRequest, error) {
 	req := seriesRequest{Bucket: seriesBucket(bucket)}
-	if req.Bucket != bucketRaw && req.Bucket != bucketHour {
-		return req, fmt.Errorf("bucket %q is not supported: use raw or hour", bucket)
+	if !req.Bucket.valid() {
+		return req, fmt.Errorf("bucket %q is not supported: use raw, hour, day, month or auto", bucket)
 	}
 	var err error
 	if req.From, err = time.Parse(time.RFC3339, from); err != nil {
@@ -71,14 +53,27 @@ func parseSeriesRequest(from, to, fields, bucket string) (seriesRequest, error) 
 	if !req.To.After(req.From) {
 		return req, fmt.Errorf("to must be after from")
 	}
-	if n := int64(req.To.Sub(req.From)/req.Bucket.step()) + 1; n > maxSeriesBuckets {
-		max := time.Duration(maxSeriesBuckets-1) * req.Bucket.step()
-		return req, fmt.Errorf("range is too long for bucket %s: the longest range is %s (%d buckets); ask for a shorter range or use a coarser bucket", req.Bucket, max, maxSeriesBuckets)
+	if req.Bucket == bucketAuto {
+		req.Bucket = autoBucket(req.From, req.To)
+	}
+	if bucketCount(req.Bucket, req.From, req.To) > maxSeriesBuckets {
+		return req, tooLongError(req.Bucket)
 	}
 	if req.Fields, err = parseSeriesFields(fields); err != nil {
 		return req, err
 	}
 	return req, nil
+}
+
+func tooLongError(b seriesBucket) error {
+	if b == bucketMonth {
+		return fmt.Errorf("range is too long for bucket month: at most %d months; ask for a shorter range", maxSeriesBuckets)
+	}
+	if b.fromDerived() {
+		return fmt.Errorf("range is too long for bucket %s: at most %d buckets; ask for a shorter range or use bucket=auto", b, maxSeriesBuckets)
+	}
+	max := time.Duration(maxSeriesBuckets-1) * b.step()
+	return fmt.Errorf("range is too long for bucket %s: the longest range is %s (%d buckets); ask for a shorter range or use a coarser bucket", b, max, maxSeriesBuckets)
 }
 
 func parseSeriesFields(fields string) ([]string, error) {
@@ -134,14 +129,20 @@ func vectorMeanDegrees(sinMean, cosMean *float64) *float64 {
 	return &deg
 }
 
-func handleSeries(db *sql.DB) gin.HandlerFunc {
+// handleSeries reads raw and hour buckets from the weather table, day and month buckets from the derived store.
+func handleSeries(db, derived *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		req, err := parseSeriesRequest(c.Query("from"), c.Query("to"), c.Query("fields"), c.Query("bucket"))
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 			return
 		}
-		dto, err := getSeries(c.Request.Context(), db, req)
+		var dto *SeriesDto
+		if req.Bucket.fromDerived() {
+			dto, err = getDailySeries(c.Request.Context(), derived, req)
+		} else {
+			dto, err = getSeries(c.Request.Context(), db, req)
+		}
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"message": "Internal server error"})
 			return
