@@ -8,4 +8,12 @@ export const strings = {
         submitting: "Kirjaudutaan...",
         failed: "Väärä käyttäjätunnus tai salasana",
     },
+    themeSwitch: { dark: "Tumma teema", light: "Vaalea teema" },
+    styleguide: {
+        colours: "Värit",
+        state: "Tila",
+        fonts: "Kirjasimet",
+        spacing: "Välit",
+        shapes: "Muodot ja varjo",
+    },
 };
