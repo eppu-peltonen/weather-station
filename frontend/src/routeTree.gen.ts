@@ -13,6 +13,10 @@ import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as StyleguideRouteImport } from './routes/styleguide'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
+import { Route as AuthedHistoriaRouteImport } from './routes/_authed/historia'
+import { Route as AuthedRaportitRouteImport } from './routes/_authed/raportit'
+import { Route as AuthedSanomatRouteImport } from './routes/_authed/sanomat'
+import { Route as AuthedVertailuRouteImport } from './routes/_authed/vertailu'
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
@@ -33,15 +37,43 @@ const AuthedIndexRoute = AuthedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedHistoriaRoute = AuthedHistoriaRouteImport.update({
+  id: '/historia',
+  path: '/historia',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedRaportitRoute = AuthedRaportitRouteImport.update({
+  id: '/raportit',
+  path: '/raportit',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedSanomatRoute = AuthedSanomatRouteImport.update({
+  id: '/sanomat',
+  path: '/sanomat',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedVertailuRoute = AuthedVertailuRouteImport.update({
+  id: '/vertailu',
+  path: '/vertailu',
+  getParentRoute: () => AuthedRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
   '/login': typeof LoginRoute
   '/styleguide': typeof StyleguideRoute
+  '/historia': typeof AuthedHistoriaRoute
+  '/raportit': typeof AuthedRaportitRoute
+  '/sanomat': typeof AuthedSanomatRoute
+  '/vertailu': typeof AuthedVertailuRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/styleguide': typeof StyleguideRoute
+  '/historia': typeof AuthedHistoriaRoute
+  '/raportit': typeof AuthedRaportitRoute
+  '/sanomat': typeof AuthedSanomatRoute
+  '/vertailu': typeof AuthedVertailuRoute
   '/': typeof AuthedIndexRoute
 }
 export interface FileRoutesById {
@@ -49,14 +81,41 @@ export interface FileRoutesById {
   '/_authed': typeof AuthedRouteWithChildren
   '/login': typeof LoginRoute
   '/styleguide': typeof StyleguideRoute
+  '/_authed/historia': typeof AuthedHistoriaRoute
+  '/_authed/raportit': typeof AuthedRaportitRoute
+  '/_authed/sanomat': typeof AuthedSanomatRoute
+  '/_authed/vertailu': typeof AuthedVertailuRoute
   '/_authed/': typeof AuthedIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/styleguide'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/styleguide'
+    | '/historia'
+    | '/raportit'
+    | '/sanomat'
+    | '/vertailu'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/styleguide' | '/'
-  id: '__root__' | '/_authed' | '/login' | '/styleguide' | '/_authed/'
+  to:
+    | '/login'
+    | '/styleguide'
+    | '/historia'
+    | '/raportit'
+    | '/sanomat'
+    | '/vertailu'
+    | '/'
+  id:
+    | '__root__'
+    | '/_authed'
+    | '/login'
+    | '/styleguide'
+    | '/_authed/historia'
+    | '/_authed/raportit'
+    | '/_authed/sanomat'
+    | '/_authed/vertailu'
+    | '/_authed/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -95,14 +154,50 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/historia': {
+      id: '/_authed/historia'
+      path: '/historia'
+      fullPath: '/historia'
+      preLoaderRoute: typeof AuthedHistoriaRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/raportit': {
+      id: '/_authed/raportit'
+      path: '/raportit'
+      fullPath: '/raportit'
+      preLoaderRoute: typeof AuthedRaportitRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/sanomat': {
+      id: '/_authed/sanomat'
+      path: '/sanomat'
+      fullPath: '/sanomat'
+      preLoaderRoute: typeof AuthedSanomatRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/vertailu': {
+      id: '/_authed/vertailu'
+      path: '/vertailu'
+      fullPath: '/vertailu'
+      preLoaderRoute: typeof AuthedVertailuRouteImport
+      parentRoute: typeof AuthedRoute
+    }
   }
 }
 
 interface AuthedRouteChildren {
+  AuthedHistoriaRoute: typeof AuthedHistoriaRoute
+  AuthedRaportitRoute: typeof AuthedRaportitRoute
+  AuthedSanomatRoute: typeof AuthedSanomatRoute
+  AuthedVertailuRoute: typeof AuthedVertailuRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
+  AuthedHistoriaRoute: AuthedHistoriaRoute,
+  AuthedRaportitRoute: AuthedRaportitRoute,
+  AuthedSanomatRoute: AuthedSanomatRoute,
+  AuthedVertailuRoute: AuthedVertailuRoute,
   AuthedIndexRoute: AuthedIndexRoute,
 }
 
