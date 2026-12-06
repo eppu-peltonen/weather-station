@@ -49,6 +49,7 @@ func getDailySeries(ctx context.Context, derived *sql.DB, req seriesRequest) (*S
 
 // seriesFromSummaries is pure: it merges the records of each bucket and lays them out as columns.
 // Rain has one value per bucket, the rain total; wind direction has only a mean.
+// Day buckets also say which days are incomplete.
 func seriesFromSummaries(req seriesRequest, records []summaryRecord) *SeriesDto {
 	dto := &SeriesDto{Bucket: req.Bucket, T: []int64{}, Fields: map[string]seriesField{}}
 	for _, name := range req.Fields {
@@ -63,6 +64,9 @@ func seriesFromSummaries(req seriesRequest, records []summaryRecord) *SeriesDto 
 		merged := mergeSummaries(records[start:end])
 		dto.T = append(dto.T, bucketStartMs(req.Bucket, key))
 		appendSummary(dto, req.Fields, merged)
+		if req.Bucket == bucketDay {
+			dto.Incomplete = append(dto.Incomplete, records[start].Incomplete)
+		}
 		start = end
 	}
 	return dto

@@ -59,7 +59,7 @@ func refreshDays(ctx context.Context, weather, derived *sql.DB, days []helsinki.
 		if len(samples) == 0 {
 			continue
 		}
-		if err := storeDaySummary(ctx, tx, day, summarizeDay(samples)); err != nil {
+		if err := storeDaySummary(ctx, tx, day, summarizeDay(day, samples)); err != nil {
 			return err
 		}
 	}
