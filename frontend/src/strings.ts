@@ -163,6 +163,15 @@ export const strings = {
             mean: "Keskituuli",
             gust: "Puuskat",
         },
+        pressure: {
+            title: "Ilmanpaine",
+            pressure: "Ilmanpaine",
+            fastChange: "Nopea muutos (3 hPa tai enemmän 3 tunnissa)",
+        },
+        humidity: {
+            title: "Ilmankosteus",
+            outdoor: "Ulkona",
+        },
         rain: {
             title: "Sade",
             perBucket: "Sade jaksolla",
