@@ -1,3 +1,4 @@
+import { darken } from "./colour";
 import { breakGaps } from "./gaps";
 import { isSparkline, type Layout, labelsOnLines } from "./layout";
 import { timeTooltip } from "./tooltip";
@@ -29,16 +30,34 @@ const seriesLineStyle = (s: Series) =>
         ? { width: s.thin ? THIN_WIDTH : undefined, type: s.dash ?? "solid" }
         : undefined;
 
+const drawnAs = (spec: LineSpec, s: Series) => s.draw ?? spec.kind;
+
+const seriesColour = (s: Series, p: Palette) =>
+    s.darker ? darken(p.measures[s.measure]) : p.measures[s.measure];
+
+/** One value axis, or a second one on the right when a series asks for it. */
+const lineAxes = (spec: LineSpec, l: Layout) => {
+    const axes = timeAxes(l, spec.kind === "line");
+    if (!spec.series.some((s) => s.rightAxis)) return axes;
+    const right = {
+        ...axes.yAxis,
+        position: "right",
+        splitLine: { show: false },
+    };
+    return { ...axes, yAxis: [axes.yAxis, right] };
+};
+
 export const lineOption = (spec: LineSpec, p: Palette, l: Layout) => ({
-    ...timeAxes(l, spec.kind === "line"),
+    ...lineAxes(spec, l),
     series: spec.series.map((s, i) => ({
         name: s.name,
-        type: spec.kind,
-        color: p.measures[s.measure],
+        type: drawnAs(spec, s),
+        color: seriesColour(s, p),
+        yAxisIndex: s.rightAxis ? 1 : 0,
         showSymbol: false,
         lineStyle: seriesLineStyle(s),
         data:
-            spec.kind === "line"
+            drawnAs(spec, s) === "line"
                 ? breakGaps(s.points, spec.bucketMs)
                 : s.points,
         endLabel: { show: labelsOnLines(spec, l), formatter: "{a}" },

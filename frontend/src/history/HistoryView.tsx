@@ -1,17 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "../api";
-import { Chart, type ChartState } from "../components/Chart";
+import { HistoryChart } from "./HistoryChart";
 import { RangeControls } from "./RangeControls";
-import { type HistorySearch, resolveWindow, seriesPath } from "./range";
-import {
-    type HistorySeriesDto,
-    TEMPERATURE_FIELDS,
-    temperatureSpec,
-} from "./temperature";
+import { RAIN_FIELDS, rainSpec } from "./rain";
+import { type HistorySearch, resolveWindow } from "./range";
+import { TEMPERATURE_FIELDS, temperatureSpec } from "./temperature";
 
 type MetaDto = { first: string | null };
-
-const EMPTY: HistorySeriesDto = { bucket: "raw", t: [], fields: {} };
 
 /** The Historia view: the range controls and the charts of the chosen span. */
 export function HistoryView({
@@ -29,24 +24,12 @@ export function HistoryView({
     });
     const first = meta.data?.first ? Date.parse(meta.data.first) : null;
     const window = resolveWindow(search, now, first);
-    const path = window && seriesPath(window, TEMPERATURE_FIELDS);
-    const series = useQuery({
-        queryKey: ["history-series", path],
-        queryFn: () => apiGet<HistorySeriesDto>(path ?? ""),
-        enabled: path !== null,
-    });
-    const retry = () => {
-        if (meta.isError) meta.refetch();
-        if (series.isError) series.refetch();
+    const chart = {
+        window,
+        windowKnown: meta.isSuccess,
+        metaFailed: meta.isError,
+        onMetaRetry: () => meta.refetch(),
     };
-    let state: ChartState = { status: "loading" };
-    if (series.isError || meta.isError) {
-        state = { status: "error", onRetry: retry };
-    } else if (series.data) {
-        state = { status: "ready", spec: temperatureSpec(series.data) };
-    } else if (meta.isSuccess && window === null) {
-        state = { status: "ready", spec: temperatureSpec(EMPTY) };
-    }
     return (
         <>
             <RangeControls
@@ -55,7 +38,12 @@ export function HistoryView({
                 now={now}
                 onSearch={onSearch}
             />
-            <Chart state={state} height="tall" />
+            <HistoryChart
+                {...chart}
+                fields={TEMPERATURE_FIELDS}
+                toSpec={temperatureSpec}
+            />
+            <HistoryChart {...chart} fields={RAIN_FIELDS} toSpec={rainSpec} />
         </>
     );
 }
