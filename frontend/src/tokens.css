@@ -20,6 +20,18 @@
     --danger-text: light-dark(#a3262a, #ff8a87);
     --danger-fill: light-dark(#f9dad8, #4a2123);
 
+    /* Charts: one colour per measure, and the heat map scales. */
+    --measure-outdoor-temp: light-dark(#a82008, #de713f);
+    --measure-indoor-temp: light-dark(#614d3b, #9f8975);
+    --measure-rain: light-dark(#0c43d7, #8fc5f5);
+    --measure-humidity: light-dark(#018d7c, #8df7ec);
+    --measure-pressure: light-dark(#873aae, #9f60d1);
+    --measure-wind: light-dark(#338d3f, #abe49a);
+    --measure-sun: light-dark(#cc7c01, #fbb908);
+    --heat-cold: light-dark(#2f6fb5, #5b9bea);
+    --heat-neutral: light-dark(#f2eee4, #2b2c31);
+    --heat-hot: light-dark(#c2410c, #f2764a);
+
     --space-1: 4px;
     --space-2: 8px;
     --space-3: 12px;
