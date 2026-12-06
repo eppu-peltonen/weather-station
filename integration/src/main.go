@@ -36,7 +36,10 @@ func main() {
 
 	queries := weather.New(db)
 
-	weatherDataSync(ctx, queries)
+	history := newWeatherSync(queries)
+	if err := history.run(ctx); err != nil {
+		log.Fatalf("start-up history sync failed: %s; check the Ambient Weather API keys and network access, then restart the integration", err)
+	}
 
 	// Cleanup old inbound messages periodically (keep 7 days)
 	go func() {
@@ -52,7 +55,7 @@ func main() {
 		}
 	}()
 
-	connectRealtimeApi(ctx, queries)
+	connectRealtimeApi(ctx, queries, history)
 }
 
 // runBackfillCommand is the one-off `backfill [--dry-run]` subcommand.
