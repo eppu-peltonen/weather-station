@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="128" height="128" viewBox="0 0 128 128"
+     role="img" aria-label="sun behind small cloud emoji">
+  <title>🌤</title>
+  <style>
+    /* prefer common color-emoji fonts; fall back to system-ui */
+    text {
+      font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji",
+                   "Segoe UI Symbol", system-ui, sans-serif;
+      font-size: 96px;
+      line-height: 1;
+    }
+  </style>
+
+  <!-- optional transparent background (favicon-friendly) -->
+  <rect width="100%" height="100%" fill="transparent"/>
+
+  <!-- centered emoji -->
+  <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle">🌤</text>
+</svg>
