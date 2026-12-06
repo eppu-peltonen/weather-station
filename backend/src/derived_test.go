@@ -1,0 +1,154 @@
+package main
+
+import (
+	"context"
+	"database/sql"
+	"math"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+type fixtureRow struct {
+	at             time.Time
+	temp, gustKph  float64
+	windDir        int
+	dailyRain, hum float64
+}
+
+func insertFixture(t *testing.T, db *sql.DB, r fixtureRow) {
+	t.Helper()
+	utc := r.at.UTC()
+	_, err := db.Exec(
+		`INSERT INTO weather (date, date_utc, temp_c, wind_gust_kph, wind_dir, daily_rain_mm, humidity) VALUES (?,?,?,?,?,?,?)`,
+		utc.Format(productionDateLayout), utc.UnixMilli(), r.temp, r.gustKph, r.windDir, r.dailyRain, r.hum)
+	if err != nil {
+		t.Fatalf("insert: %v", err)
+	}
+}
+
+func utcAt(month time.Month, day, hour, min int) time.Time {
+	return time.Date(2026, month, day, hour, min, 0, 0, time.UTC)
+}
+
+func newTestDerived(t *testing.T, path string) *sql.DB {
+	t.Helper()
+	d, err := openDerivedDB(path)
+	if err != nil {
+		t.Fatalf("open derived: %v", err)
+	}
+	t.Cleanup(func() { _ = d.Close() })
+	return d
+}
+
+type summaryRow struct {
+	rows                            int
+	tempMin, tempMax, tempMean      float64
+	tempMinAt, tempMaxAt            int64
+	gustMax, windDirMean, rainTotal float64
+	humMean                         float64
+}
+
+func readSummary(t *testing.T, d *sql.DB, day string) summaryRow {
+	t.Helper()
+	var s summaryRow
+	err := d.QueryRow(`SELECT rows, temp_c_min, temp_c_max, temp_c_mean, temp_c_min_at, temp_c_max_at,
+		wind_gust_max, wind_dir_mean, rain_total, humidity_mean FROM daily_summary WHERE day = ?`, day).
+		Scan(&s.rows, &s.tempMin, &s.tempMax, &s.tempMean, &s.tempMinAt, &s.tempMaxAt, &s.gustMax, &s.windDirMean, &s.rainTotal, &s.humMean)
+	if err != nil {
+		t.Fatalf("read summary %s: %v", day, err)
+	}
+	return s
+}
+
+func closeTo(a, b float64) bool { return math.Abs(a-b) < 1e-9 }
+
+// The local day 2026-03-29 has 23 hours: 22:00Z on the 28th to 21:00Z on the 29th.
+func TestDailySummaryAcrossClockChange(t *testing.T) {
+	w := newTestDB(t)
+	for _, r := range []fixtureRow{
+		{utcAt(3, 28, 21, 55), 99, 99, 90, 99, 99}, // previous local day
+		{utcAt(3, 28, 22, 0), 1, 7.2, 350, 0, 80},  // first instant of the day
+		{utcAt(3, 29, 6, 3), 5, 18, 10, 2.5, 60},   // off the 5 minute grid, kept
+		{utcAt(3, 29, 12, 0), -3, 3.6, 10, 4, 70},
+		{utcAt(3, 29, 20, 55), 2, 10.8, 350, 4, 90}, // last row of the day
+		{utcAt(3, 29, 21, 0), 99, 99, 90, 0, 99},    // next local day
+	} {
+		insertFixture(t, w, r)
+	}
+	d := newTestDerived(t, filepath.Join(t.TempDir(), "derived.db"))
+	if err := rebuildDerived(context.Background(), w, d); err != nil {
+		t.Fatalf("rebuild: %v", err)
+	}
+
+	s := readSummary(t, d, "2026-03-29")
+	if s.rows != 4 {
+		t.Errorf("rows = %d, want 4", s.rows)
+	}
+	if s.tempMin != -3 || s.tempMax != 5 || !closeTo(s.tempMean, 1.25) {
+		t.Errorf("temp min/max/mean = %v/%v/%v, want -3/5/1.25", s.tempMin, s.tempMax, s.tempMean)
+	}
+	if s.tempMinAt != utcAt(3, 29, 12, 0).UnixMilli() || s.tempMaxAt != utcAt(3, 29, 6, 3).UnixMilli() {
+		t.Errorf("extreme times = %d/%d", s.tempMinAt, s.tempMaxAt)
+	}
+	if !closeTo(s.gustMax, 5) { // 18 km/h
+		t.Errorf("gust max = %v m/s, want 5", s.gustMax)
+	}
+	if s.rainTotal != 4 {
+		t.Errorf("rain total = %v, want 4", s.rainTotal)
+	}
+	if !closeTo(s.humMean, 75) {
+		t.Errorf("humidity mean = %v, want 75", s.humMean)
+	}
+	// 350, 10, 10, 350 degrees average to north, never to 180.
+	if dir := math.Mod(s.windDirMean+180, 360) - 180; math.Abs(dir) > 1e-6 {
+		t.Errorf("wind dir mean = %v, want 0", s.windDirMean)
+	}
+
+	prev := readSummary(t, d, "2026-03-28")
+	if prev.rows != 1 || prev.tempMax != 99 {
+		t.Errorf("previous day = %+v, want only the 21:55Z row", prev)
+	}
+}
+
+func TestRebuildAfterDeletingDerivedFile(t *testing.T) {
+	w := newTestDB(t)
+	insertFixture(t, w, fixtureRow{utcAt(6, 1, 9, 0), 10, 0, 90, 1, 50})
+	path := filepath.Join(t.TempDir(), "derived.db")
+
+	d, err := openDerivedDB(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = d.Close()
+	for _, suffix := range []string{"", "-wal", "-shm"} {
+		_ = os.Remove(path + suffix)
+	}
+
+	d = newTestDerived(t, path)
+	if err := rebuildDerived(context.Background(), w, d); err != nil {
+		t.Fatalf("rebuild: %v", err)
+	}
+	if s := readSummary(t, d, "2026-06-01"); s.rows != 1 || s.tempMean != 10 {
+		t.Errorf("rebuilt summary = %+v", s)
+	}
+}
+
+func TestRefreshRecomputesLastTwoDays(t *testing.T) {
+	w := newTestDB(t)
+	insertFixture(t, w, fixtureRow{utcAt(6, 1, 9, 0), 10, 0, 90, 1, 50})
+	insertFixture(t, w, fixtureRow{utcAt(6, 2, 9, 0), 20, 0, 90, 1, 50})
+	d := newTestDerived(t, filepath.Join(t.TempDir(), "derived.db"))
+	if err := rebuildDerived(context.Background(), w, d); err != nil {
+		t.Fatal(err)
+	}
+
+	insertFixture(t, w, fixtureRow{utcAt(6, 2, 10, 0), 30, 0, 90, 1, 50})
+	if err := refreshDays(context.Background(), w, d, recentDaysAt(utcAt(6, 2, 10, 5))); err != nil {
+		t.Fatal(err)
+	}
+	if s := readSummary(t, d, "2026-06-02"); s.rows != 2 || s.tempMax != 30 {
+		t.Errorf("refreshed summary = %+v", s)
+	}
+}
