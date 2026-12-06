@@ -1,6 +1,7 @@
 /* Design tokens: the one place colours, spacing, type and shape are decided.
    Colours use light-dark(light, dark); `color-scheme` picks the side:
-   the system setting by default, or <html data-theme="light|dark">. */
+   the system setting by default, or data-theme="light|dark" on any
+   element (the <html> element, or a section that shows the other theme). */
 :root {
     color-scheme: light dark;
 
@@ -55,11 +56,11 @@
     --motion: 150ms ease-out;
 }
 
-:root[data-theme="light"] {
+[data-theme="light"] {
     color-scheme: light;
 }
 
-:root[data-theme="dark"] {
+[data-theme="dark"] {
     color-scheme: dark;
 }
 
