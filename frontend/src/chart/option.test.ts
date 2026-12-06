@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { calendarSpec, type DailyDto } from "../history/patterns";
 import { fixtures } from "./fixtures";
 import { buildOption } from "./option";
 import { palette } from "./testPalette";
@@ -94,5 +95,56 @@ describe("buildTheme", () => {
         expect(theme.valueAxis.axisLine.show).toBe(false);
         expect(theme.valueAxis.splitLine.lineStyle.type).toBe("dashed");
         expect(theme.timeAxis.splitLine.show).toBe(false);
+    });
+});
+
+describe("calendar heat map", () => {
+    const day = (iso: string, mean: number, incomplete = false): DailyDto => ({
+        day: iso,
+        incomplete,
+        fields: { temp_c: { mean }, wind_gust: { max: 9 } },
+    });
+    const days = [
+        day("2026-12-02", 2),
+        day("2026-12-03", -14.8, true),
+        day("2026-12-04", 0),
+    ];
+    const range = { from: "2026-12-02", to: "2026-12-04" };
+    const layout = { height: "tall", wide: true } as const;
+    const built = (measure: "temperature" | "gust") =>
+        buildOption(calendarSpec(days, range, measure), palette, layout);
+    const plain = (measure: "temperature" | "gust") =>
+        JSON.parse(JSON.stringify(built(measure)));
+
+    it("puts the cold day at the cold end of the scale", () => {
+        const { visualMap } = plain("temperature");
+        expect(visualMap.min).toBe(-14.8);
+        expect(visualMap.inRange.color[0]).toBe(palette.heat.cold);
+    });
+
+    it("hatches the incomplete day only", () => {
+        const { data } = plain("temperature").series[0];
+        const decals = data.map(
+            (d: { itemStyle?: { decal?: unknown } }) => d.itemStyle?.decal,
+        );
+        expect(decals[0]).toBeUndefined();
+        expect(decals[1]).toBeDefined();
+        expect(decals[2]).toBeUndefined();
+    });
+
+    it("draws the gust scale in the wind colour", () => {
+        expect(plain("gust").visualMap.inRange.color).toEqual([
+            palette.paper,
+            palette.measures.wind,
+        ]);
+    });
+
+    it("names a tapped day by its date with its value", () => {
+        const { formatter } = built("temperature").tooltip as unknown as {
+            formatter: (item: { value: number[] }) => string;
+        };
+        const text = formatter({ value: [0, 3, -14.8] });
+        expect(text).toContain("to 3.12.");
+        expect(text).toContain("-14,8°C");
     });
 });
