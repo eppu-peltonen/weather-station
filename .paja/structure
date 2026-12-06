@@ -5,5 +5,5 @@
 # file-lines <most lines> <path glob> [<path glob>...]   (the first matching glob decides)
 # A file over its budget fails a change that adds it, takes it past the budget or makes it
 # longer. The budget is loose on purpose; lower it as files get split by responsibility.
-# The Go services keep their source in backend/src and integration/src, the web app in frontend/src.
-file-lines 1000 backend/src/** integration/src/** frontend/src/**
+# The Go services keep their source in backend/src and integration/src, the web apps in frontend/src and legacy-frontend/src.
+file-lines 1000 backend/src/** integration/src/** frontend/src/** legacy-frontend/src/**
