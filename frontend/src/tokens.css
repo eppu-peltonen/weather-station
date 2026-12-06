@@ -1,0 +1,70 @@
+/* Design tokens: the one place colours, spacing, type and shape are decided.
+   Colours use light-dark(light, dark); `color-scheme` picks the side:
+   the system setting by default, or <html data-theme="light|dark">. */
+:root {
+    color-scheme: light dark;
+
+    --paper: light-dark(#faf7f0, #1e1f22);
+    --raised: light-dark(#ffffff, #27282c);
+    --sunken: light-dark(#f1ece0, #19191c);
+    --ink: light-dark(#2a2a2e, #ece7db);
+    --muted: light-dark(#6b6862, #a39e93);
+    --line: light-dark(#2a2a2e, #ece7db);
+    --hairline: light-dark(#d9d2c3, #3a3b40);
+
+    --good-text: light-dark(#1f6b3a, #7fd39a);
+    --good-fill: light-dark(#dcefe0, #1f3a29);
+    --warning-text: light-dark(#8a5a00, #f0c060);
+    --warning-fill: light-dark(#fbebc8, #3d3015);
+    --danger-text: light-dark(#a3262a, #ff8a87);
+    --danger-fill: light-dark(#f9dad8, #4a2123);
+
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --space-6: 32px;
+    --space-7: 48px;
+    --space-8: 64px;
+
+    --text-12: 12px;
+    --text-14: 14px;
+    --text-16: 16px;
+    --text-20: 20px;
+    --text-24: 24px;
+    --text-32: 32px;
+    --text-48: 48px;
+    --leading-heading: 1.2;
+    --leading-text: 1.5;
+
+    --font-hand: "Caveat", "Segoe Print", cursive;
+    --font-sans: "Inter Variable", system-ui, sans-serif;
+
+    --line-width: 2px;
+    --shadow: 2px 3px 0 var(--line);
+    --radius-a: 255px 15px 225px 15px / 15px 225px 15px 255px;
+    --radius-b: 15px 225px 15px 255px / 255px 15px 225px 15px;
+    --radius-c: 225px 15px 255px 15px / 15px 255px 15px 225px;
+
+    --breakpoint-sm: 640px;
+    --breakpoint-lg: 1024px;
+    --content-max: 1200px;
+    --touch-min: 44px;
+
+    --motion: 150ms ease-out;
+}
+
+:root[data-theme="light"] {
+    color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --motion: 0s linear;
+    }
+}
