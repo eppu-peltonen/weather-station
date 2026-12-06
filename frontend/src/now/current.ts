@@ -198,6 +198,7 @@ function tiles(dto: CurrentDto, series: SeriesDto | null): Tile[] {
             key: "wind",
             label: s.wind,
             value: formatValue(v.wind_speed, "m/s"),
+            note: `${s.gust} ${formatValue(v.wind_gust, "m/s")}`,
             extremes: extremesText(dto, wind),
             spark: spark(dto, series, s.wind, wind),
             compass: compass(dto, series),

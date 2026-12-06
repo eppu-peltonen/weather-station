@@ -4,7 +4,13 @@ import type { Tile } from "./current";
 import { RAW_BUCKET_MS } from "./series";
 import { Compass } from "./WindCompass";
 
-const sparkState = (tile: Tile, loading: boolean): ChartState | null => {
+type SeriesStatus = {
+    loading: boolean;
+    error: boolean;
+    onRetry: () => void;
+};
+
+const sparkState = (tile: Tile, series: SeriesStatus): ChartState | null => {
     if (tile.spark) {
         return {
             status: "ready",
@@ -23,18 +29,28 @@ const sparkState = (tile: Tile, loading: boolean): ChartState | null => {
             },
         };
     }
-    return loading ? { status: "loading" } : null;
+    if (tile.key === "rainMonth") return null;
+    if (series.error) return { status: "error", onRetry: series.onRetry };
+    return series.loading ? { status: "loading" } : null;
 };
 
 /** One tile of the Nyt view: the value, its 24 h sparkline, today's extremes and the extras. */
 export const NowTile = ({
     tile,
     loadingSeries,
+    seriesError,
+    onRetry,
 }: {
     tile: Tile;
     loadingSeries: boolean;
+    seriesError: boolean;
+    onRetry: () => void;
 }) => {
-    const spark = sparkState(tile, loadingSeries);
+    const spark = sparkState(tile, {
+        loading: loadingSeries,
+        error: seriesError,
+        onRetry,
+    });
     return (
         <div>
             <StatTile label={tile.label} value={tile.value} />

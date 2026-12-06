@@ -111,6 +111,16 @@ describe("buildNow sparklines, extremes, trend and compass", () => {
         expect(c?.degrees).toBe(90);
         expect(c?.gust).toContain("0,0 m/s");
     });
+    it("keeps the current gust as the wind tile note", () => {
+        const withGust = {
+            ...base,
+            values: { ...base.values, wind_gust: 3.4 },
+        };
+        const wind = buildNow(withGust, 0, series).tiles.find(
+            (t) => t.key === "wind",
+        );
+        expect(wind?.note).toBe("puuskat 3,4 m/s");
+    });
     it("has no sparkline before the series arrives", () => {
         expect(buildNow(base, 0).tiles[0].spark).toBeUndefined();
     });

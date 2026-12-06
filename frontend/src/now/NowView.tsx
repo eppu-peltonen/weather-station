@@ -54,6 +54,8 @@ export function NowView() {
                         key={t.key}
                         tile={t}
                         loadingSeries={series.isPending}
+                        seriesError={series.isError}
+                        onRetry={() => series.refetch()}
                     />
                 ))}
             </div>
