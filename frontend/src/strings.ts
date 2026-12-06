@@ -165,6 +165,11 @@ export const strings = {
             },
             weekdays: ["ma", "ti", "ke", "to", "pe", "la", "su"],
             hint: "Napauta päivää nähdäksesi sen historian. Raidoitetut päivät ovat vajaita.",
+            hourByDay: {
+                title: "Lämpötila vuorokaudenajan mukaan",
+                hint: (days: number) =>
+                    `Tuntikeskilämpötilat, enintään ${days} viimeisintä päivää. Rivi on kellonaika, sarake päivä.`,
+            },
         },
         indoorToggle: "Näytä sisälämpötila ja -kosteus",
         temperature: {

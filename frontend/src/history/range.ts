@@ -165,8 +165,12 @@ const BUCKET_MS: Record<BucketName, number> = {
 export const bucketMs = (bucket: BucketName) => BUCKET_MS[bucket];
 
 /** The request for the window, resolution chosen by the server. */
-export function seriesPath(window: Window, fields: string[]): string {
+export function seriesPath(
+    window: Window,
+    fields: string[],
+    bucket: BucketName | "auto" = "auto",
+): string {
     const from = window.from.toISOString();
     const to = window.to.toISOString();
-    return `/series?from=${from}&to=${to}&bucket=auto&fields=${fields.join(",")}`;
+    return `/series?from=${from}&to=${to}&bucket=${bucket}&fields=${fields.join(",")}`;
 }
