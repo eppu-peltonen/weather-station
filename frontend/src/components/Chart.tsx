@@ -20,7 +20,13 @@ const Placeholder = ({
     children: ReactNode;
 }) => <div style={{ minHeight: chartHeights[height] }}>{children}</div>;
 
-const Message = ({ state }: { state: ChartState }) => {
+const Message = ({
+    state,
+    emptyTitle,
+}: {
+    state: ChartState;
+    emptyTitle?: string;
+}) => {
     if (state.status === "loading") return <LoadingState />;
     if (state.status === "error") {
         return (
@@ -32,7 +38,7 @@ const Message = ({ state }: { state: ChartState }) => {
     }
     return (
         <EmptyState
-            title={strings.chart.emptyTitle}
+            title={emptyTitle ?? strings.chart.emptyTitle}
             hint={strings.chart.emptyHint}
         />
     );
@@ -43,16 +49,19 @@ export const Chart = ({
     state,
     height = "standard",
     group,
+    emptyTitle,
 }: {
     state: ChartState;
     height?: ChartHeight;
     /** Charts of one group share their crosshair and tooltip along the time axis. */
     group?: string;
+    /** Replaces the generic "no observations" title when a chart has nothing to draw. */
+    emptyTitle?: string;
 }) => {
     if (state.status !== "ready" || !hasData(state.spec)) {
         return (
             <Placeholder height={height}>
-                <Message state={state} />
+                <Message state={state} emptyTitle={emptyTitle} />
             </Placeholder>
         );
     }
