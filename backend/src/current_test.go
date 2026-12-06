@@ -142,3 +142,35 @@ func TestCurrentPressureChangeNullWhenEarlierRecordTooOld(t *testing.T) {
 		t.Errorf("pressure change = %v, want null", *dto.PressureChange3h)
 	}
 }
+
+func currentRainMonth(t *testing.T, stored any) *float64 {
+	t.Helper()
+	rows := generateTestRows(time.Date(2026, 12, 5, 10, 0, 0, 0, time.UTC), 2)
+	db := newTestDB(t, rows...)
+	if _, err := db.Exec(`UPDATE weather SET monthly_rain_mm = ? WHERE date_utc = ?`, stored, rows[1].Date.UnixMilli()); err != nil {
+		t.Fatal(err)
+	}
+	var dto CurrentDto
+	if code := getJSON(t, "/api/current", url.Values{}, db, &dto); code != http.StatusOK {
+		t.Fatalf("status = %d", code)
+	}
+	return dto.RainMonth
+}
+
+func TestCurrentRainMonthStoredValue(t *testing.T) {
+	if got := currentRainMonth(t, 12.3); got == nil || *got != 12.3 {
+		t.Errorf("rain_month = %v, want 12.3", got)
+	}
+}
+
+func TestCurrentRainMonthZeroStaysZero(t *testing.T) {
+	if got := currentRainMonth(t, 0.0); got == nil || *got != 0 {
+		t.Errorf("rain_month = %v, want 0", got)
+	}
+}
+
+func TestCurrentRainMonthNullIsNull(t *testing.T) {
+	if got := currentRainMonth(t, nil); got != nil {
+		t.Errorf("rain_month = %v, want null", *got)
+	}
+}

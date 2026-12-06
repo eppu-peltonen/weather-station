@@ -16,7 +16,8 @@ func loadCurrentInput(ctx context.Context, db *sql.DB) (currentInput, error) {
 	var in currentInput
 	var newestMs sql.NullInt64
 	var lastRain sql.NullTime
-	err := db.QueryRowContext(ctx, "SELECT date_utc, last_rain FROM weather ORDER BY date DESC LIMIT 1").Scan(&newestMs, &lastRain)
+	var rainMonth sql.NullFloat64
+	err := db.QueryRowContext(ctx, "SELECT date_utc, last_rain, monthly_rain_mm FROM weather ORDER BY date DESC LIMIT 1").Scan(&newestMs, &lastRain, &rainMonth)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && !newestMs.Valid) {
 		return in, errNoWeather
 	}
@@ -26,6 +27,9 @@ func loadCurrentInput(ctx context.Context, db *sql.DB) (currentInput, error) {
 	if lastRain.Valid {
 		utc := lastRain.Time.UTC()
 		in.LastRain = &utc
+	}
+	if rainMonth.Valid {
+		in.RainMonth = &rainMonth.Float64
 	}
 	if in.DaySamples, err = loadDaySamples(ctx, db, helsinki.DayAt(newestMs.Int64)); err != nil {
 		return in, err

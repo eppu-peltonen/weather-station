@@ -160,3 +160,12 @@
     .menu-list { z-index: 20; }
     .page { padding-bottom: calc(var(--touch-min) + var(--space-6)); }
 }
+
+/* Nyt view */
+.now-hero { display: grid; gap: var(--space-1); margin-bottom: var(--space-2); }
+.now-hero-value { font-size: var(--text-32); font-weight: 600; }
+.now-hero-sub { color: var(--muted); }
+.now-freshness { color: var(--muted); font-size: var(--text-14); }
+.now-stale { background: var(--warning-fill); color: var(--warning-text); padding: var(--space-2) var(--space-3); border-radius: var(--radius-c); }
+.now-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-3); }
+.now-note { color: var(--muted); font-size: var(--text-14); }
