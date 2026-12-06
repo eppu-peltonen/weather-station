@@ -111,7 +111,7 @@ func connectAndListen(ctx context.Context, queries *weather.Queries, cfg *Config
 // logged by the sync; the next reconnect tries again.
 func backfillAfterReconnect(ctx context.Context, history *weatherSync) {
 	if err := history.run(ctx); err != nil {
-		log.Printf("backfill after reconnect failed: %s", err)
+		log.Printf("backfill after reconnect failed: %s; the missed rows will be fetched after the next reconnect, or restart the integration to fetch them now", err)
 	}
 }
 

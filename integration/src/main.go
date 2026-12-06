@@ -38,7 +38,7 @@ func main() {
 
 	history := newWeatherSync(queries)
 	if err := history.run(ctx); err != nil {
-		log.Fatal(err)
+		log.Fatalf("start-up history sync failed: %s; check the Ambient Weather API keys and network access, then restart the integration", err)
 	}
 
 	// Cleanup old inbound messages periodically (keep 7 days)
