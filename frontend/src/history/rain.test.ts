@@ -20,6 +20,18 @@ describe("rainPerBucket", () => {
         expect(bars.map(([, v]) => v)).toEqual([null, 0.5, 0, 0.5, 0.2, 0.2]);
     });
 
+    it("counts the whole total in the first bucket after Helsinki midnight", () => {
+        const dto: HistorySeriesDto = {
+            bucket: "hour",
+            t: [
+                Date.parse("2026-12-01T21:00:00Z"),
+                Date.parse("2026-12-01T22:00:00Z"),
+            ],
+            fields: { rain: { max: [0.2, 3] } },
+        };
+        expect(rainPerBucket(dto).map(([, v]) => v)).toEqual([null, 3]);
+    });
+
     it("leaves a gap where the station reported nothing", () => {
         const bars = rainPerBucket(raw([1, 2, null, 3, 3.5]));
         expect(bars.map(([, v]) => v)).toEqual([null, 1, null, null, 0.5]);

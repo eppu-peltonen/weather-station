@@ -1,5 +1,6 @@
 // Chart T4: rain per bucket as bars, and the running total as a darker line.
 import type { LineSpec, Point } from "../chart/types";
+import { isoDayOf } from "../format";
 import { strings } from "../strings";
 import { bucketMs } from "./range";
 import { type HistorySeriesDto, seriesPoints } from "./series";
@@ -12,16 +13,22 @@ const isTotalPerBucket = (dto: HistorySeriesDto) =>
 /**
  * Rain in each bucket. Day and month buckets carry their own total. Raw and hour
  * buckets carry the station's running total for the day, so the rain in a bucket is
- * the rise since the bucket before it (a fall means a new day, which started from 0).
+ * the rise since the bucket before it. A new Helsinki day starts from 0, so its first
+ * bucket is the whole value; a fall within one day is a reset the timestamps don't show.
  * The first bucket and the one after a gap have nothing to compare with and stay empty.
  */
 export function rainPerBucket(dto: HistorySeriesDto): Point[] {
     const running = seriesPoints(dto, "rain", "max");
     if (isTotalPerBucket(dto)) return running;
     return running.map(([t, v], i): Point => {
+        const prevT = running[i - 1]?.[0];
         const before = running[i - 1]?.[1];
-        if (v === null || before == null) return [t, null];
-        return [t, Math.round((v < before ? v : v - before) * 100) / 100];
+        if (v === null || before == null || prevT === undefined) {
+            return [t, null];
+        }
+        const newDay = isoDayOf(new Date(t)) !== isoDayOf(new Date(prevT));
+        const rise = newDay || v < before ? v : v - before;
+        return [t, Math.round(rise * 100) / 100];
     });
 }
 
