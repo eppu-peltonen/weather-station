@@ -25,9 +25,11 @@ type dailyField struct {
 
 // DailyDto is one row of /api/daily: a Helsinki day, how many weather rows it has, and its measures.
 type DailyDto struct {
-	Day    string                `json:"day"`
-	Rows   int                   `json:"rows"`
-	Fields map[string]dailyField `json:"fields"`
+	Day  string `json:"day"`
+	Rows int    `json:"rows"`
+	// Incomplete is true when the day has under 80 % of its expected rows.
+	Incomplete bool                  `json:"incomplete"`
+	Fields     map[string]dailyField `json:"fields"`
 }
 
 // parseDailyRange validates from and to, which are local days like 2026-12-05, both inclusive.
@@ -51,7 +53,7 @@ func parseDailyRange(from, to string) error {
 
 // dailyDto is pure: it lays one stored day out by measure name.
 func dailyDto(rec summaryRecord) DailyDto {
-	dto := DailyDto{Day: rec.Day, Rows: rec.Rows, Fields: map[string]dailyField{}}
+	dto := DailyDto{Day: rec.Day, Rows: rec.Rows, Incomplete: rec.Incomplete, Fields: map[string]dailyField{}}
 	for i, m := range metaMeasures {
 		switch m.name {
 		case "wind_dir":
