@@ -43,11 +43,13 @@ type Common = {
 /** A stretch of time, from and to in epoch milliseconds. */
 export type Span = [from: number, to: number];
 
+/** Named stretches shaded behind the first series, in its measure's colour. */
+export type Shade = { name: string; spans: readonly Span[] };
+
 export type LineSpec = Common & {
     kind: "line" | "bar";
     series: SeriesList;
-    /** Stretches shaded behind the first series, in its measure's colour. */
-    shade?: { name: string; spans: readonly Span[] };
+    shade?: Shade;
     /** Bucket length in ms; a gap of more than two buckets is not bridged. */
     bucketMs: number;
     /** Draws a solid line at zero, for temperatures. */
@@ -62,6 +64,7 @@ export type BandSpec = Common & {
     low: readonly Point[];
     high: readonly Point[];
     mean: readonly Point[];
+    shade?: Shade;
     bucketMs: number;
     zeroLine?: boolean;
 };

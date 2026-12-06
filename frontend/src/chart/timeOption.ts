@@ -2,7 +2,14 @@ import { darken } from "./colour";
 import { breakGaps } from "./gaps";
 import { isSparkline, type Layout, labelsOnLines } from "./layout";
 import { timeTooltip } from "./tooltip";
-import type { BandSpec, LineSpec, Palette, Point, Series } from "./types";
+import type {
+    BandSpec,
+    LineSpec,
+    Palette,
+    Point,
+    Series,
+    Shade,
+} from "./types";
 
 const FILL = 0.2;
 const invisible = { opacity: 0 };
@@ -48,16 +55,13 @@ const lineAxes = (spec: LineSpec, l: Layout) => {
 };
 
 /** The shaded stretches, in the colour of the series they sit behind. */
-const shadeArea = (spec: LineSpec, p: Palette) =>
-    spec.shade && spec.shade.spans.length > 0
+const shadeArea = (shade: Shade | undefined, colour: string) =>
+    shade && shade.spans.length > 0
         ? {
               silent: true,
-              name: spec.shade.name,
-              itemStyle: {
-                  color: p.measures[spec.series[0].measure],
-                  opacity: FILL,
-              },
-              data: spec.shade.spans.map(([from, to]) => [
+              name: shade.name,
+              itemStyle: { color: colour, opacity: FILL },
+              data: shade.spans.map(([from, to]) => [
                   { xAxis: from },
                   { xAxis: to },
               ]),
@@ -79,7 +83,8 @@ export const lineOption = (spec: LineSpec, p: Palette, l: Layout) => ({
                 : s.points,
         endLabel: { show: labelsOnLines(spec, l), formatter: "{a}" },
         markLine: spec.zeroLine && i === 0 ? zeroLine : undefined,
-        markArea: i === 0 ? shadeArea(spec, p) : undefined,
+        markArea: i === 0 ? shadeArea(spec.shade, p.measures[spec.series[0].measure])
+                : undefined,
     })),
 });
 
@@ -120,6 +125,7 @@ export const bandOption = (spec: BandSpec, p: Palette, l: Layout) => {
                 showSymbol: false,
                 data: gaps(spec.mean),
                 markLine: spec.zeroLine ? zeroLine : undefined,
+                markArea: shadeArea(spec.shade, color),
             },
         ],
     };

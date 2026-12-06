@@ -2,6 +2,7 @@ import { BarChart, HeatmapChart, LineChart } from "echarts/charts";
 import {
     GridComponent,
     LegendComponent,
+    MarkAreaComponent,
     MarkLineComponent,
     PolarComponent,
     TitleComponent,
@@ -29,6 +30,7 @@ echarts.use([
     LineChart,
     GridComponent,
     LegendComponent,
+    MarkAreaComponent,
     MarkLineComponent,
     PolarComponent,
     TitleComponent,
@@ -41,10 +43,10 @@ echarts.registerLocale(
     langFI as Parameters<typeof echarts.registerLocale>[1],
 );
 
-type Props = { spec: ChartSpec; height: ChartHeight };
+type Props = { spec: ChartSpec; height: ChartHeight; group?: string };
 type Instance = { chart: echarts.ECharts; palette: Palette };
 
-const Canvas = ({ spec, height }: Props) => {
+const Canvas = ({ spec, height, group }: Props) => {
     const host = useRef<HTMLDivElement>(null);
     const [instance, setInstance] = useState<Instance | null>(null);
     const [wide, setWide] = useState(true);
@@ -56,9 +58,13 @@ const Canvas = ({ spec, height }: Props) => {
         const chart = echarts.init(element, buildTheme(palette), {
             locale: "FI",
         });
+        if (group) {
+            chart.group = group;
+            echarts.connect(group);
+        }
         setInstance({ chart, palette });
         return () => chart.dispose();
-    }, []);
+    }, [group]);
 
     useEffect(() => {
         const element = host.current;

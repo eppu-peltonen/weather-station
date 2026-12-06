@@ -4,6 +4,7 @@ import type { BucketName } from "./range";
 
 type FieldDto = {
     values?: (number | null)[];
+    min?: (number | null)[];
     mean?: (number | null)[];
     max?: (number | null)[];
 };
@@ -25,7 +26,7 @@ export const EMPTY_SERIES: HistorySeriesDto = {
 export function seriesPoints(
     dto: HistorySeriesDto,
     field: string,
-    statistic: "mean" | "max" = "mean",
+    statistic: "min" | "mean" | "max" = "mean",
 ): Point[] {
     const column = dto.fields[field];
     const values = column?.values ?? column?.[statistic] ?? [];

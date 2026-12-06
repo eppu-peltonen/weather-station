@@ -42,9 +42,12 @@ const Message = ({ state }: { state: ChartState }) => {
 export const Chart = ({
     state,
     height = "standard",
+    group,
 }: {
     state: ChartState;
     height?: ChartHeight;
+    /** Charts of one group share their crosshair and tooltip along the time axis. */
+    group?: string;
 }) => {
     if (state.status !== "ready" || !hasData(state.spec)) {
         return (
@@ -62,7 +65,7 @@ export const Chart = ({
                     </Placeholder>
                 }
             >
-                <EChart spec={state.spec} height={height} />
+                <EChart spec={state.spec} height={height} group={group} />
             </Suspense>
             <figcaption className="visually-hidden">
                 {summarize(state.spec)}
