@@ -30,6 +30,7 @@ func registerRoutes(r *gin.Engine, db, derived *sql.DB, cfg *Config) {
 	protected.GET("/current", handleCurrent(db))
 	protected.GET("/series", handleSeries(db, derived))
 	protected.GET("/daily", handleDaily(derived))
+	protected.GET("/windrose", handleWindrose(db))
 	protected.GET("/latest", handleLatest(db))
 	protected.GET("/monthlyAvgTemps/:month", handleMonthlyAvgTemps(db))
 	protected.GET("/monthlyAvgIndoorTemps/:month", handleMonthlyAvgIndoorTemps(db))
