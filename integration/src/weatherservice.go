@@ -15,36 +15,43 @@ import (
 const DATA_LIMIT = 288
 const RATE_LIMIT_DELAY_MS = 1000
 
-/*
- Job that fills in missing weather data points at application startup. If empty database, will continue until no more historical data is found.
-*/
-func weatherDataSync(ctx context.Context, queries *weather.Queries) {
+// historyFetcher returns up to limit history rows ending at endDate, newest first.
+type historyFetcher func(ctx context.Context, endDate time.Time, limit int) ([]WeatherData, error)
+
+// weatherSync fills in weather rows newer than the newest stored one.
+type weatherSync struct {
+	queries *weather.Queries
+	fetch   historyFetcher
+	// pause is called between history requests to keep the API rate limit.
+	pause func()
+}
+
+func newWeatherSync(queries *weather.Queries) *weatherSync {
+	return &weatherSync{
+		queries: queries,
+		fetch:   fetchWeatherData,
+		pause:   func() { time.Sleep(RATE_LIMIT_DELAY_MS * time.Millisecond) },
+	}
+}
+
+// run fetches history in batches until it reaches the newest stored row. If the
+// database is empty, it continues until no more historical data is found.
+func (s *weatherSync) run(ctx context.Context) error {
 	fetchStart := time.Now()
-	totalDataPointsFetched := 0
+	total := 0
 	batchNumber := 0
 
 	log.Printf("Starting data sync from %s", fetchStart.Format(time.RFC3339))
 
-	latestDate, err := queries.GetLatestDate(ctx)
-	hasLatestDate := err == nil
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		log.Printf("Warning: unexpected error getting latest date: %s", err)
-	}
+	latestDate, hasLatestDate := s.latestDate(ctx)
 
-	if hasLatestDate {
-		log.Printf("Latest date in database: %s. Fetching up to this date.", latestDate.Format(time.RFC3339))
-	} else {
-		log.Printf("Database is empty, fetching all available historical data.")
-	}
-
-	// main loop for fetching data in batches
 	for {
 		batchNumber++
 		log.Printf("[Batch %d] Fetching data from %s", batchNumber, fetchStart.Format(time.RFC3339))
-		weatherData, err := fetchWeatherData(ctx, fetchStart, DATA_LIMIT)
+		weatherData, err := s.fetch(ctx, fetchStart, DATA_LIMIT)
 		if err != nil {
-			logError(ctx, queries, "error", fmt.Sprintf("fetchWeatherData failed: %s", err))
-			log.Fatal(err)
+			logError(ctx, s.queries, "error", fmt.Sprintf("fetchWeatherData failed: %s", err))
+			return fmt.Errorf("fetching history failed: %w", err)
 		}
 
 		if len(weatherData) == 0 {
@@ -55,59 +62,68 @@ func weatherDataSync(ctx context.Context, queries *weather.Queries) {
 
 		log.Printf("[Batch %d] Received %d data points.", batchNumber, len(weatherData))
 
-		insertedCount := 0
-		skippedCount := 0
-		reachedExistingData := false
+		inserted, reachedExisting := s.insertBatch(ctx, weatherData, latestDate, hasLatestDate)
+		total += inserted
+		log.Printf("[Batch %d] Inserted: %d, Total: %d", batchNumber, inserted, total)
 
-		for _, dataPoint := range weatherData {
-			newWeather := convertWeatherDataToDb(dataPoint)
-			if hasLatestDate && (newWeather.Date.Before(latestDate) || newWeather.Date.Equal(latestDate)) {
-				log.Printf("[Batch %d] Reached existing data at %s. Stopping data sync.", batchNumber, newWeather.Date.Format(time.RFC3339))
-				reachedExistingData = true
-				break
-			}
-
-			err := queries.InsertWeather(ctx, newWeather)
-			if err != nil {
-				logError(ctx, queries, "error", fmt.Sprintf("InsertWeather failed: %s", err))
-				skippedCount++
-				continue
-			}
-
-			insertedCount++
-		}
-
-		totalDataPointsFetched += insertedCount
-
-		log.Printf("[Batch %d] Inserted: %d, Skipped: %d, Total: %d", batchNumber, insertedCount, skippedCount, totalDataPointsFetched)
-
-		if reachedExistingData {
+		if reachedExisting {
 			break
 		}
 
-		earliestInBatch := weatherData[len(weatherData)-1]
-
-		if earliestInBatch.DateUTC == nil {
-			log.Printf("[Batch %d] No valid earliest date found in batch. Stopping data sync.", batchNumber)
+		next, ok := nextFetchStart(weatherData, fetchStart)
+		if !ok {
+			log.Printf("[Batch %d] Not progressing in dates, stopping data sync.", batchNumber)
 			break
 		}
+		fetchStart = next
 
-		previousEndDate := fetchStart
-		// subtract one minute to avoid overlap
-		fetchStart = time.UnixMilli(*earliestInBatch.DateUTC).Add(-1 * time.Minute)
-
-		if fetchStart.After(previousEndDate) || fetchStart.Equal(previousEndDate) {
-			log.Printf("[Batch %d] Warning: Not progressing in dates, stopping data sync.", batchNumber)
-			break
-		}
-
-		// API rate limiting delay, if needed
-		if len(weatherData) > 0 {
-			time.Sleep(RATE_LIMIT_DELAY_MS * time.Millisecond)
-		}
+		s.pause()
 	}
 
-	log.Printf("Data sync completed. Total batches: %d, Total data points fetched: %d", batchNumber, totalDataPointsFetched)
+	log.Printf("Data sync completed. Total batches: %d, Total data points fetched: %d", batchNumber, total)
+	return nil
+}
+
+func (s *weatherSync) latestDate(ctx context.Context) (time.Time, bool) {
+	latestDate, err := s.queries.GetLatestDate(ctx)
+	if err == nil {
+		log.Printf("Latest date in database: %s. Fetching up to this date.", latestDate.Format(time.RFC3339))
+		return latestDate, true
+	}
+	if errors.Is(err, sql.ErrNoRows) {
+		log.Printf("Database is empty, fetching all available historical data.")
+	} else {
+		log.Printf("Warning: unexpected error getting latest date: %s", err)
+	}
+	return time.Time{}, false
+}
+
+// insertBatch stores rows newer than latestDate, stopping at the first row that is not.
+func (s *weatherSync) insertBatch(ctx context.Context, batch []WeatherData, latestDate time.Time, hasLatestDate bool) (inserted int, reachedExisting bool) {
+	for _, dataPoint := range batch {
+		row := convertWeatherDataToDb(dataPoint)
+		if hasLatestDate && !row.Date.After(latestDate) {
+			log.Printf("Reached existing data at %s. Stopping data sync.", row.Date.Format(time.RFC3339))
+			return inserted, true
+		}
+
+		if err := s.queries.InsertWeather(ctx, row); err != nil {
+			logError(ctx, s.queries, "error", fmt.Sprintf("InsertWeather failed: %s", err))
+			continue
+		}
+		inserted++
+	}
+	return inserted, false
+}
+
+// nextFetchStart is one minute before the oldest row of the batch, to avoid overlap.
+func nextFetchStart(batch []WeatherData, previousStart time.Time) (time.Time, bool) {
+	earliest := batch[len(batch)-1]
+	if earliest.DateUTC == nil {
+		return time.Time{}, false
+	}
+	next := time.UnixMilli(*earliest.DateUTC).Add(-1 * time.Minute)
+	return next, next.Before(previousStart)
 }
 
 func fetchWeatherData(ctx context.Context, startDate time.Time, limit int) ([]WeatherData, error) {
