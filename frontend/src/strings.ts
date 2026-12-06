@@ -97,6 +97,22 @@ export const strings = {
         errorTitle: "Jokin meni pieleen",
         retry: "Yritä uudelleen",
     },
+    now: {
+        feelsLike: "tuntuu kuin",
+        indoor: "Sisällä",
+        humidity: "Ilmankosteus",
+        wind: "Tuuli",
+        gust: "puuskat",
+        pressure: "Ilmanpaine",
+        rainToday: "Sade tänään",
+        lastRain: "Viimeksi satanut",
+        rainAgo: (span: string) => `${span} sitten`,
+        updated: (span: string) => `päivitetty ${span} sitten`,
+        updatedJustNow: "päivitetty juuri nyt",
+        stale: "Tiedot ovat vanhoja:",
+        errorHint:
+            "Havaintoja ei voitu ladata. Tarkista yhteys ja yritä uudelleen.",
+    },
     views: {
         nowEmpty: "Ei havaintoja vielä",
         nowHint: "Mittaukset ilmestyvät tähän.",
