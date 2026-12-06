@@ -20,11 +20,11 @@ jobs:
 
       - name: Install dependencies
         run: npm install
-        working-directory: frontend
+        working-directory: legacy-frontend
 
       - name: Build project
         run: npm run build
-        working-directory: frontend
+        working-directory: legacy-frontend
 
       - name: Clean temp directory
         uses: appleboy/ssh-action@v1.0.3
@@ -43,7 +43,7 @@ jobs:
           REMOTE_HOST: ${{ secrets.SERVER_IP }}
           REMOTE_USER: ${{ secrets.SERVER_USER }}
           TARGET: "/tmp/saa-asema-frontend"
-          SOURCE: "./frontend/dist/"
+          SOURCE: "./legacy-frontend/dist/"
 
       - name: Swap deployment and reload Caddy
         uses: appleboy/ssh-action@v1.0.3
