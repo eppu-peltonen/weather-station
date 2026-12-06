@@ -1,6 +1,7 @@
 // Chart T6: pressure as a line, shaded where the 3 hour change is fast.
-import type { LineSpec, Point, Span } from "../chart/types";
+import type { BandSpec, LineSpec, Point, Span } from "../chart/types";
 import { strings } from "../strings";
+import { bandOf, hasBand } from "./band";
 import { bucketMs } from "./range";
 import { type HistorySeriesDto, seriesPoints } from "./series";
 
@@ -33,9 +34,17 @@ export function fastChangeSpans(points: readonly Point[]): Span[] {
     return spans;
 }
 
-export function pressureSpec(dto: HistorySeriesDto): LineSpec {
+export function pressureSpec(dto: HistorySeriesDto): LineSpec | BandSpec {
     const s = strings.history.pressure;
     const points = seriesPoints(dto, "pressure");
+    if (hasBand(dto)) {
+        return {
+            ...bandOf(dto, "pressure", "pressure", s.pressure),
+            title: s.title,
+            unit: "hPa",
+            shade: { name: s.fastChange, spans: fastChangeSpans(points) },
+        };
+    }
     return {
         kind: "line",
         title: s.title,

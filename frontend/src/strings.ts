@@ -147,6 +147,8 @@ export const strings = {
             all: "kaikki",
             custom: "Oma",
         },
+        min: "Pienin",
+        max: "Suurin",
         from: "Alkaen",
         to: "Asti",
         back: "Edellinen aikaväli",
