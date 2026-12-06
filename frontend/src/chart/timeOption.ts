@@ -47,6 +47,23 @@ const lineAxes = (spec: LineSpec, l: Layout) => {
     return { ...axes, yAxis: [axes.yAxis, right] };
 };
 
+/** The shaded stretches, in the colour of the series they sit behind. */
+const shadeArea = (spec: LineSpec, p: Palette) =>
+    spec.shade && spec.shade.spans.length > 0
+        ? {
+              silent: true,
+              name: spec.shade.name,
+              itemStyle: {
+                  color: p.measures[spec.series[0].measure],
+                  opacity: FILL,
+              },
+              data: spec.shade.spans.map(([from, to]) => [
+                  { xAxis: from },
+                  { xAxis: to },
+              ]),
+          }
+        : undefined;
+
 export const lineOption = (spec: LineSpec, p: Palette, l: Layout) => ({
     ...lineAxes(spec, l),
     series: spec.series.map((s, i) => ({
@@ -62,6 +79,7 @@ export const lineOption = (spec: LineSpec, p: Palette, l: Layout) => ({
                 : s.points,
         endLabel: { show: labelsOnLines(spec, l), formatter: "{a}" },
         markLine: spec.zeroLine && i === 0 ? zeroLine : undefined,
+        markArea: i === 0 ? shadeArea(spec, p) : undefined,
     })),
 });
 
