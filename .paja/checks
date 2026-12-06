@@ -2,6 +2,8 @@
 # never from the branch under review. They run in Paja's sandbox, which .paja/setup gives Go
 # and Node.js. `--no-bin-links` because the sandbox's mount of a Windows folder refuses the
 # symlinks npm would put in node_modules/.bin, so the build runs its tools through node.
+# node_modules is made fresh each time: an install over one an earlier round left can leave
+# esbuild's native binary half-replaced on that mount, and vite then can't load its config.
 cd backend/src && go vet ./... && go test ./...
 cd integration/src && go vet ./... && go test ./...
-cd frontend && npm install --no-bin-links --no-audit --no-fund && node node_modules/typescript/bin/tsc -b && node node_modules/vite/bin/vite.js build
+cd frontend && rm -rf node_modules && npm install --no-bin-links --no-audit --no-fund && node node_modules/typescript/bin/tsc -b && node node_modules/vite/bin/vite.js build
