@@ -26,7 +26,7 @@ type measureSummary struct {
 // daySummary is everything the derived store keeps for one Helsinki day.
 type daySummary struct {
 	Rows     int
-	Measures []measureSummary // metaMeasures order; wind_dir and rain use only Mean / Max
+	Measures []measureSummary // metaMeasures order; the wind_dir and rain entries stay empty, see WindDirMean and RainTotal
 	// WindDirMean is the vector mean of the wind direction in degrees [0, 360).
 	WindDirMean *float64
 	// RainTotal is the highest value of the daily rain counter within the day.

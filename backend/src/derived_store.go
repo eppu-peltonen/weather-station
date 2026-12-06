@@ -97,12 +97,7 @@ func extremeAt(e *extreme) *int64 {
 	return &e.AtMs
 }
 
-// execer is what a database or a transaction offers for writing.
-type execer interface {
-	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
-}
-
-func storeDaySummary(ctx context.Context, w execer, day helsinki.Day, s daySummary) error {
-	_, err := w.ExecContext(ctx, upsertSummarySQL(), s.args(day)...)
+func storeDaySummary(ctx context.Context, tx *sql.Tx, day helsinki.Day, s daySummary) error {
+	_, err := tx.ExecContext(ctx, upsertSummarySQL(), s.args(day)...)
 	return err
 }
