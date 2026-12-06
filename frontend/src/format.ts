@@ -3,7 +3,7 @@ const TIME_ZONE = "Europe/Helsinki";
 const DASH = "–";
 const KMH_PER_MS = 3.6;
 
-export type Unit = "°C" | "%" | "hPa" | "m/s" | "km/h" | "mm" | "mm/h" | "°";
+export type Unit = "°C" | "W/m²" | "%" | "hPa" | "m/s" | "km/h" | "mm" | "mm/h" | "°";
 
 const WEEKDAYS = ["su", "ma", "ti", "ke", "to", "pe", "la"];
 const WEEKDAY_INDEX: Record<string, number> = {
