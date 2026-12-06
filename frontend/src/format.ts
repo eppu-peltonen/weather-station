@@ -3,7 +3,16 @@ const TIME_ZONE = "Europe/Helsinki";
 const DASH = "–";
 const KMH_PER_MS = 3.6;
 
-export type Unit = "°C" | "W/m²" | "%" | "hPa" | "m/s" | "km/h" | "mm" | "mm/h" | "°";
+export type Unit =
+    | "°C"
+    | "W/m²"
+    | "%"
+    | "hPa"
+    | "m/s"
+    | "km/h"
+    | "mm"
+    | "mm/h"
+    | "°";
 
 const WEEKDAYS = ["su", "ma", "ti", "ke", "to", "pe", "la"];
 const WEEKDAY_INDEX: Record<string, number> = {
@@ -111,4 +120,14 @@ export function shiftDay(day: string, days: number): string {
     return new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS)
         .toISOString()
         .slice(0, 10);
+}
+
+/** The Helsinki clock hour of an instant, 0 to 23. */
+export function hourOf(date: Date): number {
+    return Number(dateParts(date).hour);
+}
+
+/** A whole hour like `klo 14.00`. */
+export function formatHour(hour: number): string {
+    return `klo ${hour}.00`;
 }
