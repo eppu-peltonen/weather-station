@@ -1,15 +1,23 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { EmptyState } from "../../components/States";
+import { MessagesView } from "../../messages/MessagesView";
+import { parseSearch } from "../../messages/messages";
 import { strings } from "../../strings";
 
-export const Route = createFileRoute("/_authed/sanomat")({
-    component: () => (
+const Page = () => {
+    const search = Route.useSearch();
+    const navigate = Route.useNavigate();
+    return (
         <>
             <h1>{strings.nav.messages}</h1>
-            <EmptyState
-                title={strings.views.emptyTitle}
-                hint={strings.views.messagesHint}
+            <MessagesView
+                search={search}
+                onSearch={(next) => navigate({ search: next })}
             />
         </>
-    ),
+    );
+};
+
+export const Route = createFileRoute("/_authed/sanomat")({
+    validateSearch: parseSearch,
+    component: Page,
 });

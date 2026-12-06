@@ -174,3 +174,13 @@
 .compass-ring { fill: none; stroke: var(--hairline); stroke-width: 1; }
 .compass-point { fill: var(--muted); font-size: 5px; text-anchor: middle; dominant-baseline: middle; }
 .compass-arrow { fill: var(--measure-wind); }
+
+/* Sanomat */
+.message-filter { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); margin-bottom: var(--space-4); }
+.message-filter label { display: grid; gap: var(--space-1); font-size: var(--text-14); color: var(--muted); }
+.message-pager { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-4); }
+.message-pager span { flex: 1; }
+.message-errors { color: var(--danger-text); font-weight: 600; }
+.message-dialog { width: min(50rem, 90vw); max-height: 80vh; overflow: auto; background: var(--raised); color: var(--ink); border: var(--line-width) solid var(--line); border-radius: var(--radius-b); }
+.message-dialog-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.message-body { overflow: auto; max-height: 18rem; white-space: pre-wrap; word-break: break-all; font-size: var(--text-14); }
