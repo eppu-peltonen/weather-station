@@ -154,11 +154,13 @@ export const strings = {
         back: "Edellinen aikaväli",
         forward: "Seuraava aikaväli",
         span: (from: string, to: string) => `${from} – ${to}`,
+        indoorToggle: "Näytä sisälämpötila ja -kosteus",
         temperature: {
             title: "Ulkolämpötila",
             temperature: "Lämpötila",
             feelsLike: "Tuntuu kuin",
             dewPoint: "Kastepiste",
+            indoor: "Sisälämpötila",
         },
         wind: {
             title: "Tuuli",
@@ -173,6 +175,7 @@ export const strings = {
         humidity: {
             title: "Ilmankosteus",
             outdoor: "Ulkona",
+            indoor: "Sisällä",
         },
         rain: {
             title: "Sade",
