@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"fmt"
 	"math"
 	"net/http"
@@ -71,7 +72,8 @@ func parseSeriesRequest(from, to, fields, bucket string) (seriesRequest, error) 
 		return req, fmt.Errorf("to must be after from")
 	}
 	if n := int64(req.To.Sub(req.From)/req.Bucket.step()) + 1; n > maxSeriesBuckets {
-		return req, fmt.Errorf("range holds up to %d %s buckets, the limit is %d: ask for a shorter range", n, bucket, maxSeriesBuckets)
+		max := time.Duration(maxSeriesBuckets-1) * req.Bucket.step()
+		return req, fmt.Errorf("range is too long for bucket %s: the longest range is %s (%d buckets); ask for a shorter range or use a coarser bucket", req.Bucket, max, maxSeriesBuckets)
 	}
 	if req.Fields, err = parseSeriesFields(fields); err != nil {
 		return req, err
@@ -88,7 +90,12 @@ func parseSeriesFields(fields string) ([]string, error) {
 		return names, nil
 	}
 	var names []string
+	seen := map[string]bool{}
 	for _, name := range strings.Split(fields, ",") {
+		if seen[name] {
+			continue
+		}
+		seen[name] = true
 		if _, ok := seriesColumn(name); !ok {
 			return nil, fmt.Errorf("field %q is unknown: use names from /api/meta measures", name)
 		}
@@ -127,7 +134,7 @@ func vectorMeanDegrees(sinMean, cosMean *float64) *float64 {
 	return &deg
 }
 
-func handleSeries(db dbQuerier) gin.HandlerFunc {
+func handleSeries(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		req, err := parseSeriesRequest(c.Query("from"), c.Query("to"), c.Query("fields"), c.Query("bucket"))
 		if err != nil {

@@ -8,11 +8,6 @@ import (
 	"saa-asema/api/helsinki"
 )
 
-// dbQuerier is the part of *sql.DB the series query needs.
-type dbQuerier interface {
-	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
-}
-
 // seriesRange bounds the indexed text date column; the text form sorts like the time does.
 func seriesRange(req seriesRequest) (string, string) {
 	return helsinki.DateText(req.From), helsinki.DateText(req.To)
@@ -46,7 +41,7 @@ func seriesSQL(req seriesRequest) (string, int) {
 	return "SELECT " + strings.Join(exprs, ", ") + " FROM weather WHERE date >= ? AND date < ?" + tail, len(exprs)
 }
 
-func getSeries(ctx context.Context, db dbQuerier, req seriesRequest) (*SeriesDto, error) {
+func getSeries(ctx context.Context, db *sql.DB, req seriesRequest) (*SeriesDto, error) {
 	query, width := seriesSQL(req)
 	from, to := seriesRange(req)
 	rows, err := db.QueryContext(ctx, query, from, to)

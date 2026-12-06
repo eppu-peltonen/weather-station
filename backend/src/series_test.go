@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 	"time"
 
@@ -105,12 +106,20 @@ func TestSeriesRefusesOverLongRanges(t *testing.T) {
 	start := time.Date(2026, 3, 4, 0, 0, 0, 0, time.UTC)
 	db := newTestDB(t)
 	for _, c := range []struct {
-		bucket string
-		hours  int
-	}{{"raw", 126}, {"hour", 63 * 24}} {
+		bucket   string
+		hours    int
+		maxRange string
+	}{{"raw", 126, "124h55m0s"}, {"hour", 63 * 24, "1499h0m0s"}} {
 		w, _ := getSeriesResponse(t, db, true, seriesQuery(start, c.hours, "temp_c", c.bucket))
 		if w.Code != http.StatusBadRequest {
 			t.Errorf("%s %dh: status %d, want 400", c.bucket, c.hours, w.Code)
+		}
+		var body struct{ Message string }
+		if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
+			t.Fatalf("decode %q: %v", w.Body.String(), err)
+		}
+		if !strings.Contains(body.Message, c.maxRange) || !strings.Contains(body.Message, "coarser bucket") {
+			t.Errorf("%s message %q must name %s and a coarser bucket", c.bucket, body.Message, c.maxRange)
 		}
 	}
 	w, _ := getSeriesResponse(t, db, true, seriesQuery(start, 60*24, "temp_c", "hour"))
@@ -149,7 +158,7 @@ func TestSeriesHourlyOnYearFixtureIsFast(t *testing.T) {
 	if _, err := db.Exec(`UPDATE weather SET wind_speed_kph = 36, wind_dir = 10`); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
-	q := seriesQuery(start.Add(100*24*time.Hour), 62*24, "temp_c,wind_speed,wind_dir,humidity", "hour")
+	q := seriesQuery(time.Date(2026, 9, 15, 0, 0, 0, 0, time.UTC), 62*24, "temp_c,wind_speed,wind_dir,humidity", "hour")
 	began := time.Now()
 	w, dto := getSeriesResponse(t, db, true, q)
 	if w.Code != http.StatusOK || len(dto.T) != 62*24 {
@@ -157,6 +166,27 @@ func TestSeriesHourlyOnYearFixtureIsFast(t *testing.T) {
 	}
 	if d := time.Since(began); d > 300*time.Millisecond {
 		t.Errorf("took %v, want under 300ms", d)
+	}
+
+	began = time.Now()
+	w, _ = getSeriesResponse(t, db, true, seriesQuery(start, 365*24, "temp_c", "hour"))
+	if w.Code != http.StatusBadRequest {
+		t.Errorf("one-year hourly: status %d, want 400", w.Code)
+	}
+	if d := time.Since(began); d > 300*time.Millisecond {
+		t.Errorf("one-year refusal took %v, want under 300ms", d)
+	}
+}
+
+func TestSeriesRepeatedFieldAppearsOnce(t *testing.T) {
+	start := time.Date(2026, 3, 4, 5, 0, 0, 0, time.UTC)
+	db := seededDB(t, start, 12)
+	w, dto := getSeriesResponse(t, db, true, seriesQuery(start, 1, "temp_c,temp_c", "raw"))
+	if w.Code != http.StatusOK {
+		t.Fatalf("status %d: %s", w.Code, w.Body.String())
+	}
+	if n := len(dto.Fields["temp_c"].Values); n != 12 || len(dto.T) != 12 {
+		t.Errorf("values = %d, t = %d, want 12 each", n, len(dto.T))
 	}
 }
 
