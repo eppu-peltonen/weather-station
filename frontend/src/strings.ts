@@ -158,6 +158,11 @@ export const strings = {
             feelsLike: "Tuntuu kuin",
             dewPoint: "Kastepiste",
         },
+        wind: {
+            title: "Tuuli",
+            mean: "Keskituuli",
+            gust: "Puuskat",
+        },
         rain: {
             title: "Sade",
             perBucket: "Sade jaksolla",
