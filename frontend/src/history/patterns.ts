@@ -49,10 +49,13 @@ const SOURCES: Record<
 export type DayRange = { from: string; to: string };
 
 /** The days a window covers (its end is exclusive), at most what the API answers. */
-export function dayRange(window: { from: Date; to: Date }): DayRange {
+export function dayRange(
+    window: { from: Date; to: Date },
+    maxDays = MAX_DAYS,
+): DayRange {
     const to = isoDayOf(new Date(window.to.getTime() - 1));
     const from = isoDayOf(window.from);
-    const earliest = shiftDay(to, 1 - MAX_DAYS);
+    const earliest = shiftDay(to, 1 - maxDays);
     return { from: from < earliest ? earliest : from, to };
 }
 
