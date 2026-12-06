@@ -12,7 +12,10 @@ import (
 // dateTextLayout is the text form of the weather table's date column, always written in UTC.
 const dateTextLayout = "2006-01-02 15:04:05 -0700 MST"
 
-var location = mustLoad("Europe/Helsinki")
+// ZoneName is the station time zone.
+const ZoneName = "Europe/Helsinki"
+
+var location = mustLoad(ZoneName)
 
 func mustLoad(name string) *time.Location {
 	loc, err := time.LoadLocation(name)
