@@ -3,8 +3,13 @@ import { createRouter, RouterProvider } from "@tanstack/react-router";
 import ReactDOM from "react-dom/client";
 import { createQueryClient } from "./queryClient";
 import { routeTree } from "./routeTree.gen";
+import { applyTheme, storedTheme } from "./theme";
+import "@fontsource/caveat/700.css";
+import "@fontsource-variable/inter/wght.css";
 import "papercss/dist/paper.min.css";
 import "./main.css";
+
+applyTheme(storedTheme());
 
 const queryClient = createQueryClient(() => {
     if (router.state.location.pathname !== "/login") {
