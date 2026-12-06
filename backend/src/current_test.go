@@ -123,3 +123,22 @@ func TestCurrentWithoutDataIsNotFound(t *testing.T) {
 		t.Errorf("status = %d, want 404", code)
 	}
 }
+
+func TestCurrentPressureChangeNullWhenEarlierRecordTooOld(t *testing.T) {
+	start := time.Date(2026, 12, 5, 10, 0, 0, 0, time.UTC)
+	rows := generateTestRows(start, 50) // 10:00Z to 14:05Z
+	db := newTestDB(t, rows...)
+	for _, at := range []time.Time{start, rows[49].Date} {
+		if _, err := db.Exec(`UPDATE weather SET barom_rel_in = 1000 WHERE date_utc = ?`, at.UnixMilli()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// The newest record is 14:05Z, so the target is 11:05Z and 10:00Z is outside the slack.
+	var dto CurrentDto
+	if code := getJSON(t, "/api/current", url.Values{}, db, &dto); code != http.StatusOK {
+		t.Fatalf("status = %d", code)
+	}
+	if dto.PressureChange3h != nil {
+		t.Errorf("pressure change = %v, want null", *dto.PressureChange3h)
+	}
+}
