@@ -17,10 +17,13 @@ const rows = (spec: ChartSpec, p: Palette): Row[] => {
     }
     if (spec.kind !== "band") return [];
     const colour = p.measures[spec.measure];
+    // A band standing on its mean line has no separate low row.
+    const low =
+        spec.low === spec.mean ? [] : [row(spec.names.low, colour, spec.low)];
     return [
         row(spec.names.high, colour, spec.high),
         row(spec.names.mean, colour, spec.mean),
-        row(spec.names.low, colour, spec.low),
+        ...low,
     ];
 };
 
