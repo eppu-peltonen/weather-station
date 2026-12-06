@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "../api";
 import { HistoryChart } from "./HistoryChart";
-import { HUMIDITY_FIELDS, humiditySpec } from "./humidity";
+import { humidityFields, humiditySpec } from "./humidity";
+import { IndoorToggle } from "./IndoorToggle";
 import { PRESSURE_FIELDS, pressureSpec } from "./pressure";
 import { RangeControls } from "./RangeControls";
 import { RAIN_FIELDS, rainSpec } from "./rain";
 import { type HistorySearch, resolveWindow } from "./range";
-import { TEMPERATURE_FIELDS, temperatureSpec } from "./temperature";
+import { temperatureFields, temperatureSpec } from "./temperature";
 import { WIND_FIELDS, windSpec } from "./wind";
 
 type MetaDto = { first: string | null };
@@ -20,6 +21,10 @@ export function HistoryView({
     onSearch: (next: HistorySearch) => void;
 }) {
     const now = new Date();
+    const indoor = search.indoor === true;
+    // Range changes keep the toggle, and the toggle keeps the range.
+    const keepIndoor = (next: HistorySearch) =>
+        onSearch({ ...next, indoor: indoor ? true : undefined });
     const meta = useQuery({
         queryKey: ["meta"],
         queryFn: () => apiGet<MetaDto>("/meta"),
@@ -39,12 +44,18 @@ export function HistoryView({
                 search={search}
                 window={window}
                 now={now}
-                onSearch={onSearch}
+                onSearch={keepIndoor}
+            />
+            <IndoorToggle
+                checked={indoor}
+                onChange={(on) =>
+                    onSearch({ ...search, indoor: on ? true : undefined })
+                }
             />
             <HistoryChart
                 {...chart}
-                fields={TEMPERATURE_FIELDS}
-                toSpec={temperatureSpec}
+                fields={temperatureFields(indoor)}
+                toSpec={(dto) => temperatureSpec(dto, indoor)}
             />
             <HistoryChart {...chart} fields={RAIN_FIELDS} toSpec={rainSpec} />
             <HistoryChart {...chart} fields={WIND_FIELDS} toSpec={windSpec} />
@@ -55,8 +66,8 @@ export function HistoryView({
             />
             <HistoryChart
                 {...chart}
-                fields={HUMIDITY_FIELDS}
-                toSpec={humiditySpec}
+                fields={humidityFields(indoor)}
+                toSpec={(dto) => humiditySpec(dto, indoor)}
             />
         </>
     );

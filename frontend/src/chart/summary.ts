@@ -34,6 +34,10 @@ const entries = (spec: ChartSpec): Entry[] => {
                     stats: { min: low.min, max: high.max, mean: middle.mean },
                 },
         );
+        const overlay = spec.overlay && statsOf(values(spec.overlay.points));
+        if (spec.overlay && overlay) {
+            found.push({ name: spec.overlay.name, stats: overlay });
+        }
     } else if (spec.kind === "heat") {
         const stats = statsOf(
             spec.cells.flatMap(([, , v]) => (v === null ? [] : [v])),

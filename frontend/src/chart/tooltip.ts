@@ -24,6 +24,15 @@ const rows = (spec: ChartSpec, p: Palette): Row[] => {
         row(spec.names.high, colour, spec.high),
         row(spec.names.mean, colour, spec.mean),
         ...low,
+        ...(spec.overlay
+            ? [
+                  row(
+                      spec.overlay.name,
+                      p.measures[spec.overlay.measure],
+                      spec.overlay.points,
+                  ),
+              ]
+            : []),
     ];
 };
 
