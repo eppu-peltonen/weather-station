@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { buildNow, type CurrentDto, formatSpan } from "./current";
 
-const dto = (values: Record<string, number | null>): CurrentDto => ({
+const dto = (
+    values: Record<string, number | null>,
+    rainMonth: number | null = 0,
+): CurrentDto => ({
     date: "2026-12-06T10:00:00Z",
     age_seconds: 0,
     values,
     pressure_change_3h: null,
     since_rain_seconds: 7200,
+    rain_month: rainMonth,
 });
 
 describe("buildNow", () => {
@@ -35,9 +39,26 @@ describe("buildNow", () => {
             "indoor",
             "humidity",
             "wind",
-            "pressure",
+            "rain",
+            "rainMonth",
             "rain",
         ]);
+    });
+});
+
+describe("buildNow month rain and feels-like", () => {
+    const monthTile = (rainMonth: number | null) =>
+        buildNow(dto({}, rainMonth), 0).tiles.find(
+            (t) => t.key === "rainMonth",
+        );
+    it("shows a month rain of 0 as 0", () => {
+        expect(monthTile(0)?.value).toBe("0,0 mm");
+    });
+    it("shows a missing month rain as a dash", () => {
+        expect(monthTile(null)?.value).toBe("–");
+    });
+    it("shows a missing feels-like as a dash alone", () => {
+        expect(buildNow(dto({}), 0).feelsLike).toBe("tuntuu kuin –");
     });
 });
 

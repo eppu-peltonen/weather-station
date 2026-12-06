@@ -1,5 +1,5 @@
 // The Nyt view's decisions: what /api/current says, as the texts the view shows.
-import { formatNumber, formatValue } from "../format";
+import { formatValue } from "../format";
 import { strings } from "../strings";
 
 /** The response of /api/current, in display units. */
@@ -9,6 +9,7 @@ export type CurrentDto = {
     values: Record<string, number | null>;
     pressure_change_3h: number | null;
     since_rain_seconds: number | null;
+    rain_month: number | null;
 };
 
 /** A record older than this many seconds is stale. */
@@ -80,6 +81,11 @@ function tiles(dto: CurrentDto): Tile[] {
             label: s.rainToday,
             value: formatValue(v.rain, "mm"),
             note: `${s.lastRain}: ${sinceRain}`,
+        },
+        {
+            key: "rainMonth",
+            label: s.rainMonth,
+            value: formatValue(dto.rain_month, "mm"),
         },
     ];
 }

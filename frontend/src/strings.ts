@@ -105,6 +105,7 @@ export const strings = {
         gust: "puuskat",
         pressure: "Ilmanpaine",
         rainToday: "Sade tänään",
+        rainMonth: "Sade tässä kuussa",
         lastRain: "Viimeksi satanut",
         rainAgo: (span: string) => `${span} sitten`,
         updated: (span: string) => `päivitetty ${span} sitten`,
