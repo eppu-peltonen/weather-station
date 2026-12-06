@@ -1,0 +1,45 @@
+import { formatDate, formatNumber, formatTime } from "../format";
+import type { ChartSpec, Palette, Point, Series } from "./types";
+
+type Row = { name: string; colour: string; at: Map<number, number | null> };
+
+const row = (name: string, colour: string, points: readonly Point[]): Row => ({
+    name,
+    colour,
+    at: new Map(points),
+});
+
+const rows = (spec: ChartSpec, p: Palette): Row[] => {
+    if (spec.kind === "line" || spec.kind === "bar") {
+        return spec.series.map((s: Series) =>
+            row(s.name, p.measures[s.measure], s.points),
+        );
+    }
+    if (spec.kind !== "band") return [];
+    const colour = p.measures[spec.measure];
+    return [
+        row(spec.names.high, colour, spec.high),
+        row(spec.names.mean, colour, spec.mean),
+        row(spec.names.low, colour, spec.low),
+    ];
+};
+
+const dot = (colour: string) =>
+    `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:${colour}"></span>`;
+
+/** Tooltip text for a time chart: the time, then every series at that time. */
+export const timeTooltip = (spec: ChartSpec, p: Palette) => {
+    const all = rows(spec, p);
+    return (params: unknown): string => {
+        const first = Array.isArray(params) ? params[0] : params;
+        const time = Number(first?.axisValue);
+        const when = new Date(time);
+        const lines = all.map(
+            (r) =>
+                `${dot(r.colour)}${r.name}: <b>${formatNumber(r.at.get(time))}</b>`,
+        );
+        return [`${formatDate(when)} ${formatTime(when)}`, ...lines].join(
+            "<br/>",
+        );
+    };
+};
