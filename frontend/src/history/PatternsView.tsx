@@ -4,6 +4,7 @@ import { Chart, type ChartState } from "../components/Chart";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { strings } from "../strings";
 import type { ChartContext } from "./HistoryCharts";
+import { HourByDayChart } from "./HourByDayChart";
 import {
     calendarSpec,
     type DailyDto,
@@ -73,6 +74,7 @@ export function PatternsView({
                 }
             />
             <p className="muted">{s.hint}</p>
+            <HourByDayChart chart={chart} />
         </>
     );
 }
