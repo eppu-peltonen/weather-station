@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { ComponentSamples } from "../components/ComponentSamples";
+import { Navigation } from "../components/Navigation";
 import { strings } from "../strings";
 import {
     colourTokens,
@@ -95,16 +97,20 @@ const Panel = ({ theme }: { theme: (typeof themes)[number] }) => (
         <Spacing />
         <h3>{strings.styleguide.shapes}</h3>
         <Shapes />
+        <ComponentSamples />
     </section>
 );
 
 const Styleguide = () => (
-    <main className="sg-page">
-        <h1>Styleguide</h1>
-        {themes.map((theme) => (
-            <Panel key={theme} theme={theme} />
-        ))}
-    </main>
+    <>
+        <Navigation />
+        <main className="sg-page">
+            <h1>Styleguide</h1>
+            {themes.map((theme) => (
+                <Panel key={theme} theme={theme} />
+            ))}
+        </main>
+    </>
 );
 
 export const Route = createFileRoute("/styleguide")({ component: Styleguide });

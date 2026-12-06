@@ -1,4 +1,4 @@
-import { apiGet, apiPost } from "./api";
+import { apiGet, apiPost, UnauthorizedError } from "./api";
 
 export type Me = { username: string };
 
@@ -12,8 +12,15 @@ export function login(username: string, password: string): Promise<Me> {
     return apiPost<Me>("/auth/login", body);
 }
 
+/** Ends the session. A 401 means it is already gone, which is the goal. */
 export async function logout(): Promise<void> {
-    await apiPost<unknown>("/auth/logout", {});
+    try {
+        await apiPost<unknown>("/auth/logout", {});
+    } catch (error) {
+        if (!(error instanceof UnauthorizedError)) {
+            throw error;
+        }
+    }
 }
 
 export function getMe(): Promise<Me> {
