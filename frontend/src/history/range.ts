@@ -164,7 +164,7 @@ const BUCKET_MS: Record<BucketName, number> = {
 
 export const bucketMs = (bucket: BucketName) => BUCKET_MS[bucket];
 
-/** The request for the window, resolution chosen by the server. */
+/** The request for the window, at the given bucket or, by default, the one the server chooses. */
 export function seriesPath(
     window: Window,
     fields: string[],
