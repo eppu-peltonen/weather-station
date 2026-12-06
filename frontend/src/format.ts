@@ -103,3 +103,12 @@ export function startOfDay(isoDay: string): Date {
     const minutes = match ? Number(match[2]) * 60 + Number(match[3]) : 0;
     return new Date(utcMidnight - sign * minutes * 60_000);
 }
+
+const DAY_MS = 24 * 3_600_000;
+
+/** The ISO day `days` after (or, negative, before) another, as `2026-12-02`. */
+export function shiftDay(day: string, days: number): string {
+    return new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS)
+        .toISOString()
+        .slice(0, 10);
+}

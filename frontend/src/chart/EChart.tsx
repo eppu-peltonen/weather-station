@@ -43,10 +43,17 @@ echarts.registerLocale(
     langFI as Parameters<typeof echarts.registerLocale>[1],
 );
 
-type Props = { spec: ChartSpec; height: ChartHeight; group?: string };
+type Props = {
+    spec: ChartSpec;
+    height: ChartHeight;
+    group?: string;
+    onSelect?: (column: number, row: number) => void;
+};
 type Instance = { chart: echarts.ECharts; palette: Palette };
 
-const Canvas = ({ spec, height, group }: Props) => {
+const Canvas = ({ spec, height, group, onSelect }: Props) => {
+    const selectRef = useRef(onSelect);
+    selectRef.current = onSelect;
     const host = useRef<HTMLDivElement>(null);
     const [instance, setInstance] = useState<Instance | null>(null);
     const [wide, setWide] = useState(true);
@@ -62,6 +69,10 @@ const Canvas = ({ spec, height, group }: Props) => {
             chart.group = group;
             echarts.connect(group);
         }
+        chart.on("click", (params) => {
+            const cell = (params as { value?: unknown }).value;
+            if (Array.isArray(cell)) selectRef.current?.(cell[0], cell[1]);
+        });
         setInstance({ chart, palette });
         return () => chart.dispose();
     }, [group]);

@@ -50,6 +50,7 @@ export const Chart = ({
     height = "standard",
     group,
     emptyTitle,
+    onSelect,
 }: {
     state: ChartState;
     height?: ChartHeight;
@@ -57,6 +58,8 @@ export const Chart = ({
     group?: string;
     /** Replaces the generic "no observations" title when a chart has nothing to draw. */
     emptyTitle?: string;
+    /** Called with the column and row of the heat map cell that was tapped. */
+    onSelect?: (column: number, row: number) => void;
 }) => {
     if (state.status !== "ready" || !hasData(state.spec)) {
         return (
@@ -74,7 +77,12 @@ export const Chart = ({
                     </Placeholder>
                 }
             >
-                <EChart spec={state.spec} height={height} group={group} />
+                <EChart
+                    spec={state.spec}
+                    height={height}
+                    group={group}
+                    onSelect={onSelect}
+                />
             </Suspense>
             <figcaption className="visually-hidden">
                 {summarize(state.spec)}

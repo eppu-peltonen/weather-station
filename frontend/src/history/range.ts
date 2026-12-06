@@ -1,6 +1,8 @@
 // The Historia view's decisions: which span the URL asks for, how the arrows move it and
 // what to fetch. Takes and returns data; the clock is passed in.
-import { isoDayOf, startOfDay } from "../format";
+
+import { isoDayOf, shiftDay, startOfDay } from "../format";
+import { PATTERN_MEASURES, type PatternMeasure } from "./patterns";
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -29,6 +31,10 @@ export type HistorySearch = {
     to?: string;
     /** Indoor series shown beside the outdoor ones; only ever `true`, off is unset. */
     indoor?: true;
+    /** The Kuviot tab is open; the Historia tab is unset. */
+    tab?: "kuviot";
+    /** What the Kuviot calendar shows; unset is the default measure. */
+    measure?: PatternMeasure;
 };
 
 /** A span of time, `to` exclusive. */
@@ -43,7 +49,14 @@ const isDay = (v: unknown): v is string =>
 /** Reads the URL's search object once; anything malformed becomes "not set". */
 export function parseSearch(raw: Record<string, unknown>): HistorySearch {
     const indoor = raw.indoor === true || raw.indoor === "true";
-    return { ...parseRange(raw), indoor: indoor ? true : undefined };
+    return {
+        ...parseRange(raw),
+        indoor: indoor ? true : undefined,
+        tab: raw.tab === "kuviot" ? "kuviot" : undefined,
+        measure: (PATTERN_MEASURES as readonly unknown[]).includes(raw.measure)
+            ? (raw.measure as PatternMeasure)
+            : undefined,
+    };
 }
 
 function parseRange(raw: Record<string, unknown>): HistorySearch {
@@ -92,11 +105,6 @@ export function resolveWindow(
 /** The range the buttons show as chosen. */
 export const activeRange = (search: HistorySearch): RangeKey =>
     search.range ?? DEFAULT_RANGE;
-
-const shiftDay = (day: string, days: number) =>
-    new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS)
-        .toISOString()
-        .slice(0, 10);
 
 const dayCount = (from: string, to: string) =>
     Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS) + 1;

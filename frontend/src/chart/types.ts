@@ -76,11 +76,15 @@ export type BandSpec = Common & {
 /** Cells are [column, row, value]; a missing cell is left empty. */
 export type HeatSpec = Common & {
     kind: "heat";
-    /** "temperature" is blue to red centred on 0; "rain" is one blue scale from paper. */
-    scale: "temperature" | "rain";
+    /** "temperature" is blue to red centred on 0; the others run from paper to that measure's colour. */
+    scale: "temperature" | "rain" | "wind";
     columns: readonly string[];
     rows: readonly string[];
     cells: readonly (readonly [number, number, number | null])[];
+    /** Cells [column, row] drawn hatched: their value rests on incomplete data. */
+    hatched?: readonly (readonly [number, number])[];
+    /** The name a cell is shown under, with its value; the default is row and column. */
+    cellName?: (column: number, row: number) => string;
 };
 
 /** One value per compass direction, the first pointing north. */

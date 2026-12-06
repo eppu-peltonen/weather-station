@@ -38,6 +38,18 @@ describe("parseSearch", () => {
     });
 });
 
+describe("parseSearch tab and measure", () => {
+    it("reads the tab and the measure, and drops unknown ones", () => {
+        expect(parseSearch({ tab: "kuviot", measure: "gust" })).toMatchObject({
+            tab: "kuviot",
+            measure: "gust",
+        });
+        const other = parseSearch({ tab: "other", measure: "snow" });
+        expect(other.tab).toBeUndefined();
+        expect(other.measure).toBeUndefined();
+    });
+});
+
 describe("resolveWindow", () => {
     it.each([
         ["24h", 1],

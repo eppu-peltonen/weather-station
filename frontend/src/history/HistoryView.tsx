@@ -1,20 +1,22 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "../api";
+import { Tabs } from "../components/Tabs";
 import { strings } from "../strings";
-import { HistoryChart } from "./HistoryChart";
-import { humidityFields, humiditySpec } from "./humidity";
+import { HistoryCharts } from "./HistoryCharts";
 import { IndoorToggle } from "./IndoorToggle";
-import { PRESSURE_FIELDS, pressureSpec } from "./pressure";
+import { PatternsView } from "./PatternsView";
 import { RangeControls } from "./RangeControls";
-import { RAIN_FIELDS, rainSpec } from "./rain";
 import { type HistorySearch, resolveWindow } from "./range";
-import { metaHasSun, SUN_FIELDS, sunSpec } from "./sun";
-import { temperatureFields, temperatureSpec } from "./temperature";
-import { WIND_FIELDS, windSpec } from "./wind";
 
 type MetaDto = { first: string | null; measures: string[] };
+type TabKey = "historia" | "kuviot";
 
-/** The Historia view: the range controls and the charts of the chosen span. */
+const TABS = [
+    { value: "historia", label: strings.history.tabs.historia },
+    { value: "kuviot", label: strings.history.tabs.kuviot },
+] as const;
+
+/** The Historia view: its tabs, the range controls and the charts of the chosen span. */
 export function HistoryView({
     search,
     onSearch,
@@ -24,9 +26,15 @@ export function HistoryView({
 }) {
     const now = new Date();
     const indoor = search.indoor === true;
-    // Range changes keep the toggle, and the toggle keeps the range.
-    const keepIndoor = (next: HistorySearch) =>
-        onSearch({ ...next, indoor: indoor ? true : undefined });
+    const patterns = search.tab === "kuviot";
+    // Range changes keep the toggle, the tab and the measure, and the other way round.
+    const keep = (next: HistorySearch) =>
+        onSearch({
+            ...next,
+            indoor: indoor ? true : undefined,
+            tab: search.tab,
+            measure: search.measure,
+        });
     const meta = useQuery({
         queryKey: ["meta"],
         queryFn: () => apiGet<MetaDto>("/meta"),
@@ -41,42 +49,55 @@ export function HistoryView({
     };
     return (
         <>
+            <Tabs<TabKey>
+                label={strings.history.tabsLabel}
+                tabs={TABS}
+                value={patterns ? "kuviot" : "historia"}
+                onChange={(tab) =>
+                    onSearch({
+                        ...search,
+                        tab: tab === "kuviot" ? "kuviot" : undefined,
+                    })
+                }
+            />
             <RangeControls
                 search={search}
                 window={window}
                 now={now}
-                onSearch={keepIndoor}
+                onSearch={keep}
             />
-            <IndoorToggle
-                checked={indoor}
-                onChange={(on) =>
-                    onSearch({ ...search, indoor: on ? true : undefined })
-                }
-            />
-            <HistoryChart
-                {...chart}
-                fields={temperatureFields(indoor)}
-                toSpec={(dto) => temperatureSpec(dto, indoor)}
-            />
-            <HistoryChart {...chart} fields={RAIN_FIELDS} toSpec={rainSpec} />
-            <HistoryChart {...chart} fields={WIND_FIELDS} toSpec={windSpec} />
-            <HistoryChart
-                {...chart}
-                fields={PRESSURE_FIELDS}
-                toSpec={pressureSpec}
-            />
-            <HistoryChart
-                {...chart}
-                fields={humidityFields(indoor)}
-                toSpec={(dto) => humiditySpec(dto, indoor)}
-            />
-            <HistoryChart
-                {...chart}
-                fields={SUN_FIELDS}
-                toSpec={sunSpec}
-                absent={!metaHasSun(meta.data?.measures)}
-                emptyTitle={strings.history.sun.noData}
-            />
+            {patterns ? (
+                <PatternsView
+                    chart={chart}
+                    measure={search.measure}
+                    onMeasure={(measure) => onSearch({ ...search, measure })}
+                    onDay={(day) =>
+                        onSearch({
+                            range: "custom",
+                            from: day,
+                            to: day,
+                            indoor: indoor ? true : undefined,
+                        })
+                    }
+                />
+            ) : (
+                <>
+                    <IndoorToggle
+                        checked={indoor}
+                        onChange={(on) =>
+                            onSearch({
+                                ...search,
+                                indoor: on ? true : undefined,
+                            })
+                        }
+                    />
+                    <HistoryCharts
+                        chart={chart}
+                        indoor={indoor}
+                        measures={meta.data?.measures}
+                    />
+                </>
+            )}
         </>
     );
 }
