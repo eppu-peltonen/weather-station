@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { strings } from "./strings";
 import { chooseTheme, currentTheme } from "./theme";
 
 export const ThemeSwitch = () => {
@@ -14,7 +15,9 @@ export const ThemeSwitch = () => {
                 setTheme(next);
             }}
         >
-            {next === "dark" ? "Tumma teema" : "Vaalea teema"}
+            {next === "dark"
+                ? strings.themeSwitch.dark
+                : strings.themeSwitch.light}
         </button>
     );
 };
