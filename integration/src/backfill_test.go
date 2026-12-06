@@ -125,3 +125,44 @@ func TestGroupRanges(t *testing.T) {
 		t.Errorf("ranges = %+v", got)
 	}
 }
+
+func TestBackfillPagesBackToSince(t *testing.T) {
+	db := testDB(t)
+	times := []time.Time{t0.Add(2 * time.Hour), t0.Add(time.Hour), backfillSince.Add(-time.Hour)}
+	rec := func(at time.Time) WeatherData {
+		return WeatherData{DateUTC: ms(at), Date: at.Format(time.RFC3339), UV: f(3)}
+	}
+	for _, at := range times {
+		insertRow(t, db, at, nil, nil)
+	}
+	pages := [][]WeatherData{
+		{rec(times[0]), rec(times[1])},
+		{rec(times[2])},
+		{rec(times[2].Add(-time.Hour))}, // must never be requested
+	}
+	var ends []time.Time
+	waits := 0
+	b, _ := newBackfill(db)
+	b.fetch = func(_ context.Context, end time.Time, _ int) ([]WeatherData, error) {
+		ends = append(ends, end)
+		return pages[len(ends)-1], nil
+	}
+	b.wait = func() { waits++ }
+
+	filled, err := b.run(context.Background(), t0.Add(3*time.Hour), backfillSince, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ends) != 2 {
+		t.Fatalf("fetches = %d, want 2", len(ends))
+	}
+	if want := time.UnixMilli(*ms(times[1])).Add(-time.Millisecond); !ends[1].Equal(want) {
+		t.Errorf("second end = %s, want %s", ends[1], want)
+	}
+	if waits != 1 {
+		t.Errorf("waits = %d, want 1", waits)
+	}
+	if filled != 3 {
+		t.Errorf("filled = %d, want 3", filled)
+	}
+}
