@@ -1,0 +1,5 @@
+# Vasara's checks for Paja: one shell command per line. Mestari reads this file from main,
+# never from the branch under review.
+# Paja found no checks it knows for this repository. Fill in the commands that must
+# pass before a change lands, one per line, for example:
+# make test
