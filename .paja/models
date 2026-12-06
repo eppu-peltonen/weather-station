@@ -1,0 +1,19 @@
+# The model, and optionally the effort, each agent role runs on: `role model [effort]`.
+# Mestari reads this file from main, never from the branch under review.
+# Roles: build (first build round), fix (later build rounds), review (first full review),
+# re-review (normal-risk fix-only review), review-2 (second high-risk reviewer), triage
+# (`paja triage`), plan (the pool's planner), init (`paja init`'s detection of the project),
+# arbiter (settles an escalation before it reaches the person) and spec (`paja work draft`).
+# A `fallback <model>` line names a model to use when the chosen one is busy.
+# A role with no line runs on the account's default model.
+build sonnet
+fix sonnet
+review opus
+re-review sonnet medium
+review-2 sonnet medium
+# The most turns one session of a role may take: `max-turns <role> <turns>`.
+max-turns build 80
+max-turns fix 80
+max-turns review 30
+max-turns re-review 30
+max-turns review-2 30
