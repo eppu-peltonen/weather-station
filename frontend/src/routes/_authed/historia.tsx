@@ -1,13 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { EmptyState } from "../../components/States";
+import { strings } from "../../strings";
 
 export const Route = createFileRoute("/_authed/historia")({
     component: () => (
         <>
-            <h1>Historia</h1>
+            <h1>{strings.nav.history}</h1>
             <EmptyState
-                title="Ei sisältöä vielä"
-                hint="Historia tulee tähän."
+                title={strings.views.emptyTitle}
+                hint={strings.views.historyHint}
             />
         </>
     ),

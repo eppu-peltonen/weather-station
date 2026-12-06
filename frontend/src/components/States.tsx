@@ -1,8 +1,11 @@
+import { strings } from "../strings";
 import { Button } from "./Button";
 
-export const LoadingState = ({ label = "Ladataan…" }: { label?: string }) => (
-    <output className="state">{label}</output>
-);
+export const LoadingState = ({
+    label = strings.states.loading,
+}: {
+    label?: string;
+}) => <output className="state">{label}</output>;
 
 export const EmptyState = ({
     title,
@@ -18,7 +21,7 @@ export const EmptyState = ({
 );
 
 export const ErrorState = ({
-    title = "Jokin meni pieleen",
+    title = strings.states.errorTitle,
     hint,
     onRetry,
 }: {
@@ -29,6 +32,6 @@ export const ErrorState = ({
     <div className="state state-error" role="alert">
         <h3>{title}</h3>
         <p>{hint}</p>
-        {onRetry && <Button onClick={onRetry}>Yritä uudelleen</Button>}
+        {onRetry && <Button onClick={onRetry}>{strings.states.retry}</Button>}
     </div>
 );

@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import { logout } from "../auth";
+import { strings } from "../strings";
 
 /** Small menu behind a button: Sanomat and logout. Escape closes it. */
 export const Menu = () => {
@@ -52,18 +53,18 @@ export const Menu = () => {
                 aria-controls={id}
                 onClick={() => setOpen(!open)}
             >
-                Valikko
+                {strings.nav.menu}
             </button>
             {open && (
                 <ul id={id} className="menu-list">
                     <li>
                         <Link to="/sanomat" onClick={() => setOpen(false)}>
-                            Sanomat
+                            {strings.nav.messages}
                         </Link>
                     </li>
                     <li>
                         <button type="button" onClick={signOut}>
-                            Kirjaudu ulos
+                            {strings.nav.logout}
                         </button>
                     </li>
                 </ul>

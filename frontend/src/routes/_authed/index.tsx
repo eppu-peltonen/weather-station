@@ -1,13 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { EmptyState } from "../../components/States";
+import { strings } from "../../strings";
 
 export const Route = createFileRoute("/_authed/")({
     component: () => (
         <>
-            <h1>Nyt</h1>
+            <h1>{strings.nav.now}</h1>
             <EmptyState
-                title="Ei havaintoja vielä"
-                hint="Mittaukset ilmestyvät tähän."
+                title={strings.views.nowEmpty}
+                hint={strings.views.nowHint}
             />
         </>
     ),

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { strings } from "../strings";
 import { Button } from "./Button";
 import { Card } from "./Card";
 import { DataTable } from "./DataTable";
@@ -7,15 +8,17 @@ import { EmptyState, ErrorState, LoadingState } from "./States";
 import { StatTile } from "./StatTile";
 import { Tabs } from "./Tabs";
 
+const s = strings.styleguide;
+
 const ranges = [
-    { value: "day", label: "Vuorokausi" },
-    { value: "week", label: "Viikko" },
-    { value: "month", label: "Kuukausi" },
+    { value: "day", label: s.day },
+    { value: "week", label: s.week },
+    { value: "month", label: s.month },
 ] as const;
 
 const columns = [
-    { key: "time", label: "Aika" },
-    { key: "temp", label: "Lämpötila" },
+    { key: "time", label: s.time },
+    { key: "temp", label: s.temperature },
 ] as const;
 
 const rows = [
@@ -29,53 +32,54 @@ export const ComponentSamples = () => {
 
     return (
         <>
-            <h3>Painikkeet</h3>
+            <h3>{s.buttons}</h3>
             <div className="sg-row">
-                <Button variant="primary">Ensisijainen</Button>
-                <Button>Toissijainen</Button>
-                <Button disabled>Ei käytössä</Button>
+                <Button variant="primary">{s.primary}</Button>
+                <Button>{s.secondary}</Button>
+                <Button disabled>{s.disabled}</Button>
             </div>
-            <h3>Valitsin ja välilehdet</h3>
+            <h3>{s.choosers}</h3>
             <SegmentedControl
-                label="Aikaväli"
+                label={s.range}
                 segments={ranges}
                 value={range}
                 onChange={setRange}
             />
             <Tabs
-                label="Aikaväli"
+                label={s.range}
                 tabs={ranges}
                 value={range}
                 onChange={setRange}
             />
-            <h3>Kortti ja tunnusluvut</h3>
-            <Card title="Ulkolämpötila">
+            <h3>{s.cardAndStats}</h3>
+            <Card title={s.outdoorTemp}>
                 <div className="sg-grid">
-                    <StatTile label="Nyt" value="-3,4" unit="°C" />
+                    <StatTile label={s.now} value="-3,4" unit="°C" />
                     <StatTile
-                        label="Tuuli"
+                        label={s.wind}
                         value="12"
                         unit="m/s"
                         status="warning"
                     />
                     <StatTile
-                        label="Pakkanen"
+                        label={s.frost}
                         value="-30"
                         unit="°C"
                         status="danger"
                     />
-                    <StatTile label="Ilmanlaatu" value="Hyvä" status="good" />
+                    <StatTile
+                        label={s.airQuality}
+                        value={s.good}
+                        status="good"
+                    />
                 </div>
             </Card>
-            <h3>Taulukko</h3>
-            <DataTable caption="Havainnot" columns={columns} rows={rows} />
-            <h3>Tilat</h3>
+            <h3>{s.table}</h3>
+            <DataTable caption={s.observations} columns={columns} rows={rows} />
+            <h3>{s.states}</h3>
             <LoadingState />
-            <EmptyState title="Ei havaintoja" hint="Valitse toinen aikaväli." />
-            <ErrorState
-                hint="Tarkista yhteys ja yritä uudelleen."
-                onRetry={() => undefined}
-            />
+            <EmptyState title={s.emptyTitle} hint={s.emptyHint} />
+            <ErrorState hint={s.errorHint} onRetry={() => undefined} />
         </>
     );
 };

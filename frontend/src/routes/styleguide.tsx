@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ComponentSamples } from "../components/ComponentSamples";
 import { Navigation } from "../components/Navigation";
+import { strings } from "../strings";
 import {
     colourTokens,
     shapeTokens,
@@ -85,16 +86,16 @@ const Status = () => (
 const Panel = ({ theme }: { theme: (typeof themes)[number] }) => (
     <section className="sg-panel" data-theme={theme}>
         <h2>Teema: {theme}</h2>
-        <h3>Värit</h3>
+        <h3>{strings.styleguide.colours}</h3>
         <Colours />
-        <h3>Tila</h3>
+        <h3>{strings.styleguide.state}</h3>
         <Status />
-        <h3>Kirjasimet</h3>
+        <h3>{strings.styleguide.fonts}</h3>
         <Faces />
         <Type />
-        <h3>Välit</h3>
+        <h3>{strings.styleguide.spacing}</h3>
         <Spacing />
-        <h3>Muodot ja varjo</h3>
+        <h3>{strings.styleguide.shapes}</h3>
         <Shapes />
         <ComponentSamples />
     </section>
