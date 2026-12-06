@@ -1,6 +1,6 @@
 # Paja runs this POSIX shell script in its sandbox (Debian, user `agent` with sudo) once, and
 # again whenever it changes. It installs what .paja/checks needs: Go for backend/ and
-# integration/, Node.js for frontend/.
+# integration/, Node.js for frontend/ and legacy-frontend/.
 set -eu
 
 GO_VERSION=1.25.7
