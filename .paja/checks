@@ -1,5 +1,7 @@
 # Vasara's checks for Paja: one shell command per line. Mestari reads this file from main,
-# never from the branch under review.
-# Paja found no checks it knows for this repository. Fill in the commands that must
-# pass before a change lands, one per line, for example:
-# make test
+# never from the branch under review. They run in Paja's sandbox, which .paja/setup gives Go
+# and Node.js. `--no-bin-links` because the sandbox's mount of a Windows folder refuses the
+# symlinks npm would put in node_modules/.bin, so the build runs its tools through node.
+cd backend/src && go vet ./... && go test ./...
+cd integration/src && go vet ./... && go test ./...
+cd frontend && npm install --no-bin-links --no-audit --no-fund && node node_modules/typescript/bin/tsc -b && node node_modules/vite/bin/vite.js build
