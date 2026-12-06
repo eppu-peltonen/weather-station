@@ -3,7 +3,7 @@ import { type KeyboardEvent, useRef } from "react";
 export type Tab<T extends string> = { value: T; label: string };
 
 /** Index the key moves to, or undefined when the key is not a tab key. */
-function targetIndex(key: string, index: number, count: number) {
+export function targetIndex(key: string, index: number, count: number) {
     switch (key) {
         case "ArrowRight":
             return (index + 1) % count;
