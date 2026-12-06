@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { login, meQueryKey } from "../auth";
+import { strings } from "../strings";
 
 const Login = () => {
     const router = useRouter();
@@ -20,7 +21,7 @@ const Login = () => {
             await queryClient.invalidateQueries({ queryKey: meQueryKey });
             router.navigate({ to: "/" });
         } catch {
-            setError("Väärä käyttäjätunnus tai salasana");
+            setError(strings.login.failed);
         } finally {
             setLoading(false);
         }
@@ -30,10 +31,12 @@ const Login = () => {
         <main className="container container-sm" style={{ paddingTop: "4rem" }}>
             <div className="row">
                 <div className="col">
-                    <h2>Kirjaudu sisään</h2>
+                    <h2>{strings.login.title}</h2>
                     <form onSubmit={handleSubmit}>
                         <div className="form-group">
-                            <label htmlFor="username">Käyttäjätunnus</label>
+                            <label htmlFor="username">
+                                {strings.login.username}
+                            </label>
                             <input
                                 id="username"
                                 type="text"
@@ -46,7 +49,9 @@ const Login = () => {
                             />
                         </div>
                         <div className="form-group">
-                            <label htmlFor="password">Salasana</label>
+                            <label htmlFor="password">
+                                {strings.login.password}
+                            </label>
                             <input
                                 id="password"
                                 type="password"
@@ -71,7 +76,9 @@ const Login = () => {
                             className="paper-btn btn-primary btn-large"
                             disabled={loading}
                         >
-                            {loading ? "Kirjaudutaan..." : "Kirjaudu"}
+                            {loading
+                                ? strings.login.submitting
+                                : strings.login.submit}
                         </button>
                     </form>
                 </div>
