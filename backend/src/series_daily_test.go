@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -167,6 +168,28 @@ func TestSeriesDayRefusesMoreThanLimit(t *testing.T) {
 	var dto SeriesDto
 	if code := getJSON(t, "/api/series", q, w, &dto); code != http.StatusBadRequest {
 		t.Errorf("status %d, want 400", code)
+	}
+}
+
+func TestSeriesMonthLimitDoesNotAdviseAuto(t *testing.T) {
+	w := newTestDB(t)
+	q := url.Values{"from": {"1800-01-01T00:00:00Z"}, "to": {"2026-12-01T00:00:00Z"}, "bucket": {"auto"}}
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	registerRoutes(r, w, newRebuiltDerived(t, w), &Config{JWTSecret: metaTestSecret})
+	req := httptest.NewRequest(http.MethodGet, "/api/series?"+q.Encode(), nil)
+	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{"sub": "tester"}).SignedString([]byte(metaTestSecret))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.AddCookie(&http.Cookie{Name: cookieName, Value: token})
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status %d, want 400", rec.Code)
+	}
+	if strings.Contains(rec.Body.String(), "bucket=auto") {
+		t.Errorf("message %q must not advise bucket=auto", rec.Body.String())
 	}
 }
 

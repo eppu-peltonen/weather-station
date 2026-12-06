@@ -33,7 +33,7 @@ type seriesField struct {
 type SeriesDto struct {
 	// Bucket is the resolution used, which is what auto resolved to.
 	Bucket seriesBucket           `json:"bucket"`
-	T     []int64                `json:"t"`
+	T      []int64                `json:"t"`
 	Fields map[string]seriesField `json:"fields"`
 }
 
@@ -66,6 +66,9 @@ func parseSeriesRequest(from, to, fields, bucket string) (seriesRequest, error) 
 }
 
 func tooLongError(b seriesBucket) error {
+	if b == bucketMonth {
+		return fmt.Errorf("range is too long for bucket month: at most %d months; ask for a shorter range", maxSeriesBuckets)
+	}
 	if b.fromDerived() {
 		return fmt.Errorf("range is too long for bucket %s: at most %d buckets; ask for a shorter range or use bucket=auto", b, maxSeriesBuckets)
 	}
