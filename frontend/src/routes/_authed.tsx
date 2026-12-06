@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { UnauthorizedError } from "../api";
 import { getMe, meQueryKey } from "../auth";
 
 // Route guard: every route under `_authed/` needs a signed-in user.
@@ -11,8 +12,11 @@ export const Route = createFileRoute("/_authed")({
                 queryFn: getMe,
                 staleTime: 30_000,
             });
-        } catch {
-            throw redirect({ to: "/login" });
+        } catch (error) {
+            if (error instanceof UnauthorizedError) {
+                throw redirect({ to: "/login" });
+            }
+            throw error;
         }
     },
 });
