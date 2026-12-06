@@ -58,7 +58,7 @@ func recordsFixture(t *testing.T) *sql.DB {
 		{2026, 11, 30, 288, 3, 0, 5, 1005, 995, 0},
 		{2026, 12, 1, 288, 2, -8, 20, 1030, 1020, 12},
 		{2026, 12, 2, 288, 6, 2, 2, 1015, 1008, 3},
-		// Incomplete: would set every record, and would split nothing.
+		// Incomplete: would set every record, and is not inside a dry run.
 		{2026, 12, 3, 100, 40, -40, 100, 1100, 900, 99},
 		{2026, 12, 4, 288, 1, 0, 1, 1010, 1009, 0},
 	} {
@@ -128,6 +128,22 @@ func TestRecordsIgnoreIncompleteDays(t *testing.T) {
 	dto := getRecords(t, db, url.Values{"scope": {"all"}})
 	if dto != (RecordsDto{}) {
 		t.Errorf("records from an incomplete day only: %+v", dto)
+	}
+}
+
+func TestRecordsDrySpellBrokenByIncompleteDay(t *testing.T) {
+	db := newTestDB(t)
+	for _, s := range []recordDaySpec{
+		{2026, 12, 10, 288, 1, 0, 1, 1010, 1000, 0},
+		{2026, 12, 11, 100, 1, 0, 1, 1010, 1000, 0},
+		{2026, 12, 12, 288, 1, 0, 1, 1010, 1000, 0},
+	} {
+		insertRecordDay(t, db, s)
+	}
+	dto := getRecords(t, db, url.Values{"scope": {"all"}})
+	wantRecord(t, "dry_spell", dto.DryDays, 1, "2026-12-10")
+	if dto.DryDays.Until != "2026-12-10" {
+		t.Errorf("dry spell until %s, want 2026-12-10", dto.DryDays.Until)
 	}
 }
 
