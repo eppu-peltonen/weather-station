@@ -31,6 +31,7 @@ export function sunSpec(dto: HistorySeriesDto): LineSpec {
                 measure: "sun",
                 points: seriesPoints(dto, "uv"),
                 dash: "dashed",
+                unitless: true,
                 rightAxis: true,
             },
         ],

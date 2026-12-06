@@ -25,6 +25,8 @@ export type Series = {
     draw?: "line" | "bar";
     /** The measure's colour, darkened. */
     darker?: boolean;
+    /** An index with no unit, such as UV; its values are shown as bare numbers. */
+    unitless?: boolean;
     /** Read against a second value axis on the right. */
     rightAxis?: boolean;
 };

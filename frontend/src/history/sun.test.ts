@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasData } from "../chart/summary";
+import { hasData, summarize } from "../chart/summary";
 import { EMPTY_SERIES, type HistorySeriesDto } from "./series";
 import { metaHasSun, sunSpec } from "./sun";
 
@@ -22,6 +22,16 @@ describe("sunSpec", () => {
         expect(hasData(sunSpec(EMPTY_SERIES))).toBe(false);
         const nulls = { ...dto, fields: { uv: { mean: [null, null] } } };
         expect(hasData(sunSpec(nulls))).toBe(false);
+    });
+});
+
+describe("summary", () => {
+    it("gives the UV index no unit and the radiation W/m²", () => {
+        const text = summarize(sunSpec(dto));
+        expect(text).toContain("300,0 W/m²");
+        const uv = text.slice(text.indexOf("UV-indeksi"));
+        expect(uv).toContain("suurin 2,0");
+        expect(uv).not.toContain("W/m²");
     });
 });
 
