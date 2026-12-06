@@ -28,7 +28,10 @@ func main() {
 
 	queries := weather.New(db)
 
-	weatherDataSync(ctx, queries)
+	history := newWeatherSync(queries)
+	if err := history.run(ctx); err != nil {
+		log.Fatal(err)
+	}
 
 	// Cleanup old inbound messages periodically (keep 7 days)
 	go func() {
@@ -44,5 +47,5 @@ func main() {
 		}
 	}()
 
-	connectRealtimeApi(ctx, queries)
+	connectRealtimeApi(ctx, queries, history)
 }
