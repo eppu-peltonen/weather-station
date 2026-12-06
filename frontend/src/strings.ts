@@ -154,6 +154,18 @@ export const strings = {
         back: "Edellinen aikaväli",
         forward: "Seuraava aikaväli",
         span: (from: string, to: string) => `${from} – ${to}`,
+        tabsLabel: "Näkymä",
+        tabs: { historia: "Historia", kuviot: "Kuviot" },
+        patterns: {
+            measure: "Mittari",
+            measures: {
+                temperature: "Keskilämpötila",
+                rain: "Sade",
+                gust: "Voimakkain puuska",
+            },
+            weekdays: ["ma", "ti", "ke", "to", "pe", "la", "su"],
+            hint: "Napauta päivää nähdäksesi sen historian. Raidoitetut päivät ovat vajaita.",
+        },
         indoorToggle: "Näytä sisälämpötila ja -kosteus",
         temperature: {
             title: "Ulkolämpötila",
