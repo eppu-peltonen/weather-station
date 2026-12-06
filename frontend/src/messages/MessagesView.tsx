@@ -24,9 +24,11 @@ const COLUMNS = [
 
 function Filter({
     query,
+    defaults,
     onSearch,
 }: {
     query: MessagesQuery;
+    defaults: MessagesQuery;
     onSearch: (s: MessagesSearch) => void;
 }) {
     const [from, setFrom] = useState(query.from);
@@ -34,6 +36,11 @@ function Filter({
     const submit = (e: FormEvent) => {
         e.preventDefault();
         onSearch({ from, to });
+    };
+    const clear = () => {
+        setFrom(defaults.from);
+        setTo(defaults.to);
+        onSearch({});
     };
     return (
         <form className="message-filter" onSubmit={submit}>
@@ -56,7 +63,7 @@ function Filter({
             <button type="submit" className="btn btn-primary">
                 {strings.messages.search}
             </button>
-            <Button onClick={() => onSearch({})}>{strings.messages.clear}</Button>
+            <Button onClick={clear}>{strings.messages.clear}</Button>
         </form>
     );
 }
@@ -95,6 +102,7 @@ export function MessagesView({
 }) {
     const [now] = useState(() => new Date());
     const query = resolveQuery(search, now);
+    const defaults = resolveQuery({}, now);
     const [selected, setSelected] = useState<MessageDto | null>(null);
     const { data, isError, refetch } = useQuery({
         queryKey: ["messages", query],
@@ -105,6 +113,7 @@ export function MessagesView({
             <Filter
                 key={`${query.from}/${query.to}`}
                 query={query}
+                defaults={defaults}
                 onSearch={onSearch}
             />
             {isError && !data ? (

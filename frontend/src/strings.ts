@@ -136,7 +136,6 @@ export const strings = {
         historyHint: "Historia tulee tähän.",
         compareHint: "Vertailu tulee tähän.",
         reportsHint: "Raportit tulevat tähän.",
-        messagesHint: "Sanomat tulevat tähän.",
     },
     messages: {
         from: "Alkaen",
