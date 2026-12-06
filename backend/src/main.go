@@ -39,7 +39,7 @@ func main() {
 	}
 	r.Use(cors.New(corsConfig))
 
-	registerRoutes(r, db, cfg)
+	registerRoutes(r, db, derived, cfg)
 
 	log.Printf("Server is running on port %s", cfg.APIPort)
 	if err := r.Run(":" + cfg.APIPort); err != nil {

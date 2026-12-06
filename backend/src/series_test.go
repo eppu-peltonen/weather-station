@@ -19,7 +19,7 @@ func getSeriesResponse(t *testing.T, db *sql.DB, authed bool, q url.Values) (*ht
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	registerRoutes(r, db, &Config{JWTSecret: metaTestSecret})
+	registerRoutes(r, db, newRebuiltDerived(t, db), &Config{JWTSecret: metaTestSecret})
 	req := httptest.NewRequest(http.MethodGet, "/api/series?"+q.Encode(), nil)
 	if authed {
 		token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{"sub": "tester"}).SignedString([]byte(metaTestSecret))
@@ -132,7 +132,7 @@ func TestSeriesRejectsBadInput(t *testing.T) {
 	start := time.Date(2026, 3, 4, 0, 0, 0, 0, time.UTC)
 	db := newTestDB(t)
 	for _, q := range []url.Values{
-		seriesQuery(start, 1, "temp_c", "day"),
+		seriesQuery(start, 1, "temp_c", "year"),
 		seriesQuery(start, 1, "bogus", "raw"),
 		seriesQuery(start, -1, "temp_c", "raw"),
 		{"bucket": {"raw"}},
