@@ -5,6 +5,7 @@ import { RangeControls } from "./RangeControls";
 import { RAIN_FIELDS, rainSpec } from "./rain";
 import { type HistorySearch, resolveWindow } from "./range";
 import { TEMPERATURE_FIELDS, temperatureSpec } from "./temperature";
+import { WIND_FIELDS, windSpec } from "./wind";
 
 type MetaDto = { first: string | null };
 
@@ -44,6 +45,7 @@ export function HistoryView({
                 toSpec={temperatureSpec}
             />
             <HistoryChart {...chart} fields={RAIN_FIELDS} toSpec={rainSpec} />
+            <HistoryChart {...chart} fields={WIND_FIELDS} toSpec={windSpec} />
         </>
     );
 }
