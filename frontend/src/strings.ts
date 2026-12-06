@@ -182,6 +182,12 @@ export const strings = {
             perBucket: "Sade jaksolla",
             cumulative: "Kertynyt sade",
         },
+        sun: {
+            title: "Aurinko",
+            radiation: "Auringon säteily",
+            uv: "UV-indeksi",
+            noData: "Ei dataa",
+        },
     },
     messages: {
         from: "Alkaen",

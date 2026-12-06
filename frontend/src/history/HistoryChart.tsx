@@ -16,6 +16,8 @@ export function HistoryChart({
     toSpec,
     metaFailed,
     onMetaRetry,
+    absent = false,
+    emptyTitle,
 }: {
     window: Window | null;
     /** The window is settled: an empty one means there is nothing to show. */
@@ -24,15 +26,20 @@ export function HistoryChart({
     toSpec: (dto: HistorySeriesDto) => ChartSpec;
     metaFailed: boolean;
     onMetaRetry: () => void;
+    /** The station never recorded this measure: draw nothing and fetch nothing. */
+    absent?: boolean;
+    emptyTitle?: string;
 }) {
-    const path = window && seriesPath(window, fields);
+    const path = !absent && window ? seriesPath(window, fields) : null;
     const series = useQuery({
         queryKey: ["history-series", path],
         queryFn: () => apiGet<HistorySeriesDto>(path ?? ""),
         enabled: path !== null,
     });
     let state: ChartState = { status: "loading" };
-    if (series.isError || metaFailed) {
+    if (absent) {
+        state = { status: "ready", spec: toSpec(EMPTY_SERIES) };
+    } else if (series.isError || metaFailed) {
         state = {
             status: "error",
             onRetry: () => {
@@ -45,5 +52,12 @@ export function HistoryChart({
     } else if (windowKnown && window === null) {
         state = { status: "ready", spec: toSpec(EMPTY_SERIES) };
     }
-    return <Chart state={state} height="tall" group={CROSSHAIR_GROUP} />;
+    return (
+        <Chart
+            state={state}
+            height="tall"
+            group={CROSSHAIR_GROUP}
+            emptyTitle={emptyTitle}
+        />
+    );
 }
