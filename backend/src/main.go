@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log"
 	"strings"
 	"time"
@@ -18,6 +19,13 @@ func main() {
 	}
 	defer db.Close()
 
+	derived, err := openDerivedDB(cfg.DerivedDBPath)
+	if err != nil {
+		log.Fatalf("Failed to open derived store: %v", err)
+	}
+	defer derived.Close()
+	go runDerived(context.Background(), db, derived)
+
 	r := gin.Default()
 
 	allowedOrigins := strings.Split(cfg.AllowedOrigin, ",")
@@ -31,7 +39,7 @@ func main() {
 	}
 	r.Use(cors.New(corsConfig))
 
-	registerRoutes(r, db, cfg)
+	registerRoutes(r, db, derived, cfg)
 
 	log.Printf("Server is running on port %s", cfg.APIPort)
 	if err := r.Run(":" + cfg.APIPort); err != nil {

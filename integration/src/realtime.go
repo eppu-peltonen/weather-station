@@ -16,7 +16,7 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-func connectRealtimeApi(ctx context.Context, queries *weather.Queries) {
+func connectRealtimeApi(ctx context.Context, queries *weather.Queries, history *weatherSync) {
 	cfg, err := LoadConfig()
 
 	apiKey := cfg.AWConfig.APIKey
@@ -32,12 +32,17 @@ func connectRealtimeApi(ctx context.Context, queries *weather.Queries) {
 	backoff := time.Second * 5
 	maxBackoff := time.Minute * 5
 
+	// The start-up sync covers the first connection; later ones follow a drop.
+	var onConnected func(context.Context)
+
 	for {
-		err := connectAndListen(sigCtx, queries, cfg, apiKey, applicationKey)
+		err := connectAndListen(sigCtx, queries, cfg, apiKey, applicationKey, onConnected)
 		if sigCtx.Err() != nil {
 			log.Println("Shutting down...")
 			return
 		}
+
+		onConnected = func(ctx context.Context) { backfillAfterReconnect(ctx, history) }
 
 		if err != nil {
 			logError(ctx, queries, "error", fmt.Sprintf("connection lost: %s, reconnecting in %s", err, backoff))
@@ -53,7 +58,7 @@ func connectRealtimeApi(ctx context.Context, queries *weather.Queries) {
 	}
 }
 
-func connectAndListen(ctx context.Context, queries *weather.Queries, cfg *Config, apiKey, applicationKey string) error {
+func connectAndListen(ctx context.Context, queries *weather.Queries, cfg *Config, apiKey, applicationKey string, onConnected func(context.Context)) error {
 	dialer := websocket.Dialer{
 		EnableCompression: false,
 	}
@@ -75,6 +80,11 @@ func connectAndListen(ctx context.Context, queries *weather.Queries, cfg *Config
 
 	log.Println("Connected to Realtime API")
 
+	// Before reading, so that realtime rows cannot move the newest stored row past the gap.
+	if onConnected != nil {
+		onConnected(ctx)
+	}
+
 	connCtx, connCancel := context.WithCancel(ctx)
 	defer connCancel()
 
@@ -94,6 +104,14 @@ func connectAndListen(ctx context.Context, queries *weather.Queries, cfg *Config
 		conn.WriteControl(websocket.CloseMessage, closeMsg, time.Now().Add(time.Second))
 		writeMu.Unlock()
 		return nil
+	}
+}
+
+// backfillAfterReconnect fetches the rows missed while the websocket was down. A failure is
+// logged by the sync; the next reconnect tries again.
+func backfillAfterReconnect(ctx context.Context, history *weatherSync) {
+	if err := history.run(ctx); err != nil {
+		log.Printf("backfill after reconnect failed: %s; the missed rows will be fetched after the next reconnect, or restart the integration to fetch them now", err)
 	}
 }
 
@@ -264,11 +282,20 @@ type RealtimeResponse struct {
 	TempInF        *float64 `json:"tempinf,omitempty"`
 	HumidityIn     *int8 `json:"humidityin,omitempty"`
 	HourlyRainIn   *float64 `json:"hourlyrainin,omitempty"`
+	EventRainIn    *float64 `json:"eventrainin,omitempty"`
 	DailyRainIn    *float64 `json:"dailyrainin,omitempty"`
+	WeeklyRainIn   *float64 `json:"weeklyrainin,omitempty"`
 	MonthlyRainIn  *float64 `json:"monthlyrainin,omitempty"`
 	YearlyRainIn   *float64 `json:"yearlyrainin,omitempty"`
+	UV             *float64 `json:"uv,omitempty"`
+	SolarRadiation *float64 `json:"solarradiation,omitempty"`
+	BattOut        *int8    `json:"battout,omitempty"`
+	BattIn         *int8    `json:"battin,omitempty"`
 	FeelsLike      *float64 `json:"feelsLike,omitempty"`
+	FeelsLikeIn    *float64 `json:"feelsLikein,omitempty"`
 	DewPoint       *float64 `json:"dewPoint,omitempty"`
+	DewPointIn     *float64 `json:"dewPointin,omitempty"`
+	LastRain       *string  `json:"lastRain,omitempty"`
 	TZ             *string  `json:"tz,omitempty"`
 	Device *Device `json:"device,omitempty"`
 }
