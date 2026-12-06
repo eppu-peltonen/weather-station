@@ -4,10 +4,13 @@ import (
 	"context"
 	"database/sql"
 	"math"
+	"net/url"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
+
+	"saa-asema/api/helsinki"
 )
 
 type fixtureRow struct {
@@ -150,5 +153,54 @@ func TestRefreshRecomputesLastTwoDays(t *testing.T) {
 	}
 	if s := readSummary(t, d, "2026-06-02"); s.rows != 2 || s.tempMax != 30 {
 		t.Errorf("refreshed summary = %+v", s)
+	}
+}
+
+// insertDay writes n rows on the 5 minute grid from the start of the local day 2026-06-01 (21:00Z the day before).
+func insertDay(t *testing.T, w *sql.DB, n int) {
+	t.Helper()
+	start := time.Date(2026, 5, 31, 21, 0, 0, 0, time.UTC)
+	for i := 0; i < n; i++ {
+		insertFixture(t, w, fixtureRow{start.Add(time.Duration(i) * 5 * time.Minute), 10, 0, 90, 1, 50})
+	}
+}
+
+func TestIncompleteDayIsFlagged(t *testing.T) {
+	w := newTestDB(t)
+	insertDay(t, w, 202) // 70 % of 288
+	var daily []DailyDto
+	if code := getJSON(t, "/api/daily", url.Values{"from": {"2026-06-01"}, "to": {"2026-06-01"}}, w, &daily); code != 200 || len(daily) != 1 {
+		t.Fatalf("daily: status %d, %d rows", code, len(daily))
+	}
+	if !daily[0].Incomplete {
+		t.Errorf("day with 202 of 288 rows is not flagged: %+v", daily[0])
+	}
+	var series SeriesDto
+	q := url.Values{"from": {"2026-05-31T00:00:00Z"}, "to": {"2026-06-02T00:00:00Z"}, "fields": {"temp_c"}, "bucket": {"day"}}
+	if code := getJSON(t, "/api/series", q, w, &series); code != 200 || len(series.Incomplete) != 1 || !series.Incomplete[0] {
+		t.Errorf("series: status %d, incomplete = %v, want [true]", code, series.Incomplete)
+	}
+}
+
+func TestFullDayIsNotFlagged(t *testing.T) {
+	w := newTestDB(t)
+	insertDay(t, w, 288)
+	var daily []DailyDto
+	if code := getJSON(t, "/api/daily", url.Values{"from": {"2026-06-01"}, "to": {"2026-06-01"}}, w, &daily); code != 200 || len(daily) != 1 {
+		t.Fatalf("daily: status %d, %d rows", code, len(daily))
+	}
+	if daily[0].Incomplete {
+		t.Errorf("full day is flagged: %+v", daily[0])
+	}
+}
+
+func TestShortDayExpectsFewerRows(t *testing.T) {
+	short := helsinki.DayOf(2026, time.March, 29) // 23 hours: 276 rows expected, 80 % is 220.8
+	if isIncomplete(short, 221) || !isIncomplete(short, 220) {
+		t.Errorf("23 hour day threshold is not 221 rows")
+	}
+	long := helsinki.DayOf(2026, time.October, 25) // 25 hours: 300 rows expected, 80 % is 240
+	if isIncomplete(long, 240) || !isIncomplete(long, 239) {
+		t.Errorf("25 hour day threshold is not 240 rows")
 	}
 }
