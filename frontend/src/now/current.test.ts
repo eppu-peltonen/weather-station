@@ -39,9 +39,9 @@ describe("buildNow", () => {
             "indoor",
             "humidity",
             "wind",
+            "pressure",
             "rain",
             "rainMonth",
-            "rain",
         ]);
     });
 });

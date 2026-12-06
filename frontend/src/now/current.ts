@@ -94,7 +94,7 @@ function tiles(dto: CurrentDto): Tile[] {
 export function buildNow(dto: CurrentDto, ageSeconds: number): NowModel {
     return {
         temperature: formatValue(dto.values.temp_c, "°C"),
-        feelsLike: `${strings.now.feelsLike} ${formatNumber(dto.values.feels_like)}°`,
+        feelsLike: `${strings.now.feelsLike} ${formatValue(dto.values.feels_like, "°")}`,
         tiles: tiles(dto),
         freshness: freshness(ageSeconds),
     };
