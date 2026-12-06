@@ -9,7 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func registerRoutes(r *gin.Engine, db *sql.DB, cfg *Config) {
+func registerRoutes(r *gin.Engine, db, derived *sql.DB, cfg *Config) {
 	api := r.Group("/api")
 
 	api.GET("/", func(c *gin.Context){
@@ -26,6 +26,14 @@ func registerRoutes(r *gin.Engine, db *sql.DB, cfg *Config) {
 	protected.GET("/auth/me", handleMe())
 	protected.POST("/auth/logout", handleLogout())
 
+	protected.GET("/meta", handleMeta(db))
+	protected.GET("/current", handleCurrent(db))
+	protected.GET("/series", handleSeries(db, derived))
+	protected.GET("/daily", handleDaily(derived))
+	protected.GET("/windrose", handleWindrose(db))
+	protected.GET("/records", handleRecords(derived))
+	protected.GET("/reports/month/:month", handleReport(derived, parseMonthPeriod, "month"))
+	protected.GET("/reports/year/:year", handleReport(derived, parseYearPeriod, "year"))
 	protected.GET("/latest", handleLatest(db))
 	protected.GET("/monthlyAvgTemps/:month", handleMonthlyAvgTemps(db))
 	protected.GET("/monthlyAvgIndoorTemps/:month", handleMonthlyAvgIndoorTemps(db))
