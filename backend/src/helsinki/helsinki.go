@@ -45,7 +45,7 @@ func DayOf(year int, month time.Month, day int) Day {
 	return Day{
 		Year: y, Month: m, Day: d,
 		StartMs: start.UnixMilli(), EndMs: end.UnixMilli(),
-		StartText: dateText(start), EndText: dateText(end),
+		StartText: DateText(start), EndText: DateText(end),
 	}
 }
 
@@ -55,6 +55,7 @@ func DayAt(epochMs int64) Day {
 	return DayOf(y, m, d)
 }
 
-func dateText(t time.Time) string {
+// DateText formats an instant in the weather table's date text form (UTC).
+func DateText(t time.Time) string {
 	return t.UTC().Format(dateTextLayout)
 }

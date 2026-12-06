@@ -27,6 +27,7 @@ func registerRoutes(r *gin.Engine, db *sql.DB, cfg *Config) {
 	protected.POST("/auth/logout", handleLogout())
 
 	protected.GET("/meta", handleMeta(db))
+	protected.GET("/series", handleSeries(db))
 	protected.GET("/latest", handleLatest(db))
 	protected.GET("/monthlyAvgTemps/:month", handleMonthlyAvgTemps(db))
 	protected.GET("/monthlyAvgIndoorTemps/:month", handleMonthlyAvgIndoorTemps(db))
