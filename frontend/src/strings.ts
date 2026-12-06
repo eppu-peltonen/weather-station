@@ -158,6 +158,11 @@ export const strings = {
             feelsLike: "Tuntuu kuin",
             dewPoint: "Kastepiste",
         },
+        rain: {
+            title: "Sade",
+            perBucket: "Sade jaksolla",
+            cumulative: "Kertynyt sade",
+        },
     },
     messages: {
         from: "Alkaen",

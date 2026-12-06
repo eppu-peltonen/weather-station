@@ -21,6 +21,12 @@ export type Series = {
     thin?: boolean;
     /** Line style; a second series of one measure differs by it as well as by width. */
     dash?: "dashed" | "dotted";
+    /** Drawn as this instead of the chart's kind, e.g. a running total over bars. */
+    draw?: "line" | "bar";
+    /** The measure's colour, darkened. */
+    darker?: boolean;
+    /** Read against a second value axis on the right. */
+    rightAxis?: boolean;
 };
 
 /** One to three series: more than that is not readable. */
