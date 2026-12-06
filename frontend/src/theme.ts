@@ -30,3 +30,18 @@ export const currentTheme = (): Theme =>
         : window.matchMedia("(prefers-color-scheme: dark)").matches
           ? "dark"
           : "light";
+
+// Calls `onChange` when the theme changes: a manual choice or the system setting.
+export const subscribeTheme = (onChange: () => void) => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const observer = new MutationObserver(onChange);
+    observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-theme"],
+    });
+    media.addEventListener("change", onChange);
+    return () => {
+        observer.disconnect();
+        media.removeEventListener("change", onChange);
+    };
+};

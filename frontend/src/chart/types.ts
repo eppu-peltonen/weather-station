@@ -1,0 +1,88 @@
+import type { Unit } from "../format";
+import type { Measure } from "../tokens";
+
+export type ChartHeight = "sparkline" | "standard" | "tall";
+
+/** Pixel heights of the three chart sizes. */
+export const chartHeights: Record<ChartHeight, number> = {
+    sparkline: 40,
+    standard: 240,
+    tall: 360,
+};
+
+/** A time in epoch milliseconds and its value; null is a missing observation. */
+export type Point = readonly [time: number, value: number | null];
+
+export type Series = {
+    name: string;
+    measure: Measure;
+    points: readonly Point[];
+};
+
+/** One to three series: more than that is not readable. */
+export type SeriesList =
+    | readonly [Series]
+    | readonly [Series, Series]
+    | readonly [Series, Series, Series];
+
+type Common = {
+    title: string;
+    unit: Unit;
+};
+
+export type LineSpec = Common & {
+    kind: "line" | "bar";
+    series: SeriesList;
+    /** Bucket length in ms; a gap of more than two buckets is not bridged. */
+    bucketMs: number;
+    /** Draws a solid line at zero, for temperatures. */
+    zeroLine?: boolean;
+};
+
+/** A min–max band around a mean line. */
+export type BandSpec = Common & {
+    kind: "band";
+    measure: Measure;
+    names: { low: string; high: string; mean: string };
+    low: readonly Point[];
+    high: readonly Point[];
+    mean: readonly Point[];
+    bucketMs: number;
+    zeroLine?: boolean;
+};
+
+/** Cells are [column, row, value]; a missing cell is left empty. */
+export type HeatSpec = Common & {
+    kind: "heat";
+    /** "temperature" is blue to red centred on 0; "rain" is one blue scale from paper. */
+    scale: "temperature" | "rain";
+    columns: readonly string[];
+    rows: readonly string[];
+    cells: readonly (readonly [number, number, number | null])[];
+};
+
+/** One value per compass direction, the first pointing north. */
+export type RoseSpec = Common & {
+    kind: "rose";
+    measure: Measure;
+    directions: readonly string[];
+    values: readonly number[];
+};
+
+export type ChartSpec = LineSpec | BandSpec | HeatSpec | RoseSpec;
+
+/** Everything the charts take from the design tokens, read once per theme. */
+export type Palette = {
+    paper: string;
+    raised: string;
+    ink: string;
+    muted: string;
+    hairline: string;
+    measures: Record<Measure, string>;
+    heat: { cold: string; neutral: string; hot: string };
+    fontSans: string;
+    text12: number;
+    text14: number;
+    /** From this container width, lines are labelled directly. */
+    labelWidth: number;
+};

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { ChartSamples } from "../components/ChartSamples";
 import { ComponentSamples } from "../components/ComponentSamples";
 import { Navigation } from "../components/Navigation";
 import { strings } from "../strings";
@@ -98,6 +99,7 @@ const Panel = ({ theme }: { theme: (typeof themes)[number] }) => (
         <h3>{strings.styleguide.shapes}</h3>
         <Shapes />
         <ComponentSamples />
+        <ChartSamples />
     </section>
 );
 
