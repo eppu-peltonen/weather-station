@@ -1,30 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { fixtures } from "./fixtures";
 import { buildOption } from "./option";
+import { palette } from "./testPalette";
 import { buildTheme } from "./theme";
-import { type ChartHeight, chartHeights, type Palette } from "./types";
-
-const palette: Palette = {
-    paper: "#fff",
-    raised: "#fff",
-    ink: "#000",
-    muted: "#666",
-    hairline: "#ccc",
-    measures: {
-        "outdoor-temp": "#a00",
-        "indoor-temp": "#630",
-        rain: "#00a",
-        humidity: "#0aa",
-        pressure: "#80a",
-        wind: "#0a0",
-        sun: "#a80",
-    },
-    heat: { cold: "#00f", neutral: "#eee", hot: "#f00" },
-    fontSans: "sans-serif",
-    text12: 12,
-    text14: 14,
-    labelWidth: 640,
-};
+import { type ChartHeight, chartHeights } from "./types";
 
 const option = (
     key: keyof typeof fixtures,
@@ -71,6 +50,7 @@ describe("buildOption", () => {
         const o = option("line", true, "sparkline");
         expect(o.title.show).toBe(false);
         expect(o.xAxis.show).toBe(false);
+        expect(o.series[0].endLabel.show).toBe(false);
         expect(chartHeights.sparkline).toBe(40);
     });
 });

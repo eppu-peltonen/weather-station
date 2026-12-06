@@ -19,7 +19,7 @@ const seriesCount = (spec: ChartSpec) =>
 
 /** Lines are labelled where there is room and listed in a legend otherwise. */
 export const labelsOnLines = (spec: ChartSpec, l: Layout) =>
-    spec.kind === "line" && l.wide && seriesCount(spec) > 1;
+    !isSparkline(l) && spec.kind === "line" && l.wide && seriesCount(spec) > 1;
 
 export const showsLegend = (spec: ChartSpec, l: Layout) =>
     !isSparkline(l) &&

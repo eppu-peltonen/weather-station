@@ -48,8 +48,6 @@ export const strings = {
         hourly: "Tunneittain",
         rainfall: "Sade",
         indoorTemp: "Sisälämpötila",
-        humidity: "Ilmankosteus",
-        pressure: "Ilmanpaine",
         min: "Pienin",
         max: "Suurin",
         mean: "Keskiarvo",
