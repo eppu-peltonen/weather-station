@@ -172,7 +172,8 @@
 .now-hero-sub { color: var(--muted); }
 .now-freshness { color: var(--muted); font-size: var(--text-14); }
 .now-stale { background: var(--warning-fill); color: var(--warning-text); padding: var(--space-2) var(--space-3); border-radius: var(--radius-c); }
-.now-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-3); }
+.now-record { font-weight: 600; }
+.now-tiles, .report-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-3); }
 .now-note { color: var(--muted); font-size: var(--text-14); }
 .compass { display: flex; align-items: center; gap: var(--space-2); }
 .compass-dial { width: 4rem; height: 4rem; flex: none; }
@@ -190,3 +191,6 @@
 .message-dialog-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
 .message-body { overflow: auto; max-height: 18rem; white-space: pre-wrap; word-break: break-all; font-size: var(--text-14); }
 .history-indoor { display: inline-flex; align-items: center; gap: var(--space-2); margin-block-end: var(--space-4); }
+
+/* Raportit */
+.records-scope { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }

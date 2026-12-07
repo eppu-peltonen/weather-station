@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "../api";
 import { Chart } from "../components/Chart";
 import { SegmentedControl } from "../components/SegmentedControl";
-import { type DailyDto, dailyPath } from "../daily";
+import { type DailyDto, dailyPath, dayRange } from "../daily";
 import { strings } from "../strings";
 import { chartState } from "./chartState";
 import type { ChartContext } from "./HistoryCharts";
@@ -11,7 +11,6 @@ import {
     calendarSpec,
     DEFAULT_PATTERN_MEASURE,
     dayAt,
-    dayRange,
     NO_DAYS,
     PATTERN_MEASURES,
     type PatternMeasure,

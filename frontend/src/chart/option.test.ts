@@ -102,6 +102,7 @@ describe("buildTheme", () => {
 describe("calendar heat map", () => {
     const day = (iso: string, mean: number, incomplete = false): DailyDto => ({
         day: iso,
+        rows: 288,
         incomplete,
         fields: { temp_c: { mean }, wind_gust: { max: 9 } },
     });

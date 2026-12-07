@@ -5,7 +5,7 @@ import { HistoryCharts } from "./HistoryCharts";
 import { IndoorToggle } from "./IndoorToggle";
 import { PatternsView } from "./PatternsView";
 import { RangeControls } from "./RangeControls";
-import { type HistorySearch, resolveWindow } from "./range";
+import { daySearch, type HistorySearch, resolveWindow } from "./range";
 
 type TabKey = "historia" | "kuviot";
 
@@ -68,9 +68,7 @@ export function HistoryView({
                     onMeasure={(measure) => onSearch({ ...search, measure })}
                     onDay={(day) =>
                         onSearch({
-                            range: "custom",
-                            from: day,
-                            to: day,
+                            ...daySearch(day),
                             indoor: indoor ? true : undefined,
                         })
                     }

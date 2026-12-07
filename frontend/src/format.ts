@@ -12,7 +12,13 @@ export type Unit =
     | "km/h"
     | "mm"
     | "mm/h"
-    | "°";
+    | "°"
+    | "kpl";
+
+/** The decimals a value in this unit is shown with: counts are whole numbers. */
+export function decimalsOf(unit: Unit): number {
+    return unit === "kpl" ? 0 : 1;
+}
 
 const WEEKDAYS = ["su", "ma", "ti", "ke", "to", "pe", "la"];
 const WEEKDAY_INDEX: Record<string, number> = {
@@ -28,6 +34,7 @@ const WEEKDAY_INDEX: Record<string, number> = {
 const partsFormat = new Intl.DateTimeFormat("en-GB", {
     timeZone: TIME_ZONE,
     weekday: "short",
+    year: "numeric",
     day: "numeric",
     month: "numeric",
     hour: "2-digit",
@@ -56,7 +63,7 @@ export function formatNumber(
 export function formatValue(
     value: number | null | undefined,
     unit: Unit,
-    decimals = 1,
+    decimals = decimalsOf(unit),
 ): string {
     if (value == null || !Number.isFinite(value)) return DASH;
     const text = formatNumber(value, decimals);
@@ -81,6 +88,11 @@ export function formatDate(date: Date): string {
 export function formatDayMonth(date: Date): string {
     const p = dateParts(date);
     return `${Number(p.day)}.${Number(p.month)}.`;
+}
+
+/** A date with its year, like `ti 2.12.2026`, in Europe/Helsinki. */
+export function formatDateWithYear(date: Date): string {
+    return `${formatDate(date)}${dateParts(date).year}`;
 }
 
 /** A time like `klo 14.00` in Europe/Helsinki. */

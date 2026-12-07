@@ -2,7 +2,8 @@
 // month the URL asks for, which days to fetch and which years to draw; the clock is passed in.
 import type { LineSpec, Point, Series } from "../chart/types";
 import type { DailyDto, DayRange } from "../daily";
-import { isoDayOf, shiftDay, startOfDay } from "../format";
+import { isoDayOf, startOfDay } from "../format";
+import { monthDays } from "../reports/calendarMonth";
 import { strings } from "../strings";
 
 /** What the URL holds: the month, 1 to 12; unset is the current one. */
@@ -31,10 +32,10 @@ export const chosenMonth = (search: CompareSearch, now: Date) =>
 const yearOf = (date: Date) => Number(isoDayOf(date).slice(0, 4));
 
 const monthRange = (year: number, month: number): DayRange => {
-    const from = `${year}-${String(month).padStart(2, "0")}-01`;
-    // 31 days after the first is always in the next month; its day number steps back to the end.
-    const next = shiftDay(from, 31);
-    return { from, to: shiftDay(next, -Number(next.slice(8))) };
+    const { first, last } = monthDays(
+        `${year}-${String(month).padStart(2, "0")}`,
+    );
+    return { from: first, to: last };
 };
 
 /** The month in every year from the oldest record's to this one; none without records. */
@@ -98,7 +99,7 @@ export function monthTemperatureSpec(
     ];
     return {
         kind: "line",
-        title: strings.compare.temperature(strings.compare.months[month - 1]),
+        title: strings.compare.temperature(strings.reports.months[month - 1]),
         unit: "°C",
         bucketMs: DAY_MS,
         zeroLine: true,

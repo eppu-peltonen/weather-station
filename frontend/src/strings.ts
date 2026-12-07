@@ -127,6 +127,8 @@ export const strings = {
         updated: (span: string) => `päivitetty ${span} sitten`,
         updatedJustNow: "päivitetty juuri nyt",
         stale: "Tiedot ovat vanhoja:",
+        newRecord: (records: string) =>
+            `Uusi aseman ennätys tänään: ${records}`,
         errorHint:
             "Havaintoja ei voitu ladata. Tarkista yhteys ja yritä uudelleen.",
     },
@@ -134,7 +136,6 @@ export const strings = {
         nowEmpty: "Ei havaintoja vielä",
         nowHint: "Mittaukset ilmestyvät tähän.",
         emptyTitle: "Ei sisältöä vielä",
-        reportsHint: "Raportit tulevat tähän.",
     },
     history: {
         range: "Aikaväli",
@@ -215,6 +216,9 @@ export const strings = {
     },
     compare: {
         month: "Kuukausi",
+        temperature: (month: string) => `Päivän keskilämpötila, ${month}`,
+    },
+    reports: {
         months: [
             "tammikuu",
             "helmikuu",
@@ -229,7 +233,97 @@ export const strings = {
             "marraskuu",
             "joulukuu",
         ],
-        temperature: (month: string) => `Päivän keskilämpötila, ${month}`,
+        days: (count: number) => `${count} vrk`,
+        span: (from: string, to: string) => `${from} – ${to}`,
+        tabsLabel: "Raportti",
+        month: {
+            title: "Kuukausi",
+            back: "Edellinen kuukausi",
+            forward: "Seuraava kuukausi",
+            tiles: {
+                tempMean: "Keskilämpötila",
+                tempMax: "Ylin lämpötila",
+                tempMin: "Alin lämpötila",
+                rainTotal: "Sademäärä",
+                wettestDay: "Sateisin päivä",
+                windMean: "Keskituuli",
+                gustMax: "Voimakkain puuska",
+                pressureMean: "Keskipaine",
+                humidityMean: "Keskikosteus",
+            },
+            dated: (text: string, when: string) => `${text} (${when})`,
+            incompleteDays: (count: number) =>
+                `Vajaita päiviä ${count}. Ne eivät ole mukana tunnusluvuissa.`,
+            snowCaveat:
+                "Kuussa on pakkaspäiviä. Sademittari ei mittaa lunta, joten sademäärä voi olla todellista pienempi.",
+            daily: "Päivät",
+            dayColumns: {
+                day: "Päivä",
+                min: "Alin",
+                mean: "Keskiarvo",
+                max: "Ylin",
+                rain: "Sade",
+                gust: "Voimakkain puuska",
+                pressure: "Keskipaine",
+            },
+            incompleteDay: (day: string) => `${day} (vajaa)`,
+            indicatorsTitle: "Säätilastot",
+            indicatorColumns: { indicator: "Tunnusluku", value: "Arvo" },
+            indicators: {
+                frost_days: "Pakkaspäivät",
+                ice_days: "Jääpäivät",
+                hot_days: "Hellepäivät",
+                tropical_nights: "Trooppiset yöt",
+                rain_days: "Sadepäivät",
+                longest_dry_spell: "Pisin poutajakso",
+                longest_wet_spell: "Pisin sadejakso",
+                first_autumn_frost: "Ensimmäinen syyspakkanen tässä kuussa",
+                last_spring_frost: "Viimeinen kevätpakkanen tässä kuussa",
+                effective_heat_sum: "Tehoisa lämpösumma",
+                heating_degree_days: "Lämmitystarveluku",
+            },
+            earlier: "Sama kuukausi aiempina vuosina",
+            yearColumns: {
+                year: "Vuosi",
+                days: "Täysiä päiviä",
+                mean: "Keskilämpötila",
+                min: "Alin",
+                max: "Ylin",
+                rain: "Sademäärä",
+                rainDays: "Sadepäivät",
+                frostDays: "Pakkaspäivät",
+            },
+            noEarlier: "Aiemmilta vuosilta ei ole tietoja tästä kuukaudesta.",
+            empty: "Ei havaintoja",
+            emptyHint:
+                "Tältä kuulta ei ole mittauksia. Valitse toinen kuukausi.",
+            loadError:
+                "Kuukausiraporttia ei voitu ladata. Tarkista yhteys ja yritä uudelleen.",
+        },
+        records: {
+            title: "Ennätykset",
+            scope: "Ajanjakso",
+            scopes: { all: "Koko aika", year: "Vuosi", month: "Kuukausi" },
+            record: "Ennätys",
+            value: "Arvo",
+            when: "Ajankohta",
+            kinds: {
+                temp_max: "Korkein lämpötila",
+                temp_min: "Matalin lämpötila",
+                daily_swing: "Suurin vuorokauden lämpötilavaihtelu",
+                wettest_day: "Sateisin päivä",
+                wettest_month: "Sateisin kuukausi",
+                gust_max: "Voimakkain puuska",
+                pressure_max: "Korkein ilmanpaine",
+                pressure_min: "Matalin ilmanpaine",
+                dry_spell: "Pisin poutajakso",
+            },
+            empty: "Ei ennätyksiä",
+            emptyHint:
+                "Tältä ajalta ei ole täysiä päiviä. Valitse toinen ajanjakso.",
+            loadError:
+                "Ennätyksiä ei voitu ladata. Tarkista yhteys ja yritä uudelleen.",
+        },
     },
     messages: {
         from: "Alkaen",
@@ -257,5 +351,10 @@ export const strings = {
         level: "Taso",
         text: "Viesti",
         detailError: "Sanoman tietoja ei voitu ladata.",
+        coverage: {
+            title: "Havaintorivit vuorokaudessa",
+            series: "Saadut rivit",
+            hint: "Täydestä vuorokaudesta saadaan 288 riviä (kellonsiirtopäivinä 276 tai 300). Lyhyt tai puuttuva pylväs on aukko historiassa. Kuluva päivä ei ole mukana, ja kaaviossa on enintään 1500 viimeisintä päivää.",
+        },
     },
 };

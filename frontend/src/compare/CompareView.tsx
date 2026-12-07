@@ -69,7 +69,7 @@ export function CompareView({
                         onSearch({ month: Number(e.target.value) })
                     }
                 >
-                    {strings.compare.months.map((name, i) => (
+                    {strings.reports.months.map((name, i) => (
                         <option key={name} value={i + 1}>
                             {name}
                         </option>

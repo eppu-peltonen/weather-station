@@ -1,15 +1,23 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { EmptyState } from "../../components/States";
+import { ReportsView } from "../../reports/ReportsView";
+import { parseReportsSearch } from "../../reports/search";
 import { strings } from "../../strings";
 
-export const Route = createFileRoute("/_authed/raportit")({
-    component: () => (
+const Page = () => {
+    const search = Route.useSearch();
+    const navigate = Route.useNavigate();
+    return (
         <>
             <h1>{strings.nav.reports}</h1>
-            <EmptyState
-                title={strings.views.emptyTitle}
-                hint={strings.views.reportsHint}
+            <ReportsView
+                search={search}
+                onSearch={(next) => navigate({ search: next })}
             />
         </>
-    ),
+    );
+};
+
+export const Route = createFileRoute("/_authed/raportit")({
+    validateSearch: parseReportsSearch,
+    component: Page,
 });

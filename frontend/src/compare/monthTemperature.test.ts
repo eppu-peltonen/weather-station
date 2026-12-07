@@ -15,6 +15,7 @@ const NOW = new Date("2026-12-07T10:00:00Z");
 
 const day = (iso: string, mean: number | null): DailyDto => ({
     day: iso,
+    rows: 288,
     incomplete: false,
     fields: { temp_c: { mean } },
 });

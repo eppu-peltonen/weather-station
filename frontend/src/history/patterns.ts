@@ -1,8 +1,8 @@
 // The Kuviot tab's decisions: which daily value a measure shows and how days lay out as a
 // calendar. Takes and returns data; the API and the clock are at the edge.
 import type { HeatSpec } from "../chart/types";
-import type { DailyDto, DailyStatistic, DayRange } from "../daily";
-import { formatDate, isoDayOf, shiftDay, startOfDay } from "../format";
+import type { DailyDto, DailyField, DayRange } from "../daily";
+import { formatDate, shiftDay, startOfDay } from "../format";
 import { strings } from "../strings";
 
 export const PATTERN_MEASURES = ["temperature", "rain", "gust"] as const;
@@ -10,15 +10,13 @@ export type PatternMeasure = (typeof PATTERN_MEASURES)[number];
 export const DEFAULT_PATTERN_MEASURE: PatternMeasure = "temperature";
 
 const DAYS_IN_WEEK = 7;
-/** The most days /api/daily answers with; a longer range shows its latest days. */
-const MAX_DAYS = 1500;
 const MONTH_FORMAT = /^\d{4}-(\d{2})-(\d{2})$/;
 
 const SOURCES: Record<
     PatternMeasure,
     {
         field: string;
-        statistic: DailyStatistic;
+        statistic: keyof DailyField;
         scale: HeatSpec["scale"];
         unit: HeatSpec["unit"];
     }
@@ -32,17 +30,6 @@ const SOURCES: Record<
     rain: { field: "rain", statistic: "total", scale: "rain", unit: "mm" },
     gust: { field: "wind_gust", statistic: "max", scale: "wind", unit: "m/s" },
 };
-
-/** The days a window covers (its end is exclusive), at most what the API answers. */
-export function dayRange(
-    window: { from: Date; to: Date },
-    maxDays = MAX_DAYS,
-): DayRange {
-    const to = isoDayOf(new Date(window.to.getTime() - 1));
-    const from = isoDayOf(window.from);
-    const earliest = shiftDay(to, 1 - maxDays);
-    return { from: from < earliest ? earliest : from, to };
-}
 
 /** A range with nothing in it, for a station without records. */
 export const NO_DAYS: DayRange = { from: "1970-01-01", to: "1970-01-01" };

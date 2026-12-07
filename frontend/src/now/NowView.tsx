@@ -4,6 +4,7 @@ import { EmptyState, ErrorState, LoadingState } from "../components/States";
 import { strings } from "../strings";
 import { buildNow, type CurrentDto, SPARK_FIELDS } from "./current";
 import { NowTile } from "./NowTile";
+import { RecordNote } from "./RecordNote";
 import { lastDayQuery, type SeriesDto } from "./series";
 
 const REFRESH_MS = 60_000;
@@ -48,6 +49,7 @@ export function NowView() {
             >
                 {model.freshness.text}
             </p>
+            <RecordNote current={data} refreshMs={REFRESH_MS} />
             <div className="now-tiles">
                 {model.tiles.map((t) => (
                     <NowTile

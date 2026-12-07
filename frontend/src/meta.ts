@@ -1,4 +1,4 @@
-// The one reader of /api/meta: what history the station holds.
+// What history the station holds, as /api/meta answers.
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "./api";
 

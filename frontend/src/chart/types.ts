@@ -15,7 +15,8 @@ export type Point = readonly [time: number, value: number | null];
 
 export type Series = {
     name: string;
-    measure: Measure;
+    /** "coverage" counts received data, not weather, and is drawn in neutral ink. */
+    measure: Measure | "coverage";
     points: readonly Point[];
     /** A thinner line, for a measure drawn beside its main series. */
     thin?: boolean;
