@@ -4,14 +4,14 @@ import (
 	"context"
 	"database/sql"
 
-	"saa-asema/api/helsinki"
+	"saa-asema/api/localday"
 )
 
 // loadWindSamples reads wind speed and direction of the records in [From, To) through the indexed date column.
 func loadWindSamples(ctx context.Context, db *sql.DB, req windroseRequest) ([]windSample, error) {
 	rows, err := db.QueryContext(ctx,
 		"SELECT wind_speed_kph, wind_dir FROM weather WHERE date >= ? AND date < ?",
-		helsinki.DateText(req.From), helsinki.DateText(req.To))
+		localday.DateText(req.From), localday.DateText(req.To))
 	if err != nil {
 		return nil, err
 	}

@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"saa-asema/api/helsinki"
 )
 
 // recordDaySpec is the extremes one fixture day should show; every other row sits between them.
@@ -25,7 +24,7 @@ type recordDaySpec struct {
 // minimum at row 20, the gust at row 30 and the pressure extremes at rows 40 and 50.
 func insertRecordDay(t *testing.T, db *sql.DB, s recordDaySpec) {
 	t.Helper()
-	start := helsinki.DayOf(s.year, s.month, s.day).StartMs
+	start := helsinkiZone(t).DayOf(s.year, s.month, s.day).StartMs
 	for i := 0; i < s.rows; i++ {
 		temp, gust, p := (s.max+s.min)/2, 3.6, (s.pHi+s.pLo)/2
 		switch i {
@@ -100,7 +99,7 @@ func TestRecordsAllFixture(t *testing.T) {
 	if dto.DryDays.Until != "2026-11-30" {
 		t.Errorf("dry spell until %s, want 2026-11-30", dto.DryDays.Until)
 	}
-	wantAt := helsinki.DayOf(2026, 12, 1).StartMs + 30*stationIntervalMs
+	wantAt := helsinkiZone(t).DayOf(2026, 12, 1).StartMs + 30*stationIntervalMs
 	if dto.GustMax.At == nil || *dto.GustMax.At != wantAt {
 		t.Errorf("gust at = %v, want %d", dto.GustMax.At, wantAt)
 	}

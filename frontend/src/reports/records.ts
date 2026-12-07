@@ -48,7 +48,7 @@ export function parseSearch(raw: Record<string, unknown>): RecordsSearch {
     return {};
 }
 
-/** The URL's scope; an unset year or month is the current one in Helsinki. */
+/** The URL's scope; an unset year or month is the current one in the station's zone. */
 export function resolveQuery(search: RecordsSearch, now: Date): RecordsQuery {
     const today = isoDayOf(now);
     switch (search.scope) {

@@ -3,7 +3,7 @@ package main
 import (
 	"time"
 
-	"saa-asema/api/helsinki"
+	"saa-asema/api/localday"
 )
 
 const (
@@ -53,13 +53,14 @@ func autoBucket(from, to time.Time) seriesBucket {
 
 // bucketCount is how many buckets a range holds. Day and month buckets are local calendar
 // days and months; a range touching part of one counts it.
-func bucketCount(b seriesBucket, from, to time.Time) int64 {
-	switch b {
+func bucketCount(req seriesRequest) int64 {
+	from, to := req.From, req.To
+	switch req.Bucket {
 	case bucketDay:
-		first, last := localDays(from, to)
+		first, last := localDays(req.Zone, from, to)
 		return int64(civil(last).Sub(civil(first))/(24*time.Hour)) + 1
 	case bucketMonth:
-		first, last := localDays(from, to)
+		first, last := localDays(req.Zone, from, to)
 		return int64((last.Year-first.Year)*12+int(last.Month)-int(first.Month)) + 1
 	case bucketHour:
 		return int64(to.Sub(from)/hourStep) + 1
@@ -75,10 +76,10 @@ func (b seriesBucket) step() time.Duration {
 }
 
 // localDays returns the local days holding the first and the last instant of [from, to).
-func localDays(from, to time.Time) (first, last helsinki.Day) {
-	return helsinki.DayAt(from.UnixMilli()), helsinki.DayAt(to.UnixMilli() - 1)
+func localDays(zone localday.Zone, from, to time.Time) (first, last localday.Day) {
+	return zone.DayAt(from.UnixMilli()), zone.DayAt(to.UnixMilli() - 1)
 }
 
-func civil(d helsinki.Day) time.Time {
+func civil(d localday.Day) time.Time {
 	return time.Date(d.Year, d.Month, d.Day, 0, 0, 0, 0, time.UTC)
 }

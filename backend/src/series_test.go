@@ -19,7 +19,7 @@ func getSeriesResponse(t *testing.T, db *sql.DB, authed bool, q url.Values) (*ht
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	registerRoutes(r, db, newRebuiltDerived(t, db), &Config{JWTSecret: metaTestSecret})
+	registerRoutes(r, db, newRebuiltDerived(t, db), &Config{JWTSecret: metaTestSecret, Zone: helsinkiZone(t)})
 	req := httptest.NewRequest(http.MethodGet, "/api/series?"+q.Encode(), nil)
 	if authed {
 		token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{"sub": "tester"}).SignedString([]byte(metaTestSecret))

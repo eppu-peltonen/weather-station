@@ -3,7 +3,7 @@ package main
 import (
 	"math"
 
-	"saa-asema/api/helsinki"
+	"saa-asema/api/localday"
 )
 
 // weatherSample is one weather row's measures, in metaMeasures order, in stored units.
@@ -25,7 +25,7 @@ type measureSummary struct {
 	Mean     *float64
 }
 
-// daySummary is everything the derived store keeps for one Helsinki day.
+// daySummary is everything the derived store keeps for one local day.
 type daySummary struct {
 	Rows int
 	// Incomplete is set when the day has fewer than minCompleteShare of its expected rows.
@@ -38,7 +38,7 @@ type daySummary struct {
 }
 
 // summarizeDay is pure: it reduces the samples of one local day to its summary.
-func summarizeDay(day helsinki.Day, samples []weatherSample) daySummary {
+func summarizeDay(day localday.Day, samples []weatherSample) daySummary {
 	s := daySummary{Rows: len(samples), Incomplete: isIncomplete(day, len(samples)), Measures: make([]measureSummary, len(metaMeasures))}
 	for i, m := range metaMeasures {
 		switch m.name {
@@ -115,7 +115,7 @@ const minCompleteShare = 0.8
 
 // isIncomplete is pure: it tells whether rows is under 80 % of the rows the local day should
 // have, which scales with its length (23 and 25 hour days at clock changes).
-func isIncomplete(day helsinki.Day, rows int) bool {
+func isIncomplete(day localday.Day, rows int) bool {
 	expected := float64((day.EndMs - day.StartMs) / stationIntervalMs)
 	return float64(rows) < minCompleteShare*expected
 }

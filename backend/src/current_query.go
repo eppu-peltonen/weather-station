@@ -6,13 +6,13 @@ import (
 	"errors"
 	"time"
 
-	"saa-asema/api/helsinki"
+	"saa-asema/api/localday"
 )
 
 var errNoWeather = errors.New("weather table has no rows")
 
 // loadCurrentInput reads what buildCurrent needs; the caller sets Now.
-func loadCurrentInput(ctx context.Context, db *sql.DB) (currentInput, error) {
+func loadCurrentInput(ctx context.Context, db *sql.DB, zone localday.Zone) (currentInput, error) {
 	var in currentInput
 	var newestMs sql.NullInt64
 	var lastRain sql.NullTime
@@ -31,7 +31,8 @@ func loadCurrentInput(ctx context.Context, db *sql.DB) (currentInput, error) {
 	if rainMonth.Valid {
 		in.RainMonth = &rainMonth.Float64
 	}
-	if in.DaySamples, err = loadDaySamples(ctx, db, helsinki.DayAt(newestMs.Int64)); err != nil {
+	in.Day = zone.DayAt(newestMs.Int64)
+	if in.DaySamples, err = loadDaySamples(ctx, db, in.Day); err != nil {
 		return in, err
 	}
 	in.PressureThen, err = pressureBefore(ctx, db, newestMs.Int64)
@@ -45,7 +46,7 @@ func pressureBefore(ctx context.Context, db *sql.DB, newestMs int64) (*float64, 
 	var p sql.NullFloat64
 	err := db.QueryRowContext(ctx,
 		"SELECT barom_rel_in FROM weather WHERE date <= ? AND date >= ? AND barom_rel_in IS NOT NULL ORDER BY date DESC LIMIT 1",
-		helsinki.DateText(target), helsinki.DateText(target.Add(-pressureChangeSlack))).Scan(&p)
+		localday.DateText(target), localday.DateText(target.Add(-pressureChangeSlack))).Scan(&p)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && !p.Valid) {
 		return nil, nil
 	}
