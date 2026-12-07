@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "../api";
 import { Chart } from "../components/Chart";
+import { dayRange } from "../daily";
 import { strings } from "../strings";
 import { chartState } from "./chartState";
 import type { ChartContext } from "./HistoryCharts";
@@ -10,7 +11,7 @@ import {
     hourByDaySpec,
     hourWindow,
 } from "./hourByDay";
-import { dayRange, NO_DAYS } from "./patterns";
+import { NO_DAYS } from "./patterns";
 import { seriesPath } from "./range";
 import { EMPTY_SERIES, type HistorySeriesDto } from "./series";
 

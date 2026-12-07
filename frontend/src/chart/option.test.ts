@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { calendarSpec, type DailyDto } from "../history/patterns";
+import type { DailyDto } from "../daily";
+import { calendarSpec } from "../history/patterns";
 import { fixtures } from "./fixtures";
 import { buildOption } from "./option";
 import { palette } from "./testPalette";
@@ -101,6 +102,7 @@ describe("buildTheme", () => {
 describe("calendar heat map", () => {
     const day = (iso: string, mean: number, incomplete = false): DailyDto => ({
         day: iso,
+        rows: 288,
         incomplete,
         fields: { temp_c: { mean }, wind_gust: { max: 9 } },
     });

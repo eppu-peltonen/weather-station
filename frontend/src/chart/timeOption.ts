@@ -1,4 +1,4 @@
-import { darken } from "./colour";
+import { colourOf, darken } from "./colour";
 import { breakGaps } from "./gaps";
 import { isSparkline, type Layout, labelsOnLines } from "./layout";
 import { timeTooltip } from "./tooltip";
@@ -40,7 +40,7 @@ const seriesLineStyle = (s: Series) =>
 const drawnAs = (spec: LineSpec, s: Series) => s.draw ?? spec.kind;
 
 const seriesColour = (s: Series, p: Palette) =>
-    s.darker ? darken(p.measures[s.measure]) : p.measures[s.measure];
+    s.darker ? darken(colourOf(s.measure, p)) : colourOf(s.measure, p);
 
 /** One value axis, or a second one on the right when a series asks for it. */
 const lineAxes = (spec: LineSpec, l: Layout) => {
@@ -85,7 +85,7 @@ export const lineOption = (spec: LineSpec, p: Palette, l: Layout) => ({
         markLine: spec.zeroLine && i === 0 ? zeroLine : undefined,
         markArea:
             i === 0
-                ? shadeArea(spec.shade, p.measures[spec.series[0].measure])
+                ? shadeArea(spec.shade, colourOf(spec.series[0].measure, p))
                 : undefined,
     })),
 });
