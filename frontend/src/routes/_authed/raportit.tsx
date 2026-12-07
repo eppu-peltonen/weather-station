@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { RecordsView } from "../../reports/RecordsView";
-import { parseSearch } from "../../reports/records";
+import { ReportsView } from "../../reports/ReportsView";
+import { parseReportsSearch } from "../../reports/search";
 import { strings } from "../../strings";
 
 const Page = () => {
@@ -9,7 +9,7 @@ const Page = () => {
     return (
         <>
             <h1>{strings.nav.reports}</h1>
-            <RecordsView
+            <ReportsView
                 search={search}
                 onSearch={(next) => navigate({ search: next })}
             />
@@ -18,6 +18,6 @@ const Page = () => {
 };
 
 export const Route = createFileRoute("/_authed/raportit")({
-    validateSearch: parseSearch,
+    validateSearch: parseReportsSearch,
     component: Page,
 });
