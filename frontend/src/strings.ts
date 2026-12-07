@@ -136,7 +136,6 @@ export const strings = {
         nowEmpty: "Ei havaintoja vielä",
         nowHint: "Mittaukset ilmestyvät tähän.",
         emptyTitle: "Ei sisältöä vielä",
-        compareHint: "Vertailu tulee tähän.",
     },
     history: {
         range: "Aikaväli",
@@ -214,6 +213,10 @@ export const strings = {
             uv: "UV-indeksi",
             noData: "Ei dataa",
         },
+    },
+    compare: {
+        month: "Kuukausi",
+        temperature: (month: string) => `Päivän keskilämpötila, ${month}`,
     },
     reports: {
         months: [

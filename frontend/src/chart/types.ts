@@ -57,6 +57,8 @@ export type LineSpec = Common & {
     bucketMs: number;
     /** Draws a solid line at zero, for temperatures. */
     zeroLine?: boolean;
+    /** Times stand for days shared by several years: shown as `2.12.`, nothing more. */
+    dayOfYear?: boolean;
 };
 
 /** A min–max band around a mean line. */
