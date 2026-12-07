@@ -23,7 +23,7 @@ type dailyField struct {
 	Total *float64 `json:"total,omitempty"`
 }
 
-// DailyDto is one row of /api/daily: a Helsinki day, how many weather rows it has, and its measures.
+// DailyDto is one row of /api/daily: a local day, how many weather rows it has, and its measures.
 type DailyDto struct {
 	Day  string `json:"day"`
 	Rows int    `json:"rows"`

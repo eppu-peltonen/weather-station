@@ -30,7 +30,7 @@ export type RecordsQuery =
     | { scope: "year"; year: number }
     | { scope: "month"; month: number };
 
-const integerIn = (raw: unknown, min: number, max: number) => {
+export const integerIn = (raw: unknown, min: number, max: number) => {
     const value = Number(raw);
     return Number.isInteger(value) && value >= min && value <= max
         ? value
@@ -48,7 +48,7 @@ export function parseSearch(raw: Record<string, unknown>): RecordsSearch {
     return {};
 }
 
-/** The URL's scope; an unset year or month is the current one in Helsinki. */
+/** The URL's scope; an unset year or month is the current one in the station's zone. */
 export function resolveQuery(search: RecordsSearch, now: Date): RecordsQuery {
     const today = isoDayOf(now);
     switch (search.scope) {

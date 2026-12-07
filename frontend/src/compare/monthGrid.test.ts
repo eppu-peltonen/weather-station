@@ -3,7 +3,7 @@ import { buildOption } from "../chart/option";
 import { hasData } from "../chart/summary";
 import { palette } from "../chart/testPalette";
 import { formatValue } from "../format";
-import { type PeriodReportDto, summaryTiles } from "../reports/month";
+import { type PeriodReportDto, summaryTiles } from "../reports/period";
 import { monthGridSpec } from "./monthGrid";
 
 const month = (

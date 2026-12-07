@@ -26,9 +26,9 @@ func registerRoutes(r *gin.Engine, db, derived *sql.DB, cfg *Config) {
 	protected.GET("/auth/me", handleMe())
 	protected.POST("/auth/logout", handleLogout())
 
-	protected.GET("/meta", handleMeta(db))
-	protected.GET("/current", handleCurrent(db))
-	protected.GET("/series", handleSeries(db, derived))
+	protected.GET("/meta", handleMeta(db, cfg.Zone))
+	protected.GET("/current", handleCurrent(db, cfg.Zone))
+	protected.GET("/series", handleSeries(db, derived, cfg.Zone))
 	protected.GET("/daily", handleDaily(derived))
 	protected.GET("/windrose", handleWindrose(db))
 	protected.GET("/records", handleRecords(derived))

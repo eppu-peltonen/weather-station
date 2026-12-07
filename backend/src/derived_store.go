@@ -3,10 +3,11 @@ package main
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 
-	"saa-asema/api/helsinki"
+	"saa-asema/api/localday"
 )
 
 // The derived store is a second SQLite file owned by the backend. Everything in it can be
@@ -14,7 +15,8 @@ import (
 
 const dayKeyLayout = "2006-01-02"
 
-func openDerivedDB(path string) (*sql.DB, error) {
+// openDerivedDB opens the store for days cut in zone, emptying one built with another zone.
+func openDerivedDB(path string, zone localday.Zone) (*sql.DB, error) {
 	dsn := path + "?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)"
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
@@ -23,6 +25,10 @@ func openDerivedDB(path string) (*sql.DB, error) {
 	if err := dropOutdatedSummary(db); err != nil {
 		_ = db.Close()
 		return nil, fmt.Errorf("failed to check daily_summary in %s: %w; check that DERIVED_DB_PATH is writable or delete the file to rebuild it", path, err)
+	}
+	if err := dropOtherZoneSummary(db, zone.Name()); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("failed to check the time zone of %s: %w; check that DERIVED_DB_PATH is writable or delete the file to rebuild it", path, err)
 	}
 	if _, err := db.Exec(dailySummarySchema()); err != nil {
 		_ = db.Close()
@@ -69,7 +75,7 @@ func upsertSummarySQL() string {
 }
 
 // args returns the row values in the order of summaryColumns, preceded by day, rows and incomplete.
-func (s daySummary) args(day helsinki.Day) []any {
+func (s daySummary) args(day localday.Day) []any {
 	out := []any{dayKey(day), s.Rows, s.Incomplete}
 	for i, m := range metaMeasures {
 		switch m.name {
@@ -99,7 +105,7 @@ func extremeAt(e *extreme) *int64 {
 	return &e.AtMs
 }
 
-func storeDaySummary(ctx context.Context, tx *sql.Tx, day helsinki.Day, s daySummary) error {
+func storeDaySummary(ctx context.Context, tx *sql.Tx, day localday.Day, s daySummary) error {
 	_, err := tx.ExecContext(ctx, upsertSummarySQL(), s.args(day)...)
 	return err
 }
@@ -116,4 +122,34 @@ func dropOutdatedSummary(db *sql.DB) error {
 	}
 	_, err := db.Exec("DROP TABLE daily_summary")
 	return err
+}
+
+// dropOtherZoneSummary removes a daily_summary whose days were cut in another zone, and records
+// zone as the one the store is built with. A store that records none predates the setting, when
+// the zone was always defaultTimeZone.
+func dropOtherZoneSummary(db *sql.DB, zone string) error {
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec("CREATE TABLE IF NOT EXISTS built_with (time_zone TEXT NOT NULL)"); err != nil {
+		return err
+	}
+	builtWith := defaultTimeZone
+	if err := tx.QueryRow("SELECT time_zone FROM built_with").Scan(&builtWith); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if builtWith != zone {
+		if _, err := tx.Exec("DROP TABLE IF EXISTS daily_summary"); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec("DELETE FROM built_with"); err != nil {
+		return err
+	}
+	if _, err := tx.Exec("INSERT INTO built_with (time_zone) VALUES (?)", zone); err != nil {
+		return err
+	}
+	return tx.Commit()
 }

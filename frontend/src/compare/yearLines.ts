@@ -2,6 +2,7 @@
 // sits on the axis and which years are drawn how. The clock is passed in.
 import type { Point, Series, SeriesList } from "../chart/types";
 import { isoDayOf, startOfDay } from "../format";
+import { yearReportPath } from "../reports/year";
 
 export const DAY_MS = 24 * 3_600_000;
 /** Every year is drawn on the days of one leap year, so 29 February has its place. */
@@ -25,7 +26,7 @@ export const yearReportsToFetch = (firstRecord: string | null, now: Date) =>
     yearsSince(firstRecord, now).map((year) => ({
         year,
         queryKey: ["report-year", year],
-        path: `/reports/year/${year}`,
+        path: yearReportPath(year),
     }));
 
 /** The time a day such as `2026-12-02` is drawn at. */

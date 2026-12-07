@@ -10,7 +10,6 @@ import (
 	"testing"
 	"time"
 
-	"saa-asema/api/helsinki"
 )
 
 type fixtureRow struct {
@@ -37,7 +36,7 @@ func utcAt(month time.Month, day, hour, min int) time.Time {
 
 func newTestDerived(t *testing.T, path string) *sql.DB {
 	t.Helper()
-	d, err := openDerivedDB(path)
+	d, err := openDerivedDB(path, helsinkiZone(t))
 	if err != nil {
 		t.Fatalf("open derived: %v", err)
 	}
@@ -81,7 +80,7 @@ func TestDailySummaryAcrossClockChange(t *testing.T) {
 		insertFixture(t, w, r)
 	}
 	d := newTestDerived(t, filepath.Join(t.TempDir(), "derived.db"))
-	if err := rebuildDerived(context.Background(), w, d); err != nil {
+	if err := rebuildDerived(context.Background(), w, d, helsinkiZone(t)); err != nil {
 		t.Fatalf("rebuild: %v", err)
 	}
 
@@ -120,7 +119,7 @@ func TestRebuildAfterDeletingDerivedFile(t *testing.T) {
 	insertFixture(t, w, fixtureRow{utcAt(6, 1, 9, 0), 10, 0, 90, 1, 50})
 	path := filepath.Join(t.TempDir(), "derived.db")
 
-	d, err := openDerivedDB(path)
+	d, err := openDerivedDB(path, helsinkiZone(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,7 +129,7 @@ func TestRebuildAfterDeletingDerivedFile(t *testing.T) {
 	}
 
 	d = newTestDerived(t, path)
-	if err := rebuildDerived(context.Background(), w, d); err != nil {
+	if err := rebuildDerived(context.Background(), w, d, helsinkiZone(t)); err != nil {
 		t.Fatalf("rebuild: %v", err)
 	}
 	if s := readSummary(t, d, "2026-06-01"); s.rows != 1 || s.tempMean != 10 {
@@ -143,12 +142,12 @@ func TestRefreshRecomputesLastTwoDays(t *testing.T) {
 	insertFixture(t, w, fixtureRow{utcAt(6, 1, 9, 0), 10, 0, 90, 1, 50})
 	insertFixture(t, w, fixtureRow{utcAt(6, 2, 9, 0), 20, 0, 90, 1, 50})
 	d := newTestDerived(t, filepath.Join(t.TempDir(), "derived.db"))
-	if err := rebuildDerived(context.Background(), w, d); err != nil {
+	if err := rebuildDerived(context.Background(), w, d, helsinkiZone(t)); err != nil {
 		t.Fatal(err)
 	}
 
 	insertFixture(t, w, fixtureRow{utcAt(6, 2, 10, 0), 30, 0, 90, 1, 50})
-	if err := refreshDays(context.Background(), w, d, recentDaysAt(utcAt(6, 2, 10, 5))); err != nil {
+	if err := refreshDays(context.Background(), w, d, recentDaysAt(helsinkiZone(t), utcAt(6, 2, 10, 5))); err != nil {
 		t.Fatal(err)
 	}
 	if s := readSummary(t, d, "2026-06-02"); s.rows != 2 || s.tempMax != 30 {
@@ -195,11 +194,11 @@ func TestFullDayIsNotFlagged(t *testing.T) {
 }
 
 func TestShortDayExpectsFewerRows(t *testing.T) {
-	short := helsinki.DayOf(2026, time.March, 29) // 23 hours: 276 rows expected, 80 % is 220.8
+	short := helsinkiZone(t).DayOf(2026, time.March, 29) // 23 hours: 276 rows expected, 80 % is 220.8
 	if isIncomplete(short, 221) || !isIncomplete(short, 220) {
 		t.Errorf("23 hour day threshold is not 221 rows")
 	}
-	long := helsinki.DayOf(2026, time.October, 25) // 25 hours: 300 rows expected, 80 % is 240
+	long := helsinkiZone(t).DayOf(2026, time.October, 25) // 25 hours: 300 rows expected, 80 % is 240
 	if isIncomplete(long, 240) || !isIncomplete(long, 239) {
 		t.Errorf("25 hour day threshold is not 240 rows")
 	}

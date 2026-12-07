@@ -22,6 +22,6 @@ export default defineConfig(({ mode }) => {
             react(),
             installable(path.resolve(import.meta.dirname, "src/tokens.css")),
         ],
-        test: { environment: "node" },
+        test: { environment: "node", setupFiles: ["src/testSetup.ts"] },
     };
 });

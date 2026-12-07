@@ -9,7 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"saa-asema/api/helsinki"
+	"saa-asema/api/localday"
 )
 
 // metaMeasures maps each measure name in the API to the weather column that holds it.
@@ -48,7 +48,7 @@ func metaQuery() string {
 	return "SELECT MIN(date_utc), MAX(date_utc), COUNT(*), " + strings.Join(cols, ", ") + " FROM weather"
 }
 
-func getMeta(ctx context.Context, db *sql.DB) (*MetaDto, error) {
+func getMeta(ctx context.Context, db *sql.DB, zone localday.Zone) (*MetaDto, error) {
 	var first, last sql.NullInt64
 	var count int64
 	present := make([]int64, len(metaMeasures))
@@ -61,7 +61,7 @@ func getMeta(ctx context.Context, db *sql.DB) (*MetaDto, error) {
 		return nil, err
 	}
 
-	meta := &MetaDto{Count: count, Measures: []string{}, TimeZone: helsinki.ZoneName}
+	meta := &MetaDto{Count: count, Measures: []string{}, TimeZone: zone.Name()}
 	if first.Valid {
 		t := time.UnixMilli(first.Int64).UTC()
 		meta.First = &t
@@ -78,9 +78,9 @@ func getMeta(ctx context.Context, db *sql.DB) (*MetaDto, error) {
 	return meta, nil
 }
 
-func handleMeta(db *sql.DB) gin.HandlerFunc {
+func handleMeta(db *sql.DB, zone localday.Zone) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		meta, err := getMeta(c.Request.Context(), db)
+		meta, err := getMeta(c.Request.Context(), db, zone)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"message": "Internal server error"})
 			return

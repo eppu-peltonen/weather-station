@@ -2,7 +2,7 @@
 // The figures are the yearly report's months, which are built like the monthly report.
 import type { HeatSpec } from "../chart/types";
 import { monthTitle } from "../reports/calendarMonth";
-import { type PeriodReportDto, rainTotalOf } from "../reports/month";
+import { type PeriodReportDto, rainTotalOf } from "../reports/period";
 import { strings } from "../strings";
 
 /** What this chart reads of /api/reports/year. */
