@@ -217,6 +217,7 @@ export const strings = {
     compare: {
         month: "Kuukausi",
         temperature: (month: string) => `Päivän keskilämpötila, ${month}`,
+        cumulativeRain: "Kertynyt sade vuosittain",
     },
     reports: {
         months: [
