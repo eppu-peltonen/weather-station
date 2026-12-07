@@ -19,7 +19,7 @@ import (
 func newRebuiltDerived(t *testing.T, weather *sql.DB) *sql.DB {
 	t.Helper()
 	d := newTestDerived(t, filepath.Join(t.TempDir(), "derived.db"))
-	if err := rebuildDerived(context.Background(), weather, d); err != nil {
+	if err := rebuildDerived(context.Background(), weather, d, helsinkiZone(t)); err != nil {
 		t.Fatalf("rebuild: %v", err)
 	}
 	return d
@@ -29,7 +29,7 @@ func getJSON(t *testing.T, path string, q url.Values, weather *sql.DB, out any) 
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	registerRoutes(r, weather, newRebuiltDerived(t, weather), &Config{JWTSecret: metaTestSecret})
+	registerRoutes(r, weather, newRebuiltDerived(t, weather), &Config{JWTSecret: metaTestSecret, Zone: helsinkiZone(t)})
 	req := httptest.NewRequest(http.MethodGet, path+"?"+q.Encode(), nil)
 	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{"sub": "tester"}).SignedString([]byte(metaTestSecret))
 	if err != nil {
@@ -75,7 +75,7 @@ func TestAutoNeverExceedsBucketLimit(t *testing.T) {
 	for _, days := range []int{1, 3, 4, 45, 46, 400, 1095, 1096, 3000, 36500} {
 		to := from.AddDate(0, 0, days)
 		b := autoBucket(from, to)
-		if n := bucketCount(b, from, to); n > maxSeriesBuckets {
+		if n := bucketCount(seriesRequest{Bucket: b, From: from, To: to, Zone: helsinkiZone(t)}); n > maxSeriesBuckets {
 			t.Errorf("%d days: %s gives %d buckets", days, b, n)
 		}
 	}
@@ -176,7 +176,7 @@ func TestSeriesMonthLimitDoesNotAdviseAuto(t *testing.T) {
 	q := url.Values{"from": {"1800-01-01T00:00:00Z"}, "to": {"2026-12-01T00:00:00Z"}, "bucket": {"auto"}}
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	registerRoutes(r, w, newRebuiltDerived(t, w), &Config{JWTSecret: metaTestSecret})
+	registerRoutes(r, w, newRebuiltDerived(t, w), &Config{JWTSecret: metaTestSecret, Zone: helsinkiZone(t)})
 	req := httptest.NewRequest(http.MethodGet, "/api/series?"+q.Encode(), nil)
 	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{"sub": "tester"}).SignedString([]byte(metaTestSecret))
 	if err != nil {

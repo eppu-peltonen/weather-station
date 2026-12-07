@@ -13,7 +13,7 @@ const isTotalPerBucket = (dto: HistorySeriesDto) =>
 /**
  * Rain in each bucket. Day and month buckets carry their own total. Raw and hour
  * buckets carry the station's running total for the day, so the rain in a bucket is
- * the rise since the bucket before it. A new Helsinki day starts from 0, so its first
+ * the rise since the bucket before it. A new station day starts from 0, so its first
  * bucket is the whole value; a fall within one day is a reset the timestamps don't show.
  * The first bucket and the one after a gap have nothing to compare with and stay empty.
  */

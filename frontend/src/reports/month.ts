@@ -22,7 +22,7 @@ export type MonthReportDto = PeriodReportDto & {
 
 const monthOf = (date: Date) => isoDayOf(date).slice(0, 7);
 
-/** The URL's month; unset is the current one in Helsinki. */
+/** The URL's month; unset is the current one in the station's zone. */
 export const resolveMonth = (search: ReportsSearch, now: Date) =>
     search.period ?? monthOf(now);
 

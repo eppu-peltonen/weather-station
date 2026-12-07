@@ -7,7 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"saa-asema/api/helsinki"
+	"saa-asema/api/localday"
 )
 
 // pressureChangeWindow is how far back the pressure change looks.
@@ -37,7 +37,7 @@ type CurrentDto struct {
 	AgeSeconds int64 `json:"age_seconds"`
 	// Values holds every measure of the newest record; a measure without a value is null.
 	Values map[string]*float64 `json:"values"`
-	// Today holds the extremes of each measure over the Helsinki local day of the newest record.
+	// Today holds the extremes of each measure over the station's local day of the newest record.
 	// Wind direction has no extremes, and today's rain total is values.rain, so neither is a key.
 	Today map[string]currentExtremes `json:"today"`
 	// RainMonth is this month's rain total from the newest record's monthly_rain_mm;
@@ -53,6 +53,8 @@ type CurrentDto struct {
 // currentInput is what buildCurrent decides from; the edge reads it from the database.
 type currentInput struct {
 	Now time.Time
+	// Day is the local day of the newest record.
+	Day localday.Day
 	// DaySamples are the records of the local day of the newest record, oldest first; never empty.
 	DaySamples []weatherSample
 	// PressureThen is the pressure about 3 hours before the newest record, nil when there is none.
@@ -73,7 +75,7 @@ func buildCurrent(in currentInput) CurrentDto {
 		LastRain:   in.LastRain,
 		RainMonth:  toDisplayUnit("rain", in.RainMonth),
 	}
-	summary := summarizeDay(helsinki.DayAt(newest.AtMs), in.DaySamples)
+	summary := summarizeDay(in.Day, in.DaySamples)
 	for i, m := range metaMeasures {
 		dto.Values[m.name] = toDisplayUnit(m.name, newest.Values[i])
 		if m.name == "wind_dir" || m.name == "rain" {
@@ -99,9 +101,9 @@ func toCurrentExtreme(e *extreme) *currentExtreme {
 	return &currentExtreme{Value: e.Value, At: time.UnixMilli(e.AtMs).UTC()}
 }
 
-func handleCurrent(db *sql.DB) gin.HandlerFunc {
+func handleCurrent(db *sql.DB, zone localday.Zone) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		in, err := loadCurrentInput(c.Request.Context(), db)
+		in, err := loadCurrentInput(c.Request.Context(), db, zone)
 		if err == errNoWeather {
 			c.JSON(http.StatusNotFound, gin.H{"message": "No weather data found: wait for the integration to store a record"})
 			return
