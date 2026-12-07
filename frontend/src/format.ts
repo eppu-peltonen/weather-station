@@ -28,6 +28,7 @@ const WEEKDAY_INDEX: Record<string, number> = {
 const partsFormat = new Intl.DateTimeFormat("en-GB", {
     timeZone: TIME_ZONE,
     weekday: "short",
+    year: "numeric",
     day: "numeric",
     month: "numeric",
     hour: "2-digit",
@@ -75,6 +76,11 @@ export function formatDate(date: Date): string {
     const p = dateParts(date);
     const weekday = WEEKDAYS[WEEKDAY_INDEX[p.weekday] ?? 0];
     return `${weekday} ${Number(p.day)}.${Number(p.month)}.`;
+}
+
+/** A date with its year, like `ti 2.12.2026`, in Europe/Helsinki. */
+export function formatDateWithYear(date: Date): string {
+    return `${formatDate(date)}${dateParts(date).year}`;
 }
 
 /** A time like `klo 14.00` in Europe/Helsinki. */

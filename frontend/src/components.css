@@ -189,3 +189,6 @@
 .message-dialog-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
 .message-body { overflow: auto; max-height: 18rem; white-space: pre-wrap; word-break: break-all; font-size: var(--text-14); }
 .history-indoor { display: inline-flex; align-items: center; gap: var(--space-2); margin-block-end: var(--space-4); }
+
+/* Raportit */
+.records-scope { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
