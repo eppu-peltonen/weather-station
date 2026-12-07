@@ -155,7 +155,8 @@ function whenOf(kind: Kind, record: RecordDto): When {
     return { text: `${dayText(from)}${time}`, from, to };
 }
 
-const valueText = (kind: Kind, value: number | undefined) =>
+/** A record's value with its unit; a missing one is a dash. */
+export const formatRecordValue = (kind: Kind, value: number | undefined) =>
     kind === "dry_spell"
         ? value === undefined
             ? formatNumber(null)
@@ -169,7 +170,7 @@ export const recordRows = (dto: RecordsDto): RecordRow[] =>
         return {
             key: kind,
             label: s.kinds[kind],
-            value: valueText(kind, record?.value),
+            value: formatRecordValue(kind, record?.value),
             when: record ? whenOf(kind, record) : null,
         };
     });
