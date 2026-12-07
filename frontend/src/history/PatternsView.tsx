@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "../api";
-import { Chart, type ChartState } from "../components/Chart";
+import { Chart } from "../components/Chart";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { strings } from "../strings";
+import { chartState } from "./chartState";
 import type { ChartContext } from "./HistoryCharts";
 import { HourByDayChart } from "./HourByDayChart";
 import {
@@ -41,23 +42,9 @@ export function PatternsView({
         queryFn: () => apiGet<DailyDto[]>(range ? dailyPath(range) : ""),
         enabled: range !== null,
     });
-    let state: ChartState = { status: "loading" };
-    if (daily.isError || chart.metaFailed) {
-        state = {
-            status: "error",
-            onRetry: () => {
-                if (chart.metaFailed) chart.onMetaRetry();
-                if (daily.isError) daily.refetch();
-            },
-        };
-    } else if (range && daily.data) {
-        state = {
-            status: "ready",
-            spec: calendarSpec(daily.data, range, measure),
-        };
-    } else if (chart.windowKnown && range === null) {
-        state = { status: "ready", spec: calendarSpec([], NO_DAYS, measure) };
-    }
+    const state = chartState(chart, daily, [], (days) =>
+        calendarSpec(days, range ?? NO_DAYS, measure),
+    );
     return (
         <>
             <SegmentedControl<PatternMeasure>
