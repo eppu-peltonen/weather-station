@@ -1,7 +1,7 @@
 // From hourly buckets upward a chart is a mean line inside a min-to-max band.
 import type { BandSpec } from "../chart/types";
-import type { Measure } from "../tokens";
 import { strings } from "../strings";
+import type { Measure } from "../tokens";
 import { bucketMs } from "./range";
 import { type HistorySeriesDto, seriesPoints } from "./series";
 

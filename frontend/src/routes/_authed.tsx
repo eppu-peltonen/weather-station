@@ -7,7 +7,7 @@ import { loadStationZone } from "../meta";
 const Shell = () => (
     <>
         <Navigation />
-        <main className="container page">
+        <main className="page">
             <Outlet />
         </main>
     </>

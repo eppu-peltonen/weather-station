@@ -15,7 +15,7 @@ export type Point = readonly [time: number, value: number | null];
 
 export type Series = {
     name: string;
-    /** "coverage" counts received data, not weather, and is drawn in neutral ink. */
+    /** "coverage" counts received data, not weather, and is drawn in the neutral on-surface-variant colour. */
     measure: Measure | "coverage";
     points: readonly Point[];
     /** A thinner line, for a measure drawn beside its main series. */
@@ -79,7 +79,7 @@ export type BandSpec = Common & {
 /** Cells are [column, row, value]; a missing cell is left empty. */
 export type HeatSpec = Common & {
     kind: "heat";
-    /** "temperature" is blue to red centred on 0; the others run from paper to that measure's colour. */
+    /** "temperature" is blue to red centred on 0; the others run from the surface to that measure's colour. */
     scale: "temperature" | "rain" | "wind";
     columns: readonly string[];
     rows: readonly string[];
@@ -105,16 +105,20 @@ export type ChartSpec = LineSpec | BandSpec | HeatSpec | RoseSpec;
 
 /** Everything the charts take from the design tokens, read once per theme. */
 export type Palette = {
-    paper: string;
-    raised: string;
-    ink: string;
-    muted: string;
-    hairline: string;
+    surface: string;
+    surfaceContainer: string;
+    onSurface: string;
+    onSurfaceVariant: string;
+    outlineVariant: string;
     measures: Record<Measure, string>;
     heat: { cold: string; neutral: string; hot: string };
     fontSans: string;
-    text12: number;
-    text14: number;
+    bodySmall: number;
+    bodyMedium: number;
+    /** Corner radius of the tooltip, in px. */
+    shapeMedium: number;
+    /** The tooltip's shadow, a CSS box-shadow. */
+    elevation: string;
     /** From this container width, lines are labelled directly. */
     labelWidth: number;
 };

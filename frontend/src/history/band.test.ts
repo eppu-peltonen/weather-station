@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { breakGaps } from "../chart/gaps";
-import { bandOption } from "../chart/timeOption";
 import { palette } from "../chart/testPalette";
+import { bandOption } from "../chart/timeOption";
 import { humiditySpec } from "./humidity";
 import { pressureSpec } from "./pressure";
 import type { HistorySeriesDto } from "./series";
@@ -55,7 +55,10 @@ describe("bands from hourly buckets upward", () => {
             height: "tall",
             wide: true,
         });
-        const mean = option.series[2].data as unknown as [number, number | null][];
+        const mean = option.series[2].data as unknown as [
+            number,
+            number | null,
+        ][];
         expect(mean.some(([, v]) => v === null)).toBe(true);
     });
 });

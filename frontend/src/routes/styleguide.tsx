@@ -4,10 +4,12 @@ import { ComponentSamples } from "../components/ComponentSamples";
 import { Navigation } from "../components/Navigation";
 import { strings } from "../strings";
 import {
-    colourTokens,
+    colourRoles,
+    elevationLevels,
     shapeTokens,
     spacingTokens,
-    textTokens,
+    statuses,
+    typeRoles,
 } from "../tokens";
 
 const themes = ["light", "dark"] as const;
@@ -16,32 +18,64 @@ const v = (name: string) => `var(--${name})`;
 
 const Colours = () => (
     <div className="sg-grid">
-        {colourTokens.map((name) => (
-            <div key={name} className="sg-swatch">
-                <span style={{ background: v(name) }} className="sg-chip" />
-                --{name}
+        {colourRoles.map(({ role, on }) => (
+            <div
+                key={role}
+                className="sg-role"
+                style={
+                    on
+                        ? { background: v(role), color: v(on) }
+                        : { borderColor: v(role) }
+                }
+            >
+                --{role}
+                {on && (
+                    <>
+                        <br />
+                        --{on}
+                    </>
+                )}
             </div>
         ))}
     </div>
 );
 
-const Faces = () => (
-    <>
-        <p className="sg-hand" style={{ fontSize: v("text-48") }}>
-            {sample}
-        </p>
-        <p className="sg-tabular">{sample}</p>
-        <p className="sg-tabular">1 111,11 / 8 888,88 °C</p>
-    </>
+const Status = () => (
+    <div className="sg-grid">
+        {Object.entries(statuses).map(([name, s]) => (
+            <div key={name}>
+                <p style={{ color: v(s.text) }}>--{s.text}</p>
+                <p
+                    className="sg-role"
+                    style={{
+                        background: v(s.container),
+                        color: v(`on-${s.container}`),
+                    }}
+                >
+                    {name}: Hälytys
+                </p>
+            </div>
+        ))}
+    </div>
 );
 
 const Type = () => (
     <>
-        {textTokens.map((name) => (
-            <p key={name} style={{ fontSize: v(name) }}>
-                --{name} Säätila
+        {typeRoles.map((role) => (
+            <p
+                key={role}
+                className="sg-type"
+                style={{
+                    fontSize: v(`${role}-size`),
+                    lineHeight: v(`${role}-line-height`),
+                    fontWeight: v(`${role}-weight`),
+                }}
+            >
+                <span className="sg-type-name">--{role}</span>
+                Säätila 1 234,5
             </p>
         ))}
+        <p>{sample}</p>
     </>
 );
 
@@ -70,16 +104,19 @@ const Shapes = () => (
     </div>
 );
 
-const Status = () => (
+const Elevations = () => (
     <div className="sg-grid">
-        {(["good", "warning", "danger"] as const).map((s) => (
-            <p
-                key={s}
-                className="sg-shape"
-                style={{ background: v(`${s}-fill`), color: v(`${s}-text`) }}
+        {elevationLevels.map((n) => (
+            <div
+                key={n}
+                className="sg-elevation"
+                style={{
+                    background: v(`elevation-${n}-surface`),
+                    boxShadow: v(`elevation-${n}`),
+                }}
             >
-                {s}: Hälytys
-            </p>
+                --elevation-{n}
+            </div>
         ))}
     </div>
 );
@@ -92,12 +129,13 @@ const Panel = ({ theme }: { theme: (typeof themes)[number] }) => (
         <h3>{strings.styleguide.state}</h3>
         <Status />
         <h3>{strings.styleguide.fonts}</h3>
-        <Faces />
         <Type />
         <h3>{strings.styleguide.spacing}</h3>
         <Spacing />
         <h3>{strings.styleguide.shapes}</h3>
         <Shapes />
+        <h3>{strings.styleguide.elevation}</h3>
+        <Elevations />
         <ComponentSamples />
         <ChartSamples />
     </section>

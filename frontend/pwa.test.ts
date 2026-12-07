@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { manifest, paperColours } from "./pwa";
+import { manifest, surfaceColours } from "./pwa";
 
-describe("paperColours", () => {
+describe("surfaceColours", () => {
     it("reads both themes from the token", () => {
         expect(
-            paperColours("--paper: light-dark(#faf7f0, #1e1f22);"),
+            surfaceColours("--surface: light-dark(#faf7f0, #1e1f22);"),
         ).toEqual({ light: "#faf7f0", dark: "#1e1f22" });
     });
 
     it("says what to restore when the token is gone", () => {
-        expect(() => paperColours("")).toThrow(/--paper/);
+        expect(() => surfaceColours("")).toThrow(/--surface/);
     });
 });
 

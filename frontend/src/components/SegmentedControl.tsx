@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { Icon } from "./Icon";
 
 export type Segment<T extends string> = { value: T; label: string };
 
@@ -26,7 +27,10 @@ export const SegmentedControl = <T extends string>({
                         checked={s.value === value}
                         onChange={() => onChange(s.value)}
                     />
-                    <span>{s.label}</span>
+                    <span>
+                        {s.value === value && <Icon name="check" />}
+                        {s.label}
+                    </span>
                 </label>
             ))}
         </fieldset>

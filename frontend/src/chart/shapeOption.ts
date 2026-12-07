@@ -12,7 +12,7 @@ const ROSE_FAINTEST = 0.25;
 const scaleColours = (spec: HeatSpec, p: Palette) =>
     spec.scale === "temperature"
         ? [p.heat.cold, p.heat.neutral, p.heat.hot]
-        : [p.paper, p.measures[spec.scale]];
+        : [p.surface, p.measures[spec.scale]];
 
 const HATCH_ANGLE = Math.PI / 4;
 
@@ -22,7 +22,7 @@ const hatch = (p: Palette) => ({
     dashArrayX: [1, 0],
     dashArrayY: [2, 3],
     rotation: HATCH_ANGLE,
-    color: p.ink,
+    color: p.onSurface,
 });
 
 const heatData = (spec: HeatSpec, p: Palette) => {
@@ -44,11 +44,11 @@ const cellText = (
         ? `${spec.cellName(column, row)}: <b>${formatValue(value, spec.unit)}</b>`
         : `${spec.rows[row]} ${spec.columns[column]}: <b>${formatNumber(value)}</b>`;
 
-/** A halo of paper keeps the ink readable on every colour of the scale. */
+/** A halo of surface keeps the text readable on every colour of the scale. */
 const valueLabel = (spec: HeatSpec, p: Palette) => ({
     show: true,
-    color: p.ink,
-    textBorderColor: p.paper,
+    color: p.onSurface,
+    textBorderColor: p.surface,
     textBorderWidth: 2,
     formatter: (item: { value: [number, number, number] }) =>
         formatNumber(item.value[2], decimalsOf(spec.unit)),
@@ -121,7 +121,7 @@ const petalText = (spec: RoseSpec, direction: number) =>
 const classColour = (spec: RoseSpec, p: Palette, index: number) => {
     const step = index / Math.max(spec.classes.length - 1, 1);
     return mix(
-        p.paper,
+        p.surface,
         p.measures[spec.measure],
         ROSE_FAINTEST + (1 - ROSE_FAINTEST) * step,
     );

@@ -136,7 +136,7 @@ describe("calendar heat map", () => {
 
     it("draws the gust scale in the wind colour", () => {
         expect(plain("gust").visualMap.inRange.color).toEqual([
-            palette.paper,
+            palette.surface,
             palette.measures.wind,
         ]);
     });

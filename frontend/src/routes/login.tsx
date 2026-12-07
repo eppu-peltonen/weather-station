@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { login, meQueryKey } from "../auth";
+import { AppBar } from "../components/AppBar";
 import { strings } from "../strings";
 
 const Login = () => {
@@ -28,62 +29,50 @@ const Login = () => {
     };
 
     return (
-        <main className="container container-sm" style={{ paddingTop: "4rem" }}>
-            <div className="row">
-                <div className="col">
+        <>
+            <AppBar />
+            <main className="login">
+                <form className="card card-outlined" onSubmit={handleSubmit}>
                     <h2>{strings.login.title}</h2>
-                    <form onSubmit={handleSubmit}>
-                        <div className="form-group">
-                            <label htmlFor="username">
-                                {strings.login.username}
-                            </label>
-                            <input
-                                id="username"
-                                type="text"
-                                className="input-block"
-                                autoComplete="username"
-                                value={username}
-                                onChange={(e) => setUsername(e.target.value)}
-                                disabled={loading}
-                                required
-                            />
-                        </div>
-                        <div className="form-group">
-                            <label htmlFor="password">
-                                {strings.login.password}
-                            </label>
-                            <input
-                                id="password"
-                                type="password"
-                                className="input-block"
-                                autoComplete="current-password"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                disabled={loading}
-                                required
-                            />
-                        </div>
-                        {error && (
-                            <p
-                                className="text-error"
-                                style={{ marginBottom: "1rem" }}
-                            >
-                                {error}
-                            </p>
-                        )}
-                        <button
-                            type="submit"
-                            className="paper-btn btn-primary btn-large"
+                    <label className="field">
+                        {strings.login.username}
+                        <input
+                            type="text"
+                            autoComplete="username"
+                            value={username}
+                            onChange={(e) => setUsername(e.target.value)}
                             disabled={loading}
-                        >
-                            {loading
-                                ? strings.login.submitting
-                                : strings.login.submit}
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </main>
+                            required
+                        />
+                    </label>
+                    <label className="field">
+                        {strings.login.password}
+                        <input
+                            type="password"
+                            autoComplete="current-password"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            disabled={loading}
+                            required
+                        />
+                    </label>
+                    {error && (
+                        <p className="login-error" role="alert">
+                            {error}
+                        </p>
+                    )}
+                    <button
+                        type="submit"
+                        className="btn btn-primary"
+                        disabled={loading}
+                    >
+                        {loading
+                            ? strings.login.submitting
+                            : strings.login.submit}
+                    </button>
+                </form>
+            </main>
+        </>
     );
 };
 

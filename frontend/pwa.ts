@@ -1,29 +1,29 @@
 import { readFileSync } from "node:fs";
 import type { Plugin } from "vite";
 
-type Paper = { light: string; dark: string };
+type Surface = { light: string; dark: string };
 
 // The page colour in both themes, read from the token the app paints with.
-export const paperColours = (tokensCss: string): Paper => {
+export const surfaceColours = (tokensCss: string): Surface => {
     const match = tokensCss.match(
-        /--paper:\s*light-dark\((#\w{6}),\s*(#\w{6})\)/,
+        /--surface:\s*light-dark\((#\w{6}),\s*(#\w{6})\)/,
     );
     if (!match) {
         throw Error(
-            "--paper is not a light-dark() colour in src/tokens.css: restore it so the manifest and theme colour can read it",
+            "--surface is not a light-dark() colour in src/tokens.css: restore it so the manifest and theme colour can read it",
         );
     }
     return { light: match[1], dark: match[2] };
 };
 
-export const manifest = (paper: Paper) => ({
+export const manifest = (surface: Surface) => ({
     name: "Sääasema",
     short_name: "Sääasema",
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: paper.light,
-    theme_color: paper.light,
+    background_color: surface.light,
+    theme_color: surface.light,
     icons: [
         { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
         { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
@@ -36,12 +36,12 @@ export const manifest = (paper: Paper) => ({
     ],
 });
 
-const themeColourTags = (paper: Paper) => [
+const themeColourTags = (surface: Surface) => [
     {
         tag: "meta",
         attrs: {
             name: "theme-color",
-            content: paper.light,
+            content: surface.light,
             media: "(prefers-color-scheme: light)",
         },
         injectTo: "head" as const,
@@ -50,7 +50,7 @@ const themeColourTags = (paper: Paper) => [
         tag: "meta",
         attrs: {
             name: "theme-color",
-            content: paper.dark,
+            content: surface.dark,
             media: "(prefers-color-scheme: dark)",
         },
         injectTo: "head" as const,
@@ -62,8 +62,8 @@ const MANIFEST_PATH = "/manifest.webmanifest";
 // Serves the web app manifest and puts the theme colours in the page, both
 // taken from tokens.css so the colours are written down once.
 export const installable = (tokensPath: string): Plugin => {
-    const paper = () => paperColours(readFileSync(tokensPath, "utf8"));
-    const body = () => JSON.stringify(manifest(paper()), null, 2);
+    const surface = () => surfaceColours(readFileSync(tokensPath, "utf8"));
+    const body = () => JSON.stringify(manifest(surface()), null, 2);
     return {
         name: "installable",
         configureServer(server) {
@@ -86,7 +86,7 @@ export const installable = (tokensPath: string): Plugin => {
                     attrs: { rel: "manifest", href: MANIFEST_PATH },
                     injectTo: "head" as const,
                 },
-                ...themeColourTags(paper()),
+                ...themeColourTags(surface()),
             ];
         },
     };
