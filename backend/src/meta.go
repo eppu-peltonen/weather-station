@@ -13,21 +13,25 @@ import (
 )
 
 // metaMeasures maps each measure name in the API to the weather column that holds it.
-// Both sides are fixed here, so the column names are safe to put into SQL.
-var metaMeasures = []struct{ name, column string }{
-	{"temp_c", "temp_c"},
-	{"humidity", "humidity"},
-	{"temp_in_c", "temp_in_c"},
-	{"humidity_in", "humidity_in"},
-	{"wind_speed", "wind_speed_kph"},
-	{"wind_gust", "wind_gust_kph"},
-	{"wind_dir", "wind_dir"},
-	{"uv", "uv"},
-	{"solar_radiation", "solar_radiation"},
-	{"rain", "daily_rain_mm"},
-	{"pressure", "barom_rel_in"},
-	{"feels_like", "feels_like"},
-	{"dew_point", "dew_point"},
+// Both sides are fixed here, so the column names are safe to put into SQL. A private measure
+// is read from inside the home, and only a signed-in audience sees it (see audience.sees).
+var metaMeasures = []struct {
+	name, column string
+	private      bool
+}{
+	{"temp_c", "temp_c", false},
+	{"humidity", "humidity", false},
+	{"temp_in_c", "temp_in_c", true},
+	{"humidity_in", "humidity_in", true},
+	{"wind_speed", "wind_speed_kph", false},
+	{"wind_gust", "wind_gust_kph", false},
+	{"wind_dir", "wind_dir", false},
+	{"uv", "uv", false},
+	{"solar_radiation", "solar_radiation", false},
+	{"rain", "daily_rain_mm", false},
+	{"pressure", "barom_rel_in", false},
+	{"feels_like", "feels_like", false},
+	{"dew_point", "dew_point", false},
 }
 
 // MetaDto describes what history the weather table holds.
@@ -48,7 +52,8 @@ func metaQuery() string {
 	return "SELECT MIN(date_utc), MAX(date_utc), COUNT(*), " + strings.Join(cols, ", ") + " FROM weather"
 }
 
-func getMeta(ctx context.Context, db *sql.DB, zone localday.Zone) (*MetaDto, error) {
+// getMeta lists only the measures the audience may read.
+func getMeta(ctx context.Context, db *sql.DB, zone localday.Zone, a audience) (*MetaDto, error) {
 	var first, last sql.NullInt64
 	var count int64
 	present := make([]int64, len(metaMeasures))
@@ -71,7 +76,7 @@ func getMeta(ctx context.Context, db *sql.DB, zone localday.Zone) (*MetaDto, err
 		meta.Last = &t
 	}
 	for i, m := range metaMeasures {
-		if present[i] != 0 {
+		if present[i] != 0 && a.sees(m.name) {
 			meta.Measures = append(meta.Measures, m.name)
 		}
 	}
@@ -80,7 +85,7 @@ func getMeta(ctx context.Context, db *sql.DB, zone localday.Zone) (*MetaDto, err
 
 func handleMeta(db *sql.DB, zone localday.Zone) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		meta, err := getMeta(c.Request.Context(), db, zone)
+		meta, err := getMeta(c.Request.Context(), db, zone, audienceOf(c))
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"message": "Internal server error"})
 			return

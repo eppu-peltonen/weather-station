@@ -113,6 +113,9 @@ func handleCurrent(db *sql.DB, zone localday.Zone) gin.HandlerFunc {
 			return
 		}
 		in.Now = time.Now()
-		c.JSON(http.StatusOK, buildCurrent(in))
+		dto := buildCurrent(in)
+		dropUnseen(dto.Values, audienceOf(c))
+		dropUnseen(dto.Today, audienceOf(c))
+		c.JSON(http.StatusOK, dto)
 	}
 }

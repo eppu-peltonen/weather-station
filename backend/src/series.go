@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -44,13 +45,14 @@ type SeriesDto struct {
 }
 
 // parseSeriesRequest validates the query values; every error says how to fix the request.
-func parseSeriesRequest(zone localday.Zone, from, to, fields, bucket string) (seriesRequest, error) {
-	req := seriesRequest{Bucket: seriesBucket(bucket), Zone: zone}
+// A field the audience may not read is refused like an unknown one.
+func parseSeriesRequest(zone localday.Zone, a audience, q url.Values) (seriesRequest, error) {
+	req := seriesRequest{Bucket: seriesBucket(q.Get("bucket")), Zone: zone}
 	if !req.Bucket.valid() {
-		return req, fmt.Errorf("bucket %q is not supported: use raw, hour, day, month or auto", bucket)
+		return req, fmt.Errorf("bucket %q is not supported: use raw, hour, day, month or auto", q.Get("bucket"))
 	}
 	var err error
-	if req.From, req.To, err = parseTimeRange(from, to); err != nil {
+	if req.From, req.To, err = parseTimeRange(q.Get("from"), q.Get("to")); err != nil {
 		return req, err
 	}
 	if req.Bucket == bucketAuto {
@@ -59,7 +61,7 @@ func parseSeriesRequest(zone localday.Zone, from, to, fields, bucket string) (se
 	if bucketCount(req) > maxSeriesBuckets {
 		return req, tooLongError(req.Bucket)
 	}
-	if req.Fields, err = parseSeriesFields(fields); err != nil {
+	if req.Fields, err = parseSeriesFields(q.Get("fields"), a); err != nil {
 		return req, err
 	}
 	return req, nil
@@ -76,11 +78,13 @@ func tooLongError(b seriesBucket) error {
 	return fmt.Errorf("range is too long for bucket %s: the longest range is %s (%d buckets); ask for a shorter range or use a coarser bucket", b, max, maxSeriesBuckets)
 }
 
-func parseSeriesFields(fields string) ([]string, error) {
+func parseSeriesFields(fields string, a audience) ([]string, error) {
 	if fields == "" {
-		names := make([]string, len(metaMeasures))
-		for i, m := range metaMeasures {
-			names[i] = m.name
+		var names []string
+		for _, m := range metaMeasures {
+			if a.sees(m.name) {
+				names = append(names, m.name)
+			}
 		}
 		return names, nil
 	}
@@ -91,7 +95,7 @@ func parseSeriesFields(fields string) ([]string, error) {
 			continue
 		}
 		seen[name] = true
-		if _, ok := seriesColumn(name); !ok {
+		if _, ok := seriesColumn(name); !ok || !a.sees(name) {
 			return nil, fmt.Errorf("field %q is unknown: use names from /api/meta measures", name)
 		}
 		names = append(names, name)
@@ -132,7 +136,7 @@ func vectorMeanDegrees(sinMean, cosMean *float64) *float64 {
 // handleSeries reads raw and hour buckets from the weather table, day and month buckets from the derived store.
 func handleSeries(db, derived *sql.DB, zone localday.Zone) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		req, err := parseSeriesRequest(zone, c.Query("from"), c.Query("to"), c.Query("fields"), c.Query("bucket"))
+		req, err := parseSeriesRequest(zone, audienceOf(c), c.Request.URL.Query())
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 			return

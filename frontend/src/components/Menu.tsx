@@ -1,17 +1,20 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
-import { logout } from "../auth";
+import { logout, sessionQuery } from "../auth";
 import { strings } from "../strings";
+import { type MenuEntry, menuEntries } from "./menuEntries";
 
-/** Small menu behind a button: Sanomat and logout. Escape closes it. */
+/** Small menu behind a button: login for a visitor; Sanomat and logout when signed in. Escape closes it. */
 export const Menu = () => {
     const [open, setOpen] = useState(false);
     const id = useId();
     const root = useRef<HTMLDivElement>(null);
     const button = useRef<HTMLButtonElement>(null);
     const navigate = useNavigate();
+    const location = useLocation();
     const queryClient = useQueryClient();
+    const session = useQuery(sessionQuery);
 
     useEffect(() => {
         if (!open) {
@@ -40,7 +43,34 @@ export const Menu = () => {
     const signOut = async () => {
         await logout();
         queryClient.clear();
-        navigate({ to: "/login" });
+        navigate({ to: "/" });
+    };
+
+    const entry = (e: MenuEntry) => {
+        switch (e) {
+            case "login":
+                return (
+                    <Link
+                        to="/login"
+                        search={{ from: location.href }}
+                        onClick={() => setOpen(false)}
+                    >
+                        {strings.nav.login}
+                    </Link>
+                );
+            case "messages":
+                return (
+                    <Link to="/sanomat" onClick={() => setOpen(false)}>
+                        {strings.nav.messages}
+                    </Link>
+                );
+            case "logout":
+                return (
+                    <button type="button" onClick={signOut}>
+                        {strings.nav.logout}
+                    </button>
+                );
+        }
     };
 
     return (
@@ -57,16 +87,9 @@ export const Menu = () => {
             </button>
             {open && (
                 <ul id={id} className="menu-list">
-                    <li>
-                        <Link to="/sanomat" onClick={() => setOpen(false)}>
-                            {strings.nav.messages}
-                        </Link>
-                    </li>
-                    <li>
-                        <button type="button" onClick={signOut}>
-                            {strings.nav.logout}
-                        </button>
-                    </li>
+                    {menuEntries(session.data).map((e) => (
+                        <li key={e}>{entry(e)}</li>
+                    ))}
                 </ul>
             )}
         </div>

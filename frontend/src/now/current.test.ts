@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildNow, type CurrentDto, formatSpan } from "./current";
+import { metaHasIndoor } from "../meta";
+import { buildNow, type CurrentDto, formatSpan, sparkFields } from "./current";
 
 const dto = (
     values: Record<string, number | null>,
@@ -43,6 +44,25 @@ describe("buildNow", () => {
             "rain",
             "rainMonth",
         ]);
+    });
+    it("has no indoor tile when /api/meta lists no indoor reading", () => {
+        const keys = buildNow(dto({}), 0, null, false).tiles.map((t) => t.key);
+        expect(keys).not.toContain("indoor");
+        expect(keys).toHaveLength(5);
+    });
+});
+
+describe("sparkFields", () => {
+    it("asks for no indoor field when /api/meta lists none", () => {
+        const fields = sparkFields(metaHasIndoor(["temp_c", "humidity"]));
+        expect(fields).not.toContain("temp_in_c");
+        expect(fields).not.toContain("humidity_in");
+        expect(fields).toContain("humidity");
+    });
+    it("asks for indoor temperature when /api/meta lists it", () => {
+        expect(sparkFields(metaHasIndoor(["temp_c", "temp_in_c"]))).toContain(
+            "temp_in_c",
+        );
     });
 });
 

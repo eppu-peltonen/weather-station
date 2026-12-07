@@ -143,13 +143,6 @@ func TestSeriesRejectsBadInput(t *testing.T) {
 	}
 }
 
-func TestSeriesRequiresLogin(t *testing.T) {
-	start := time.Date(2026, 3, 4, 0, 0, 0, 0, time.UTC)
-	if w, _ := getSeriesResponse(t, newTestDB(t), false, seriesQuery(start, 1, "temp_c", "raw")); w.Code != http.StatusUnauthorized {
-		t.Errorf("status %d, want 401", w.Code)
-	}
-}
-
 // A year of rows, asking for the longest hourly range allowed, must stay quick.
 func TestSeriesHourlyOnYearFixtureIsFast(t *testing.T) {
 	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)

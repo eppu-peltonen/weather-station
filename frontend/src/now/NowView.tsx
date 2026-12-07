@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { ApiError, apiGet } from "../api";
 import { EmptyState, ErrorState, LoadingState } from "../components/States";
+import { metaHasIndoor, useMeta } from "../meta";
 import { strings } from "../strings";
-import { buildNow, type CurrentDto, SPARK_FIELDS } from "./current";
+import { buildNow, type CurrentDto, sparkFields } from "./current";
 import { NowTile } from "./NowTile";
 import { RecordNote } from "./RecordNote";
 import { lastDayQuery, type SeriesDto } from "./series";
@@ -15,13 +16,15 @@ export function NowView() {
         queryFn: () => apiGet<CurrentDto>("/current"),
         refetchInterval: REFRESH_MS,
     });
+    const meta = useMeta();
+    const indoor = metaHasIndoor(meta.data?.measures);
     const series = useQuery({
-        queryKey: ["series-24h", data?.date],
+        queryKey: ["series-24h", data?.date, indoor],
         queryFn: () =>
             apiGet<SeriesDto>(
-                lastDayQuery(new Date(data?.date ?? 0), SPARK_FIELDS),
+                lastDayQuery(new Date(data?.date ?? 0), sparkFields(indoor)),
             ),
-        enabled: !!data,
+        enabled: !!data && meta.isSuccess,
     });
     if (error instanceof ApiError && error.status === 404) {
         return (
@@ -36,7 +39,7 @@ export function NowView() {
     }
     if (!data) return <LoadingState />;
     const age = data.age_seconds + (Date.now() - dataUpdatedAt) / 1000;
-    const model = buildNow(data, age, series.data ?? null);
+    const model = buildNow(data, age, series.data ?? null, indoor);
     return (
         <>
             <div className="now-hero">
