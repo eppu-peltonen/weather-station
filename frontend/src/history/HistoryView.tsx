@@ -1,14 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
-import { apiGet } from "../api";
 import { Tabs } from "../components/Tabs";
+import { useMeta } from "../meta";
 import { strings } from "../strings";
 import { HistoryCharts } from "./HistoryCharts";
 import { IndoorToggle } from "./IndoorToggle";
 import { PatternsView } from "./PatternsView";
 import { RangeControls } from "./RangeControls";
-import { type HistorySearch, resolveWindow } from "./range";
+import { daySearch, type HistorySearch, resolveWindow } from "./range";
 
-type MetaDto = { first: string | null; measures: string[] };
 type TabKey = "historia" | "kuviot";
 
 const TABS = [
@@ -35,10 +33,7 @@ export function HistoryView({
             tab: search.tab,
             measure: search.measure,
         });
-    const meta = useQuery({
-        queryKey: ["meta"],
-        queryFn: () => apiGet<MetaDto>("/meta"),
-    });
+    const meta = useMeta();
     const first = meta.data?.first ? Date.parse(meta.data.first) : null;
     const window = resolveWindow(search, now, first);
     const chart = {
@@ -73,9 +68,7 @@ export function HistoryView({
                     onMeasure={(measure) => onSearch({ ...search, measure })}
                     onDay={(day) =>
                         onSearch({
-                            range: "custom",
-                            from: day,
-                            to: day,
+                            ...daySearch(day),
                             indoor: indoor ? true : undefined,
                         })
                     }

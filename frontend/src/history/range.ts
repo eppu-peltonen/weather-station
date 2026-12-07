@@ -145,6 +145,13 @@ export function step(
     };
 }
 
+/** The search that shows the days `from` to `to`, both inclusive; one day by default. */
+export const daySearch = (from: string, to = from): HistorySearch => ({
+    range: "custom",
+    from,
+    to,
+});
+
 /** The search for a button: a preset ending now, or custom over the last week. */
 export function selectRange(range: RangeKey, now: Date): HistorySearch {
     if (range !== "custom") return { range };
