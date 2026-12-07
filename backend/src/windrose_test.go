@@ -16,14 +16,14 @@ func TestWindroseFixture(t *testing.T) {
 		ms  float64
 		dir float64
 	}{
-		{3, 0},      // N, class 2-4
-		{3.5, 354},  // N (wraps), 2-4
-		{5, 90},     // E, 4-6
-		{12, 200},   // SSW, 10+
+		{3, 0},      // N, class 0.5-4
+		{3.5, 354},  // N (wraps), 0.5-4
+		{5, 90},     // E, 4-8
+		{12, 200},   // SSW, 8+
 		{0.2, 123},  // calm, direction ignored
 		{0, 0},      // calm
-		{1, 180},    // S, 0.5-2
-		{7.9, 11.2}, // N, 6-8
+		{1, 180},    // S, 0.5-4
+		{7.9, 11.2}, // N, 4-8
 	}
 	db := newTestDB(t, rows...)
 	for i, w := range winds {
@@ -45,7 +45,7 @@ func TestWindroseFixture(t *testing.T) {
 	if len(dto.Directions) != 16 || len(dto.Counts) != 16 || len(dto.SpeedClasses) != len(dto.Counts[0]) {
 		t.Fatalf("shape: %d directions, %d count rows, %d classes", len(dto.Directions), len(dto.Counts), len(dto.SpeedClasses))
 	}
-	want := map[[2]int]int{{0, 1}: 2, {4, 2}: 1, {9, 5}: 1, {8, 0}: 1, {0, 3}: 1}
+	want := map[[2]int]int{{0, 0}: 2, {4, 1}: 1, {9, 2}: 1, {8, 0}: 1, {0, 1}: 1}
 	for d, row := range dto.Counts {
 		for c, n := range row {
 			if n != want[[2]int{d, c}] {

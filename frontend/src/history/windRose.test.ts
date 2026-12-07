@@ -52,6 +52,40 @@ describe("wind rose", () => {
         expect(series[0].color).not.toBe(series[1].color);
     });
 
+    it("draws the API's three speed classes as three stacked series", () => {
+        const response: WindroseDto = {
+            directions: ["N", "SW"],
+            speed_classes: [
+                { from: 0.5, to: 4 },
+                { from: 4, to: 8 },
+                { from: 8, to: null },
+            ],
+            shares: [
+                [25, 0, 12.5],
+                [0, 25, 12.5],
+            ],
+            calm_share: 25,
+            total: 8,
+        };
+        const { series } = JSON.parse(JSON.stringify(option(response)));
+        expect(series.map((s: { name: string }) => s.name)).toEqual([
+            "0,5–4 m/s",
+            "4–8 m/s",
+            "vähintään 8 m/s",
+        ]);
+        expect(series.map((s: { data: number[] }) => s.data)).toEqual([
+            [25, 0],
+            [0, 25],
+            [12.5, 12.5],
+        ]);
+        expect(
+            new Set(series.map((s: { stack: string }) => s.stack)).size,
+        ).toBe(1);
+        expect(
+            new Set(series.map((s: { color: string }) => s.color)).size,
+        ).toBe(3);
+    });
+
     it("has petals that with the calm share make 100 %", () => {
         const petals = windRoseSpec(dto).classes.flatMap((c) => c.values);
         const total = petals.reduce((sum, v) => sum + v, dto.calm_share);
