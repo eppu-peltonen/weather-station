@@ -35,13 +35,16 @@ describe("summarize", () => {
         const text = summarize({
             kind: "rose",
             title: "Tuuli",
-            unit: "m/s",
+            unit: "%",
             measure: "wind",
             directions: ["P", "I"],
-            values: [1, 3],
+            classes: [
+                { name: "heikko", values: [1, 2] },
+                { name: "kova", values: [0, 1] },
+            ],
         });
         expect(text).not.toContain("Aikaväli");
-        expect(text).toContain("suurin 3,0 m/s");
+        expect(text).toContain("suurin 3,0 %");
     });
 });
 

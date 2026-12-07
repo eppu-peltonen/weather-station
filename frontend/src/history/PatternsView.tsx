@@ -17,6 +17,7 @@ import {
     PATTERN_MEASURES,
     type PatternMeasure,
 } from "./patterns";
+import { WindRoseChart } from "./WindRoseChart";
 
 const s = strings.history.patterns;
 const SEGMENTS = PATTERN_MEASURES.map((value) => ({
@@ -24,7 +25,10 @@ const SEGMENTS = PATTERN_MEASURES.map((value) => ({
     label: s.measures[value],
 }));
 
-/** The Kuviot tab: a calendar of the range with one cell per day; a tap opens that day. */
+/**
+ * The Kuviot tab: the range's wind rose, a calendar with one cell per day, where a tap opens
+ * that day, and the hour-by-day map.
+ */
 export function PatternsView({
     chart,
     measure = DEFAULT_PATTERN_MEASURE,
@@ -47,6 +51,7 @@ export function PatternsView({
     );
     return (
         <>
+            <WindRoseChart chart={chart} />
             <SegmentedControl<PatternMeasure>
                 label={s.measure}
                 segments={SEGMENTS}

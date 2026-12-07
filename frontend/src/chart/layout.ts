@@ -14,8 +14,10 @@ const EDGE = 4;
 
 export const isSparkline = (l: Layout) => l.height === "sparkline";
 
-const seriesCount = (spec: ChartSpec) =>
-    spec.kind === "line" || spec.kind === "bar" ? spec.series.length : 1;
+const seriesCount = (spec: ChartSpec) => {
+    if (spec.kind === "rose") return spec.classes.length;
+    return spec.kind === "line" || spec.kind === "bar" ? spec.series.length : 1;
+};
 
 /** Lines are labelled where there is room and listed in a legend otherwise. */
 export const labelsOnLines = (spec: ChartSpec, l: Layout) =>

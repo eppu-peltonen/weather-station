@@ -52,24 +52,25 @@ export const strings = {
         max: "Suurin",
         mean: "Keskiarvo",
         weekdays: ["Ma", "Ti", "Ke", "To", "Pe", "La", "Su"],
-        directions: [
-            "P",
-            "PKO",
-            "KO",
-            "IKO",
-            "I",
-            "IEL",
-            "EL",
-            "ELE",
-            "E",
-            "ELL",
-            "LL",
-            "LLU",
-            "L",
-            "LLK",
-            "LU",
-            "PLU",
-        ],
+    },
+    /** The 16 compass points, keyed by the API's codes, clockwise from north. */
+    compass: {
+        N: "P",
+        NNE: "PKO",
+        NE: "KO",
+        ENE: "IKO",
+        E: "I",
+        ESE: "IKA",
+        SE: "KA",
+        SSE: "EKA",
+        S: "E",
+        SSW: "ELO",
+        SW: "LO",
+        WSW: "LLO",
+        W: "L",
+        WNW: "LLU",
+        NW: "LU",
+        NNW: "PLU",
     },
     nav: {
         brand: "Sääasema",
@@ -170,6 +171,13 @@ export const strings = {
                 hint: (days: number) =>
                     `Tuntikeskilämpötilat, enintään ${days} viimeisintä päivää. Rivi on kellonaika, sarake päivä.`,
             },
+        },
+        windRose: {
+            title: "Tuuliruusu",
+            speedClass: (from: string, to: string | null) =>
+                to === null ? `vähintään ${from} m/s` : `${from}–${to} m/s`,
+            calm: (below: string, share: string) =>
+                `Tyyntä (alle ${below} m/s) ${share} havainnoista.`,
         },
         indoorToggle: "Näytä sisälämpötila ja -kosteus",
         temperature: {

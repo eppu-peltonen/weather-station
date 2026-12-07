@@ -1,5 +1,6 @@
 import { formatDate, formatNumber, formatTime, formatValue } from "../format";
 import { strings } from "../strings";
+import { petalTotals } from "./shapeOption";
 import type { ChartSpec, Point } from "./types";
 
 type Stats = { min: number; max: number; mean: number };
@@ -21,9 +22,7 @@ const entries = (spec: ChartSpec): Entry[] => {
     if (spec.kind === "line" || spec.kind === "bar") {
         for (const s of spec.series) {
             const stats = statsOf(values(s.points));
-            found.push(
-                stats && { name: s.name, stats, unitless: s.unitless },
-            );
+            found.push(stats && { name: s.name, stats, unitless: s.unitless });
         }
     } else if (spec.kind === "band") {
         const low = statsOf(values(spec.low));
@@ -46,7 +45,7 @@ const entries = (spec: ChartSpec): Entry[] => {
         );
         found.push(stats && { stats });
     } else if (spec.kind === "rose") {
-        const stats = statsOf(spec.values);
+        const stats = statsOf(petalTotals(spec));
         found.push(stats && { stats });
     }
     return found.filter((e): e is Entry => e !== null);
