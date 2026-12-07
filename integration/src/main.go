@@ -29,6 +29,11 @@ func main() {
 		log.Fatal(err)
 	}
 
+	if len(os.Args) > 1 && os.Args[1] == "create-user" {
+		runCreateUserCommand(ctx, db, os.Args[2:])
+		return
+	}
+
 	fetch := newHistoryFetcher(cfg.AWConfig)
 
 	if len(os.Args) > 1 && os.Args[1] == "backfill" {
@@ -58,6 +63,28 @@ func main() {
 	}()
 
 	connectRealtimeApi(ctx, queries, history, cfg.AWConfig)
+}
+
+// runCreateUserCommand is the `create-user [--reset] <username>` subcommand. The password
+// is read from stdin so it stays out of shell history. --reset may also follow the name.
+func runCreateUserCommand(ctx context.Context, db *sql.DB, args []string) {
+	fs := flag.NewFlagSet("create-user", flag.ExitOnError)
+	reset := fs.Bool("reset", false, "replace the password of an existing user")
+	fs.Parse(args)
+	username := fs.Arg(0)
+	fs.Parse(fs.Args()[min(1, fs.NArg()):])
+	if fs.NArg() > 0 {
+		log.Fatalf("unexpected arguments %q; usage: integration create-user [--reset] <username>", fs.Args())
+	}
+
+	password, err := readPassword(os.Stdin)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if err := createUser(ctx, db, newUser{username: username, password: password, reset: *reset}); err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("user %q saved", username)
 }
 
 // runBackfillCommand is the one-off `backfill [--dry-run]` subcommand.
