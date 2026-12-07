@@ -84,6 +84,12 @@ export function formatDate(date: Date): string {
     return `${weekday} ${Number(p.day)}.${Number(p.month)}.`;
 }
 
+/** A day without its weekday or year, like `2.12.`, in Europe/Helsinki. */
+export function formatDayMonth(date: Date): string {
+    const p = dateParts(date);
+    return `${Number(p.day)}.${Number(p.month)}.`;
+}
+
 /** A date with its year, like `ti 2.12.2026`, in Europe/Helsinki. */
 export function formatDateWithYear(date: Date): string {
     return `${formatDate(date)}${dateParts(date).year}`;

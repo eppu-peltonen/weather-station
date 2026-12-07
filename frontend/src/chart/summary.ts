@@ -1,6 +1,7 @@
-import { formatDate, formatNumber, formatTime, formatValue } from "../format";
+import { formatNumber, formatValue } from "../format";
 import { strings } from "../strings";
 import { petalTotals } from "./shapeOption";
+import { momentText } from "./tooltip";
 import type { ChartSpec, Point } from "./types";
 
 type Stats = { min: number; max: number; mean: number };
@@ -65,9 +66,7 @@ const rangeOf = (spec: ChartSpec): string | null => {
     ).map(([t]) => t);
     if (times.length === 0) return null;
     const [from, to] = [Math.min(...times), Math.max(...times)];
-    const text = (t: number) =>
-        `${formatDate(new Date(t))} ${formatTime(new Date(t))}`;
-    return `${text(from)}–${text(to)}`;
+    return `${momentText(spec, from)}–${momentText(spec, to)}`;
 };
 
 const describeEntry = (

@@ -1,3 +1,4 @@
+import { formatDayMonth } from "../format";
 import { colourOf, darken } from "./colour";
 import { breakGaps } from "./gaps";
 import { isSparkline, type Layout, labelsOnLines } from "./layout";
@@ -44,7 +45,14 @@ const seriesColour = (s: Series, p: Palette) =>
 
 /** One value axis, or a second one on the right when a series asks for it. */
 const lineAxes = (spec: LineSpec, l: Layout) => {
-    const axes = timeAxes(l, spec.kind === "line");
+    const shared = timeAxes(l, spec.kind === "line");
+    // The library's own labels would name the year the shared days are placed in.
+    const dayLabels = {
+        formatter: (t: number) => formatDayMonth(new Date(t)),
+    };
+    const axes = spec.dayOfYear
+        ? { ...shared, xAxis: { ...shared.xAxis, axisLabel: dayLabels } }
+        : shared;
     if (!spec.series.some((s) => s.rightAxis)) return axes;
     const right = {
         ...axes.yAxis,

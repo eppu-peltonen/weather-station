@@ -1,15 +1,23 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { EmptyState } from "../../components/States";
+import { CompareView } from "../../compare/CompareView";
+import { parseCompareSearch } from "../../compare/monthTemperature";
 import { strings } from "../../strings";
 
-export const Route = createFileRoute("/_authed/vertailu")({
-    component: () => (
+const Page = () => {
+    const search = Route.useSearch();
+    const navigate = Route.useNavigate();
+    return (
         <>
             <h1>{strings.nav.compare}</h1>
-            <EmptyState
-                title={strings.views.emptyTitle}
-                hint={strings.views.compareHint}
+            <CompareView
+                search={search}
+                onSearch={(next) => navigate({ search: next })}
             />
         </>
-    ),
+    );
+};
+
+export const Route = createFileRoute("/_authed/vertailu")({
+    validateSearch: parseCompareSearch,
+    component: Page,
 });
