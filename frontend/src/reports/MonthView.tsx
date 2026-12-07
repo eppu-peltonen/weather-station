@@ -1,10 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "../api";
-import { Button } from "../components/Button";
 import { Chart } from "../components/Chart";
 import { DataTable } from "../components/DataTable";
 import { EmptyState, ErrorState, LoadingState } from "../components/States";
-import { StatTile } from "../components/StatTile";
 import { chartState } from "../history/chartState";
 import { rainSpec } from "../history/rain";
 import { seriesPath } from "../history/range";
@@ -17,60 +15,33 @@ import { monthTitle } from "./calendarMonth";
 import {
     dailyRows,
     earlierRows,
-    hasNoDays,
-    indicatorRows,
     MONTH_SERIES_FIELDS,
     type MonthReportDto,
+    monthIndicatorRows,
     monthReportPath,
     monthSteps,
     monthWindow,
     resolveMonth,
-    summaryTiles,
 } from "./month";
+import {
+    columnsOf,
+    IndicatorTable,
+    PeriodStepper,
+    PeriodSummary,
+    periodChart,
+} from "./PeriodParts";
+import { hasNoDays } from "./period";
 import type { ReportsSearch } from "./search";
 
 const s = strings.reports.month;
 /** The month's time charts share one crosshair. */
 const CROSSHAIR_GROUP = "report-month";
 
-const columnsOf = (labels: Record<string, string>) =>
-    Object.entries(labels).map(([key, label]) => ({ key, label }));
-
 const DAY_COLUMNS = columnsOf(s.dayColumns);
-const YEAR_COLUMNS = columnsOf(s.yearColumns);
-const INDICATOR_COLUMNS = columnsOf(s.indicatorColumns);
-
-function MonthStepper({
-    month,
-    now,
-    onSearch,
-}: {
-    month: string;
-    now: Date;
-    onSearch: (next: ReportsSearch) => void;
-}) {
-    const meta = useMeta();
-    const { back, forward } = monthSteps(month, meta.data?.first ?? null, now);
-    return (
-        <div className="history-step">
-            <Button
-                aria-label={s.back}
-                disabled={!back}
-                onClick={() => back && onSearch(back)}
-            >
-                ←
-            </Button>
-            <span className="history-span">{monthTitle(month)}</span>
-            <Button
-                aria-label={s.forward}
-                disabled={!forward}
-                onClick={() => forward && onSearch(forward)}
-            >
-                →
-            </Button>
-        </div>
-    );
-}
+const YEAR_COLUMNS = columnsOf({
+    year: s.year,
+    ...strings.reports.period.columns,
+});
 
 /** The temperature band, rain bars, wind rose and daily table of the month. */
 function MonthDays({ month, now }: { month: string; now: Date }) {
@@ -80,13 +51,7 @@ function MonthDays({ month, now }: { month: string; now: Date }) {
         queryKey: ["report-series", path],
         queryFn: () => apiGet<HistorySeriesDto>(path),
     });
-    // The month is its own window, so nothing waits for the station's meta data.
-    const chart = {
-        window,
-        windowKnown: true,
-        metaFailed: false,
-        onMetaRetry: () => {},
-    };
+    const chart = periodChart(window);
     return (
         <>
             <Chart
@@ -114,22 +79,6 @@ function MonthDays({ month, now }: { month: string; now: Date }) {
                     />
                 </>
             )}
-        </>
-    );
-}
-
-function Indicators({ report }: { report: MonthReportDto }) {
-    return (
-        <>
-            <h3>{s.indicatorsTitle}</h3>
-            <DataTable
-                caption={s.indicatorsTitle}
-                columns={INDICATOR_COLUMNS}
-                rows={indicatorRows(report).map(({ key, label, value }) => ({
-                    key,
-                    cells: { indicator: label, value },
-                }))}
-            />
         </>
     );
 }
@@ -171,19 +120,9 @@ function MonthReport({
     }
     return (
         <>
-            <div className="report-tiles">
-                {summaryTiles(report).map(({ key, label, value }) => (
-                    <StatTile key={key} label={label} value={value} />
-                ))}
-            </div>
-            {report.incomplete_days > 0 && (
-                <p className="muted">
-                    {s.incompleteDays(report.incomplete_days)}
-                </p>
-            )}
-            {report.snow_caveat && <p role="note">{s.snowCaveat}</p>}
+            <PeriodSummary report={report} snowCaveat={s.snowCaveat} />
             <MonthDays month={month} now={now} />
-            <Indicators report={report} />
+            <IndicatorTable rows={monthIndicatorRows(report)} />
             <EarlierYears report={report} />
         </>
     );
@@ -198,6 +137,7 @@ export function MonthView({
     onSearch: (next: ReportsSearch) => void;
 }) {
     const now = new Date();
+    const meta = useMeta();
     const month = resolveMonth(search, now);
     const { data, isError, refetch } = useQuery({
         queryKey: ["report-month", month],
@@ -206,7 +146,12 @@ export function MonthView({
     return (
         <>
             <h2>{s.title}</h2>
-            <MonthStepper month={month} now={now} onSearch={onSearch} />
+            <PeriodStepper
+                title={monthTitle(month)}
+                labels={s}
+                steps={monthSteps(month, meta.data?.first ?? null, now)}
+                onSearch={onSearch}
+            />
             {isError && !data ? (
                 <ErrorState hint={s.loadError} onRetry={refetch} />
             ) : !data ? (

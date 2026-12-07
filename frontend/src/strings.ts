@@ -237,10 +237,7 @@ export const strings = {
         days: (count: number) => `${count} vrk`,
         span: (from: string, to: string) => `${from} – ${to}`,
         tabsLabel: "Raportti",
-        month: {
-            title: "Kuukausi",
-            back: "Edellinen kuukausi",
-            forward: "Seuraava kuukausi",
+        period: {
             tiles: {
                 tempMean: "Keskilämpötila",
                 tempMax: "Ylin lämpötila",
@@ -255,6 +252,35 @@ export const strings = {
             dated: (text: string, when: string) => `${text} (${when})`,
             incompleteDays: (count: number) =>
                 `Vajaita päiviä ${count}. Ne eivät ole mukana tunnusluvuissa.`,
+            indicatorsTitle: "Säätilastot",
+            indicatorColumns: { indicator: "Tunnusluku", value: "Arvo" },
+            indicators: {
+                frost_days: "Pakkaspäivät",
+                ice_days: "Jääpäivät",
+                hot_days: "Hellepäivät",
+                tropical_nights: "Trooppiset yöt",
+                rain_days: "Sadepäivät",
+                longest_dry_spell: "Pisin poutajakso",
+                longest_wet_spell: "Pisin sadejakso",
+                first_autumn_frost: "Ensimmäinen syyspakkanen",
+                last_spring_frost: "Viimeinen kevätpakkanen",
+                effective_heat_sum: "Tehoisa lämpösumma",
+                heating_degree_days: "Lämmitystarveluku",
+            },
+            columns: {
+                days: "Täysiä päiviä",
+                mean: "Keskilämpötila",
+                min: "Alin",
+                max: "Ylin",
+                rain: "Sademäärä",
+                rainDays: "Sadepäivät",
+                frostDays: "Pakkaspäivät",
+            },
+        },
+        month: {
+            title: "Kuukausi",
+            back: "Edellinen kuukausi",
+            forward: "Seuraava kuukausi",
             snowCaveat:
                 "Kuussa on pakkaspäiviä. Sademittari ei mittaa lunta, joten sademäärä voi olla todellista pienempi.",
             daily: "Päivät",
@@ -268,38 +294,34 @@ export const strings = {
                 pressure: "Keskipaine",
             },
             incompleteDay: (day: string) => `${day} (vajaa)`,
-            indicatorsTitle: "Säätilastot",
-            indicatorColumns: { indicator: "Tunnusluku", value: "Arvo" },
-            indicators: {
-                frost_days: "Pakkaspäivät",
-                ice_days: "Jääpäivät",
-                hot_days: "Hellepäivät",
-                tropical_nights: "Trooppiset yöt",
-                rain_days: "Sadepäivät",
-                longest_dry_spell: "Pisin poutajakso",
-                longest_wet_spell: "Pisin sadejakso",
+            frostIndicators: {
                 first_autumn_frost: "Ensimmäinen syyspakkanen tässä kuussa",
                 last_spring_frost: "Viimeinen kevätpakkanen tässä kuussa",
-                effective_heat_sum: "Tehoisa lämpösumma",
-                heating_degree_days: "Lämmitystarveluku",
             },
             earlier: "Sama kuukausi aiempina vuosina",
-            yearColumns: {
-                year: "Vuosi",
-                days: "Täysiä päiviä",
-                mean: "Keskilämpötila",
-                min: "Alin",
-                max: "Ylin",
-                rain: "Sademäärä",
-                rainDays: "Sadepäivät",
-                frostDays: "Pakkaspäivät",
-            },
+            year: "Vuosi",
             noEarlier: "Aiemmilta vuosilta ei ole tietoja tästä kuukaudesta.",
             empty: "Ei havaintoja",
             emptyHint:
                 "Tältä kuulta ei ole mittauksia. Valitse toinen kuukausi.",
             loadError:
                 "Kuukausiraporttia ei voitu ladata. Tarkista yhteys ja yritä uudelleen.",
+        },
+        year: {
+            title: "Vuosi",
+            back: "Edellinen vuosi",
+            forward: "Seuraava vuosi",
+            snowCaveat:
+                "Vuodessa on pakkaspäiviä. Sademittari ei mittaa lunta, joten sademäärä voi olla todellista pienempi.",
+            months: "Kuukaudet",
+            month: "Kuukausi",
+            total: "Koko vuosi",
+            records: "Vuoden ennätykset",
+            empty: "Ei havaintoja",
+            emptyHint:
+                "Tältä vuodelta ei ole mittauksia. Valitse toinen vuosi.",
+            loadError:
+                "Vuosiraporttia ei voitu ladata. Tarkista yhteys ja yritä uudelleen.",
         },
         records: {
             title: "Ennätykset",
