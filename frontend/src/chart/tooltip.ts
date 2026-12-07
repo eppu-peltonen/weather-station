@@ -1,4 +1,5 @@
-import { formatDate, formatNumber, formatTime } from "../format";
+import { decimalsOf, formatDate, formatNumber, formatTime } from "../format";
+import { colourOf } from "./colour";
 import type { ChartSpec, Palette, Point, Series } from "./types";
 
 type Row = { name: string; colour: string; at: Map<number, number | null> };
@@ -12,7 +13,7 @@ const row = (name: string, colour: string, points: readonly Point[]): Row => ({
 const rows = (spec: ChartSpec, p: Palette): Row[] => {
     if (spec.kind === "line" || spec.kind === "bar") {
         return spec.series.map((s: Series) =>
-            row(s.name, p.measures[s.measure], s.points),
+            row(s.name, colourOf(s.measure, p), s.points),
         );
     }
     if (spec.kind !== "band") return [];
@@ -28,7 +29,7 @@ const rows = (spec: ChartSpec, p: Palette): Row[] => {
             ? [
                   row(
                       spec.overlay.name,
-                      p.measures[spec.overlay.measure],
+                      colourOf(spec.overlay.measure, p),
                       spec.overlay.points,
                   ),
               ]
@@ -48,7 +49,7 @@ export const timeTooltip = (spec: ChartSpec, p: Palette) => {
         const when = new Date(time);
         const lines = all.map(
             (r) =>
-                `${dot(r.colour)}${r.name}: <b>${formatNumber(r.at.get(time))}</b>`,
+                `${dot(r.colour)}${r.name}: <b>${formatNumber(r.at.get(time), decimalsOf(spec.unit))}</b>`,
         );
         return [`${formatDate(when)} ${formatTime(when)}`, ...lines].join(
             "<br/>",

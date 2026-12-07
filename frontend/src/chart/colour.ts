@@ -1,4 +1,10 @@
+import type { Palette, Series } from "./types";
+
 const DARKEN = 0.6;
+
+/** The colour a series is drawn in. */
+export const colourOf = (measure: Series["measure"], p: Palette): string =>
+    measure === "coverage" ? p.muted : p.measures[measure];
 
 const channels = (colour: string): [number, number, number] | null => {
     const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(colour.trim());

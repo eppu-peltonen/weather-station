@@ -1,6 +1,7 @@
 // The Kuviot tab's hour-by-day heat map: day across, local hour down, colour is the hourly
 // mean temperature. Takes and returns data; the API is at the edge.
 import type { HeatSpec } from "../chart/types";
+import type { DayRange } from "../daily";
 import {
     formatDate,
     formatHour,
@@ -10,7 +11,6 @@ import {
     startOfDay,
 } from "../format";
 import { strings } from "../strings";
-import type { DayRange } from "./patterns";
 import type { Window } from "./range";
 import { type HistorySeriesDto, seriesPoints } from "./series";
 

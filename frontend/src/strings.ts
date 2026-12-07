@@ -346,5 +346,10 @@ export const strings = {
         level: "Taso",
         text: "Viesti",
         detailError: "Sanoman tietoja ei voitu ladata.",
+        coverage: {
+            title: "Havaintorivit vuorokaudessa",
+            series: "Saadut rivit",
+            hint: "Täydestä vuorokaudesta saadaan 288 riviä (kellonsiirtopäivinä 276 tai 300). Lyhyt tai puuttuva pylväs on aukko historiassa. Kuluva päivä ei ole mukana, ja kaaviossa on enintään 1500 viimeisintä päivää.",
+        },
     },
 };
