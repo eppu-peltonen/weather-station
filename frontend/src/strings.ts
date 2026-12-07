@@ -218,6 +218,8 @@ export const strings = {
         month: "Kuukausi",
         temperature: (month: string) => `Päivän keskilämpötila, ${month}`,
         cumulativeRain: "Kertynyt sade vuosittain",
+        monthlyTemperature: "Keskilämpötila kuukausittain",
+        monthlyRain: "Sademäärä kuukausittain",
     },
     reports: {
         months: [
