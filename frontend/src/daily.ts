@@ -11,6 +11,8 @@ export type DailyField = {
 /** One row of /api/daily. */
 export type DailyDto = {
     day: string;
+    /** How many observation rows the day has. A day without any has no row at all. */
+    rows: number;
     incomplete: boolean;
     fields: Record<string, DailyField | undefined>;
 };

@@ -8,6 +8,7 @@ const day = (
     incomplete = false,
 ): DailyDto => ({
     day: iso,
+    rows: 288,
     incomplete,
     fields: {
         temp_c: { mean },

@@ -12,7 +12,13 @@ export type Unit =
     | "km/h"
     | "mm"
     | "mm/h"
-    | "°";
+    | "°"
+    | "kpl";
+
+/** The decimals a value in this unit is shown with: counts are whole numbers. */
+export function decimalsOf(unit: Unit): number {
+    return unit === "kpl" ? 0 : 1;
+}
 
 const WEEKDAYS = ["su", "ma", "ti", "ke", "to", "pe", "la"];
 const WEEKDAY_INDEX: Record<string, number> = {
@@ -57,7 +63,7 @@ export function formatNumber(
 export function formatValue(
     value: number | null | undefined,
     unit: Unit,
-    decimals = 1,
+    decimals = decimalsOf(unit),
 ): string {
     if (value == null || !Number.isFinite(value)) return DASH;
     const text = formatNumber(value, decimals);
