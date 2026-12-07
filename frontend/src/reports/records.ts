@@ -30,7 +30,7 @@ export type RecordsQuery =
     | { scope: "year"; year: number }
     | { scope: "month"; month: number };
 
-const integerIn = (raw: unknown, min: number, max: number) => {
+export const integerIn = (raw: unknown, min: number, max: number) => {
     const value = Number(raw);
     return Number.isInteger(value) && value >= min && value <= max
         ? value

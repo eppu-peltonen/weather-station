@@ -1,19 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { apiGet } from "../api";
-import { DataTable } from "../components/DataTable";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { EmptyState, ErrorState, LoadingState } from "../components/States";
-import { formatNumber } from "../format";
-import { daySearch } from "../history/range";
 import { useMeta } from "../meta";
 import { strings } from "../strings";
+import { RecordsTable } from "./RecordsTable";
 import {
     hasNoRecords,
     type RecordsDto,
     type RecordsQuery,
     type RecordsSearch,
-    recordRows,
     recordsPath,
     resolveQuery,
     SCOPES,
@@ -23,11 +19,6 @@ import {
 
 const s = strings.reports.records;
 const SEGMENTS = SCOPES.map((value) => ({ value, label: s.scopes[value] }));
-const COLUMNS = [
-    { key: "record", label: s.record },
-    { key: "value", label: s.value },
-    { key: "when", label: s.when },
-];
 
 function ScopeControls({
     query,
@@ -92,32 +83,6 @@ function ScopeControls({
                 </label>
             )}
         </div>
-    );
-}
-
-function RecordsTable({ dto }: { dto: RecordsDto }) {
-    return (
-        <DataTable
-            caption={s.title}
-            columns={COLUMNS}
-            rows={recordRows(dto).map(({ key, label, value, when }) => ({
-                key,
-                cells: {
-                    record: label,
-                    value,
-                    when: when ? (
-                        <Link
-                            to="/historia"
-                            search={daySearch(when.from, when.to)}
-                        >
-                            {when.text}
-                        </Link>
-                    ) : (
-                        formatNumber(null)
-                    ),
-                },
-            }))}
-        />
     );
 }
 
