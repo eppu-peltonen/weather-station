@@ -87,11 +87,20 @@ type MonthReport struct {
 	EarlierYears []PeriodReport `json:"earlier_years"`
 }
 
-// YearReport is a year's report with its monthly table and records.
+// CumulativeRain is the rain of a period from its start through one day.
+type CumulativeRain struct {
+	Day   string  `json:"day"`
+	Total float64 `json:"total"`
+}
+
+// YearReport is a year's report with its monthly table, records and rain day by day.
 type YearReport struct {
 	PeriodReport
 	Months  []PeriodReport `json:"months"`
 	Records RecordsDto     `json:"records"`
+	// CumulativeRain has the days that count towards Summary.RainTotal, oldest first; the
+	// last one's total equals it.
+	CumulativeRain []CumulativeRain `json:"cumulative_rain"`
 }
 
 func meanOfDailyMeans(days []recordDay, measure string) *float64 {
@@ -119,6 +128,19 @@ func totalRain(days []recordDay) float64 {
 		}
 	}
 	return sum
+}
+
+// cumulativeRain is the running form of totalRain; a day without a rain total has no entry.
+func cumulativeRain(days []recordDay) []CumulativeRain {
+	out := []CumulativeRain{}
+	var sum float64
+	for _, d := range days {
+		if d.RainTotal != nil {
+			sum += *d.RainTotal
+			out = append(out, CumulativeRain{Day: d.Day, Total: sum})
+		}
+	}
+	return out
 }
 
 func buildSummary(days []recordDay) ReportSummary {
@@ -182,6 +204,8 @@ func buildYearReport(year int, stored []summaryRecord) YearReport {
 		PeriodReport: buildPeriodReport(reportPeriod{Year: year}.label(), stored),
 		Months:       []PeriodReport{},
 		Records:      buildRecords(recordsRequest{Scope: scopeYear, Year: year}, stored),
+
+		CumulativeRain: cumulativeRain(recordDays(recordsRequest{Scope: scopeAll}, stored)),
 	}
 	for m := time.January; m <= time.December; m++ {
 		if rows := byMonth[m]; len(rows) > 0 {
