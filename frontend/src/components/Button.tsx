@@ -1,7 +1,8 @@
 import type { ButtonHTMLAttributes } from "react";
 
 type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type"> & {
-    variant?: "primary" | "secondary";
+    /** Filled, outlined and text buttons of M3. */
+    variant?: "primary" | "secondary" | "text";
 };
 
 export const Button = ({

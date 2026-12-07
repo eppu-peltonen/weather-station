@@ -14,11 +14,11 @@ export const readPalette = (host: HTMLElement): Palette => {
     const px = (name: string) => Number.parseFloat(token(name));
 
     const palette: Palette = {
-        paper: colour("paper"),
-        raised: colour("raised"),
-        ink: colour("ink"),
-        muted: colour("muted"),
-        hairline: colour("hairline"),
+        surface: colour("surface"),
+        surfaceContainer: colour("surface-container"),
+        onSurface: colour("on-surface"),
+        onSurfaceVariant: colour("on-surface-variant"),
+        outlineVariant: colour("outline-variant"),
         measures: Object.fromEntries(
             measures.map((m) => [m, colour(`measure-${m}`)]),
         ) as Record<Measure, string>,
@@ -28,8 +28,10 @@ export const readPalette = (host: HTMLElement): Palette => {
             hot: colour("heat-hot"),
         },
         fontSans: token("font-sans"),
-        text12: px("text-12"),
-        text14: px("text-14"),
+        bodySmall: px("body-small-size"),
+        bodyMedium: px("body-medium-size"),
+        shapeMedium: px("shape-medium"),
+        elevation: token("elevation-2"),
         labelWidth: px("breakpoint-sm"),
     };
     probe.remove();

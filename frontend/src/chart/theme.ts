@@ -5,17 +5,17 @@ const noLine = { show: false };
 const valueAxis = (p: Palette) => ({
     axisLine: noLine,
     axisTick: noLine,
-    axisLabel: { color: p.muted },
+    axisLabel: { color: p.onSurfaceVariant },
     splitLine: {
         show: true,
-        lineStyle: { color: p.hairline, type: "dashed", width: 1 },
+        lineStyle: { color: p.outlineVariant, type: "dashed", width: 1 },
     },
 });
 
 const flatAxis = (p: Palette) => ({
     axisLine: noLine,
     axisTick: noLine,
-    axisLabel: { color: p.muted },
+    axisLabel: { color: p.onSurfaceVariant },
     splitLine: noLine,
 });
 
@@ -26,26 +26,36 @@ const flatAxis = (p: Palette) => ({
 export const buildTheme = (p: Palette) => ({
     color: Object.values(p.measures),
     backgroundColor: "transparent",
-    textStyle: { color: p.ink, fontFamily: p.fontSans, fontSize: p.text12 },
+    textStyle: {
+        color: p.onSurface,
+        fontFamily: p.fontSans,
+        fontSize: p.bodySmall,
+    },
     title: {
         textStyle: {
-            color: p.ink,
+            color: p.onSurface,
             fontFamily: p.fontSans,
-            fontSize: p.text14,
+            fontSize: p.bodyMedium,
             fontWeight: "normal",
         },
     },
     legend: {
-        textStyle: { color: p.ink, fontSize: p.text12 },
-        inactiveColor: p.muted,
+        textStyle: { color: p.onSurface, fontSize: p.bodySmall },
+        inactiveColor: p.onSurfaceVariant,
     },
     tooltip: {
-        backgroundColor: p.raised,
-        borderColor: p.hairline,
-        textStyle: { color: p.ink, fontSize: p.text14 },
+        backgroundColor: p.surfaceContainer,
+        borderWidth: 0,
+        borderRadius: p.shapeMedium,
+        extraCssText: `box-shadow: ${p.elevation};`,
+        textStyle: {
+            color: p.onSurface,
+            fontFamily: p.fontSans,
+            fontSize: p.bodyMedium,
+        },
         axisPointer: {
-            lineStyle: { color: p.muted, type: "dashed", width: 1 },
-            crossStyle: { color: p.muted, type: "dashed", width: 1 },
+            lineStyle: { color: p.onSurfaceVariant, type: "dashed", width: 1 },
+            crossStyle: { color: p.onSurfaceVariant, type: "dashed", width: 1 },
         },
     },
     valueAxis: valueAxis(p),
@@ -56,8 +66,10 @@ export const buildTheme = (p: Palette) => ({
     markLine: {
         symbol: "none",
         label: noLine,
-        lineStyle: { color: p.ink, type: "solid", width: 1 },
+        lineStyle: { color: p.onSurface, type: "solid", width: 1 },
     },
-    heatmap: { itemStyle: { borderColor: p.paper, borderWidth: 1 } },
-    visualMap: { textStyle: { color: p.muted, fontSize: p.text12 } },
+    heatmap: { itemStyle: { borderColor: p.surface, borderWidth: 1 } },
+    visualMap: {
+        textStyle: { color: p.onSurfaceVariant, fontSize: p.bodySmall },
+    },
 });

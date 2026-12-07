@@ -7,7 +7,11 @@ const DAY_MS = 24 * 3_600_000;
 const WINDOW_DAYS = 7;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-export type MessageDto = { id: number; created_at: string; error_count: number };
+export type MessageDto = {
+    id: number;
+    created_at: string;
+    error_count: number;
+};
 
 export type MessageErrorDto = {
     id: number;
@@ -55,7 +59,9 @@ export function parseSearch(raw: Record<string, unknown>): MessagesSearch {
 export function resolveQuery(search: MessagesSearch, now: Date): MessagesQuery {
     return {
         page: search.page ?? 1,
-        from: search.from ?? isoDay(new Date(now.getTime() - WINDOW_DAYS * DAY_MS)),
+        from:
+            search.from ??
+            isoDay(new Date(now.getTime() - WINDOW_DAYS * DAY_MS)),
         to: search.to ?? isoDay(new Date(now.getTime() + WINDOW_DAYS * DAY_MS)),
     };
 }

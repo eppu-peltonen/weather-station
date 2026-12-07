@@ -3,12 +3,14 @@ import { describe, expect, it } from "vitest";
 import { colourDifference, visions } from "./colourVision";
 import { contrastRatio } from "./contrast";
 import {
-    colourTokens,
+    colourRoles,
+    elevationTokens,
     heatTokens,
     measures,
     shapeTokens,
     spacingTokens,
-    textTokens,
+    statuses,
+    typeTokens,
 } from "./tokens";
 
 type Side = 0 | 1;
@@ -25,22 +27,24 @@ const colour = (name: string, side: Side) => {
     return match[side + 1];
 };
 
+const surfaces = colourRoles
+    .map((c) => c.role)
+    .filter((role) => role.startsWith("surface"));
+
+// Text drawn straight on a surface: muted text, links and tabs, and status words.
+const textRoles = [
+    "on-surface-variant",
+    "primary",
+    ...Object.values(statuses).map((s) => s.text),
+];
+
 const textOn: [string, string][] = [
-    ["ink", "paper"],
-    ["ink", "raised"],
-    ["ink", "sunken"],
-    ["muted", "paper"],
-    ["muted", "raised"],
-    ["muted", "sunken"],
-    ["good-text", "paper"],
-    ["good-text", "raised"],
-    ["good-text", "good-fill"],
-    ["warning-text", "paper"],
-    ["warning-text", "raised"],
-    ["warning-text", "warning-fill"],
-    ["danger-text", "paper"],
-    ["danger-text", "raised"],
-    ["danger-text", "danger-fill"],
+    ...colourRoles.flatMap(({ role, on }): [string, string][] =>
+        on ? [[on, role]] : [],
+    ),
+    ...textRoles.flatMap((text) =>
+        surfaces.map((surface): [string, string] => [text, surface]),
+    ),
 ];
 
 describe("tokens.css", () => {
@@ -57,10 +61,14 @@ describe("tokens.css", () => {
 
     it("defines every token the styleguide shows", () => {
         const names = [
-            ...colourTokens,
+            ...colourRoles.flatMap(({ role, on }) =>
+                on ? [role, on] : [role],
+            ),
+            ...Object.values(statuses).flatMap((s) => [s.text, s.container]),
             ...spacingTokens,
-            ...textTokens,
+            ...typeTokens,
             ...shapeTokens,
+            ...elevationTokens,
             ...heatTokens,
             ...measures.map((m) => `measure-${m}`),
         ];
@@ -76,13 +84,16 @@ describe("chart colours", () => {
         [1, "dark"],
     ] as const;
 
+    // Charts sit on the page surface, and on cards and tiles.
+    const chartSurfaces = ["surface", "surface-container-low"];
+
     for (const [side, theme] of sides) {
         const colours = measures.map((m) => colour(`measure-${m}`, side));
 
         it.each(
             measures,
-        )(`${theme}: %s is visible on paper and raised`, (m) => {
-            for (const bg of ["paper", "raised"]) {
+        )(`${theme}: %s is visible on the surfaces charts sit on`, (m) => {
+            for (const bg of chartSurfaces) {
                 expect(
                     contrastRatio(
                         colour(`measure-${m}`, side),
@@ -92,10 +103,10 @@ describe("chart colours", () => {
             }
         });
 
-        it(`${theme}: the heat scale ends are visible on paper`, () => {
+        it(`${theme}: the heat scale ends are visible on the surface`, () => {
             for (const end of ["heat-cold", "heat-hot"]) {
                 expect(
-                    contrastRatio(colour(end, side), colour("paper", side)),
+                    contrastRatio(colour(end, side), colour("surface", side)),
                 ).toBeGreaterThanOrEqual(3);
             }
         });

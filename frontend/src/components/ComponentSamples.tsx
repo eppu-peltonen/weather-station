@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { strings } from "../strings";
 import { Button } from "./Button";
-import { Card } from "./Card";
+import { Card, type CardVariant } from "./Card";
 import { DataTable } from "./DataTable";
 import { SegmentedControl } from "./SegmentedControl";
 import { EmptyState, ErrorState, LoadingState } from "./States";
@@ -15,6 +15,8 @@ const ranges = [
     { value: "week", label: s.week },
     { value: "month", label: s.month },
 ] as const;
+
+const cardVariants: readonly CardVariant[] = ["filled", "elevated", "outlined"];
 
 const columns = [
     { key: "time", label: s.time },
@@ -36,6 +38,7 @@ export const ComponentSamples = () => {
             <div className="sg-row">
                 <Button variant="primary">{s.primary}</Button>
                 <Button>{s.secondary}</Button>
+                <Button variant="text">{s.text}</Button>
                 <Button disabled>{s.disabled}</Button>
             </div>
             <h3>{s.choosers}</h3>
@@ -51,6 +54,18 @@ export const ComponentSamples = () => {
                 value={range}
                 onChange={setRange}
             />
+            <h3>{s.cards}</h3>
+            <div className="sg-grid">
+                {cardVariants.map((variant) => (
+                    <Card
+                        key={variant}
+                        variant={variant}
+                        title={s.cardVariants[variant]}
+                    >
+                        <p>{s.observations}</p>
+                    </Card>
+                ))}
+            </div>
             <h3>{s.cardAndStats}</h3>
             <Card title={s.outdoorTemp}>
                 <div className="sg-grid">

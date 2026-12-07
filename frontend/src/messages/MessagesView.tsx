@@ -85,7 +85,10 @@ function Pager({
             <Button disabled={page <= 1} onClick={() => onPage(page - 1)}>
                 {strings.messages.previous}
             </Button>
-            <Button disabled={page >= totalPages} onClick={() => onPage(page + 1)}>
+            <Button
+                disabled={page >= totalPages}
+                onClick={() => onPage(page + 1)}
+            >
                 {strings.messages.next}
             </Button>
         </div>
@@ -117,7 +120,10 @@ export function MessagesView({
                 onSearch={onSearch}
             />
             {isError && !data ? (
-                <ErrorState hint={strings.messages.loadError} onRetry={refetch} />
+                <ErrorState
+                    hint={strings.messages.loadError}
+                    onRetry={refetch}
+                />
             ) : !data ? (
                 <LoadingState />
             ) : data.data.length === 0 ? (

@@ -8,7 +8,9 @@ import {
 
 describe("parseSearch", () => {
     it("keeps valid values", () => {
-        expect(parseSearch({ page: "3", from: "2026-12-01", to: "2026-12-05" })).toEqual({
+        expect(
+            parseSearch({ page: "3", from: "2026-12-01", to: "2026-12-05" }),
+        ).toEqual({
             page: 3,
             from: "2026-12-01",
             to: "2026-12-05",
@@ -45,7 +47,9 @@ describe("resolveQuery", () => {
 
 describe("messagesPath", () => {
     it("carries paging and both dates", () => {
-        expect(messagesPath({ page: 2, from: "2026-12-01", to: "2026-12-05" })).toBe(
+        expect(
+            messagesPath({ page: 2, from: "2026-12-01", to: "2026-12-05" }),
+        ).toBe(
             "/messages?page=2&pageSize=50&startDate=2026-12-01&endDate=2026-12-05",
         );
     });

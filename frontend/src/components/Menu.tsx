@@ -48,7 +48,7 @@ export const Menu = () => {
             <button
                 ref={button}
                 type="button"
-                className="btn btn-secondary"
+                className="btn btn-text"
                 aria-expanded={open}
                 aria-controls={id}
                 onClick={() => setOpen(!open)}
