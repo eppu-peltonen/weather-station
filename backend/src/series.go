@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+
+	"saa-asema/api/localday"
 )
 
 // maxSeriesBuckets is the most points one /api/series response may hold.
@@ -19,6 +21,8 @@ type seriesRequest struct {
 	From, To time.Time
 	Fields   []string
 	Bucket   seriesBucket
+	// Zone cuts the day and month buckets.
+	Zone localday.Zone
 }
 
 // seriesField is one field's data. Raw responses fill Values; bucketed ones fill Min, Mean and Max.
@@ -40,8 +44,8 @@ type SeriesDto struct {
 }
 
 // parseSeriesRequest validates the query values; every error says how to fix the request.
-func parseSeriesRequest(from, to, fields, bucket string) (seriesRequest, error) {
-	req := seriesRequest{Bucket: seriesBucket(bucket)}
+func parseSeriesRequest(zone localday.Zone, from, to, fields, bucket string) (seriesRequest, error) {
+	req := seriesRequest{Bucket: seriesBucket(bucket), Zone: zone}
 	if !req.Bucket.valid() {
 		return req, fmt.Errorf("bucket %q is not supported: use raw, hour, day, month or auto", bucket)
 	}
@@ -52,7 +56,7 @@ func parseSeriesRequest(from, to, fields, bucket string) (seriesRequest, error) 
 	if req.Bucket == bucketAuto {
 		req.Bucket = autoBucket(req.From, req.To)
 	}
-	if bucketCount(req.Bucket, req.From, req.To) > maxSeriesBuckets {
+	if bucketCount(req) > maxSeriesBuckets {
 		return req, tooLongError(req.Bucket)
 	}
 	if req.Fields, err = parseSeriesFields(fields); err != nil {
@@ -126,9 +130,9 @@ func vectorMeanDegrees(sinMean, cosMean *float64) *float64 {
 }
 
 // handleSeries reads raw and hour buckets from the weather table, day and month buckets from the derived store.
-func handleSeries(db, derived *sql.DB) gin.HandlerFunc {
+func handleSeries(db, derived *sql.DB, zone localday.Zone) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		req, err := parseSeriesRequest(c.Query("from"), c.Query("to"), c.Query("fields"), c.Query("bucket"))
+		req, err := parseSeriesRequest(zone, c.Query("from"), c.Query("to"), c.Query("fields"), c.Query("bucket"))
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 			return

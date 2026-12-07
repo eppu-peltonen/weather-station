@@ -1,5 +1,13 @@
 # Ambient Weather stuff
 
+## The station's time zone
+
+Set `STATION_TIME_ZONE` in the backend's environment to the IANA name of the zone the station is
+in, for example `America/Denver`. It decides where a day starts in the daily summaries, records and
+reports, and the web app shows times in it. Unset, it is `Europe/Helsinki`; the backend refuses to
+start on a name it cannot load. After a change the backend rebuilds its derived store
+(`DERIVED_DB_PATH`) by itself at start-up.
+
 ## Re-fetching missing UV and solar history
 
 Since 16 May 2026 the stored rows lack `uv`, `solar_radiation` and some other fields that the

@@ -1,8 +1,11 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"os"
+
+	"saa-asema/api/localday"
 
 	_ "github.com/joho/godotenv/autoload"
 )
@@ -13,6 +16,23 @@ type Config struct {
 	APIPort       string
 	JWTSecret     string
 	AllowedOrigin string
+	// Zone is the station's time zone, which decides where a day starts.
+	Zone localday.Zone
+}
+
+// defaultTimeZone is the zone when STATION_TIME_ZONE is unset.
+const defaultTimeZone = "Europe/Helsinki"
+
+// parseStationZone reads the STATION_TIME_ZONE value.
+func parseStationZone(value string) (localday.Zone, error) {
+	if value == "" {
+		value = defaultTimeZone
+	}
+	zone, err := localday.Load(value)
+	if err != nil {
+		return zone, fmt.Errorf("STATION_TIME_ZONE %q does not load (%w): set it to an IANA zone name such as America/Denver, or unset it for %s", value, err, defaultTimeZone)
+	}
+	return zone, nil
 }
 
 func LoadConfig() *Config {
@@ -36,11 +56,17 @@ func LoadConfig() *Config {
 		log.Fatal("JWT_SECRET environment variable is required")
 	}
 
+	zone, err := parseStationZone(os.Getenv("STATION_TIME_ZONE"))
+	if err != nil {
+		log.Fatal(err)
+	}
+
 	return &Config{
 		DBPath:        dbPath,
 		DerivedDBPath: derivedDBPath,
 		APIPort:       port,
 		JWTSecret:     jwtSecret,
 		AllowedOrigin: os.Getenv("ALLOWED_ORIGIN"),
+		Zone:          zone,
 	}
 }

@@ -1,5 +1,4 @@
 // Number, date and unit formatting for the Finnish UI.
-const TIME_ZONE = "Europe/Helsinki";
 const DASH = "–";
 const KMH_PER_MS = 3.6;
 
@@ -31,20 +30,40 @@ const WEEKDAY_INDEX: Record<string, number> = {
     Sat: 6,
 };
 
-const partsFormat = new Intl.DateTimeFormat("en-GB", {
-    timeZone: TIME_ZONE,
-    weekday: "short",
-    year: "numeric",
-    day: "numeric",
-    month: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
+const formatsFor = (timeZone: string) => ({
+    parts: new Intl.DateTimeFormat("en-GB", {
+        timeZone,
+        weekday: "short",
+        year: "numeric",
+        day: "numeric",
+        month: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+    }),
+    day: new Intl.DateTimeFormat("en-CA", {
+        timeZone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+    }),
+    offset: new Intl.DateTimeFormat("en-GB", {
+        timeZone,
+        timeZoneName: "longOffset",
+    }),
 });
+
+// UTC only until the station's zone is known: signed-in pages set it before they render.
+let formats = formatsFor("UTC");
+
+/** Sets the zone every date and time here is in: the station's, an IANA name. */
+export function setStationZone(timeZone: string): void {
+    formats = formatsFor(timeZone);
+}
 
 function dateParts(date: Date): Record<string, string> {
     const parts: Record<string, string> = {};
-    for (const p of partsFormat.formatToParts(date)) parts[p.type] = p.value;
+    for (const p of formats.parts.formatToParts(date)) parts[p.type] = p.value;
     return parts;
 }
 
@@ -77,61 +96,62 @@ export function kmhToMs(kmh: number): number {
     return kmh / KMH_PER_MS;
 }
 
-/** A date like `ti 2.12.` in Europe/Helsinki. */
+/** A date like `ti 2.12.` in the station's zone. */
 export function formatDate(date: Date): string {
     const p = dateParts(date);
     const weekday = WEEKDAYS[WEEKDAY_INDEX[p.weekday] ?? 0];
     return `${weekday} ${Number(p.day)}.${Number(p.month)}.`;
 }
 
-/** A day without its weekday or year, like `2.12.`, in Europe/Helsinki. */
+/** A day without its weekday or year, like `2.12.`, in the station's zone. */
 export function formatDayMonth(date: Date): string {
     const p = dateParts(date);
     return `${Number(p.day)}.${Number(p.month)}.`;
 }
 
-/** A date with its year, like `ti 2.12.2026`, in Europe/Helsinki. */
+/** A date with its year, like `ti 2.12.2026`, in the station's zone. */
 export function formatDateWithYear(date: Date): string {
     return `${formatDate(date)}${dateParts(date).year}`;
 }
 
-/** A time like `klo 14.00` in Europe/Helsinki. */
+/** A time like `klo 14.00` in the station's zone. */
 export function formatTime(date: Date): string {
     const p = dateParts(date);
     return `klo ${Number(p.hour)}.${p.minute}`;
 }
 
-const dayFormat = new Intl.DateTimeFormat("en-CA", {
-    timeZone: TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-});
+const DAY_MS = 24 * 3_600_000;
 
-const offsetFormat = new Intl.DateTimeFormat("en-GB", {
-    timeZone: TIME_ZONE,
-    timeZoneName: "longOffset",
-});
-
-/** The Helsinki calendar day of an instant, as `2026-12-02`. */
+/** The station's calendar day of an instant, as `2026-12-02`. */
 export function isoDayOf(date: Date): string {
-    return dayFormat.format(date);
+    return formats.day.format(date);
 }
 
-/** The instant a Helsinki calendar day (`2026-12-02`) begins. */
-export function startOfDay(isoDay: string): Date {
-    const utcMidnight = Date.parse(`${isoDay}T00:00:00Z`);
-    // Clock changes happen at night after local midnight, so the offset half a day earlier is the one at midnight.
-    const name = offsetFormat
-        .formatToParts(new Date(utcMidnight - 12 * 3_600_000))
+/** How far the station's clock is ahead of UTC at an instant, in milliseconds. */
+function offsetAt(instant: number): number {
+    const name = formats.offset
+        .formatToParts(new Date(instant))
         .find((p) => p.type === "timeZoneName")?.value;
     const match = /([+-])(\d{2}):(\d{2})/.exec(name ?? "");
     const sign = match?.[1] === "-" ? -1 : 1;
     const minutes = match ? Number(match[2]) * 60 + Number(match[3]) : 0;
-    return new Date(utcMidnight - sign * minutes * 60_000);
+    return sign * minutes * 60_000;
 }
 
-const DAY_MS = 24 * 3_600_000;
+/**
+ * The instant a station calendar day (`2026-12-02`) begins. Some zones change their clocks at
+ * midnight: a skipped midnight starts the day at the change, a repeated one at its first time.
+ */
+export function startOfDay(isoDay: string): Date {
+    const utcMidnight = Date.parse(`${isoDay}T00:00:00Z`);
+    // Midnight read with the offset in force a day before and a day after.
+    const midnightAt = (probe: number) =>
+        new Date(utcMidnight - offsetAt(probe));
+    const before = midnightAt(utcMidnight - DAY_MS);
+    const after = midnightAt(utcMidnight + DAY_MS);
+    if (after < before && isoDayOf(after) === isoDay) return after;
+    return isoDayOf(before) === isoDay ? before : after;
+}
 
 /** The ISO day `days` after (or, negative, before) another, as `2026-12-02`. */
 export function shiftDay(day: string, days: number): string {
@@ -140,7 +160,7 @@ export function shiftDay(day: string, days: number): string {
         .slice(0, 10);
 }
 
-/** The Helsinki clock hour of an instant, 0 to 23. */
+/** The station's clock hour of an instant, 0 to 23. */
 export function hourOf(date: Date): number {
     return Number(dateParts(date).hour);
 }

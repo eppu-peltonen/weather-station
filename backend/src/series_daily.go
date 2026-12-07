@@ -5,17 +5,15 @@ import (
 	"database/sql"
 	"math"
 	"time"
-
-	"saa-asema/api/helsinki"
 )
 
 // summaryRange returns the first and last daily_summary keys a request reads. Month buckets
 // read whole months so a partly covered month still adds up to its full total.
 func summaryRange(req seriesRequest) (fromKey, toKey string) {
-	first, last := localDays(req.From, req.To)
+	first, last := localDays(req.Zone, req.From, req.To)
 	if req.Bucket == bucketMonth {
-		first = helsinki.DayOf(first.Year, first.Month, 1)
-		last = helsinki.DayOf(last.Year, last.Month+1, 0)
+		first = req.Zone.DayOf(first.Year, first.Month, 1)
+		last = req.Zone.DayOf(last.Year, last.Month+1, 0)
 	}
 	return dayKey(first), dayKey(last)
 }
@@ -29,12 +27,12 @@ func bucketKey(b seriesBucket, day string) string {
 }
 
 // bucketStartMs is the start of the local day or month a bucket key names.
-func bucketStartMs(b seriesBucket, key string) int64 {
-	if b == bucketMonth {
+func bucketStartMs(req seriesRequest, key string) int64 {
+	if req.Bucket == bucketMonth {
 		key += "-01"
 	}
 	t, _ := time.Parse(dayKeyLayout, key) // keys are written by dayKey, so they parse
-	return helsinki.DayOf(t.Year(), t.Month(), t.Day()).StartMs
+	return req.Zone.DayOf(t.Year(), t.Month(), t.Day()).StartMs
 }
 
 // getDailySeries answers day and month buckets from daily_summary.
@@ -62,7 +60,7 @@ func seriesFromSummaries(req seriesRequest, records []summaryRecord) *SeriesDto 
 			end++
 		}
 		merged := mergeSummaries(records[start:end])
-		dto.T = append(dto.T, bucketStartMs(req.Bucket, key))
+		dto.T = append(dto.T, bucketStartMs(req, key))
 		appendSummary(dto, req.Fields, merged)
 		if req.Bucket == bucketDay {
 			dto.Incomplete = append(dto.Incomplete, records[start].Incomplete)
