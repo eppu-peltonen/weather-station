@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { calendarSpec, type DailyDto, dayAt, dayRange } from "./patterns";
+import type { DailyDto } from "../daily";
+import { calendarSpec, dayAt, dayRange } from "./patterns";
 
 const day = (
     iso: string,
