@@ -1,4 +1,4 @@
-import { formatNumber, formatValue } from "../format";
+import { decimalsOf, formatNumber, formatValue } from "../format";
 import { mix } from "./colour";
 import { isSparkline, type Layout } from "./layout";
 import type { HeatSpec, Palette, RoseSpec } from "./types";
@@ -44,6 +44,16 @@ const cellText = (
         ? `${spec.cellName(column, row)}: <b>${formatValue(value, spec.unit)}</b>`
         : `${spec.rows[row]} ${spec.columns[column]}: <b>${formatNumber(value)}</b>`;
 
+/** A halo of paper keeps the ink readable on every colour of the scale. */
+const valueLabel = (spec: HeatSpec, p: Palette) => ({
+    show: true,
+    color: p.ink,
+    textBorderColor: p.paper,
+    textBorderWidth: 2,
+    formatter: (item: { value: [number, number, number] }) =>
+        formatNumber(item.value[2], decimalsOf(spec.unit)),
+});
+
 /** Temperatures are centred on 0 °C; rain starts at 0. */
 const scaleDomain = (spec: HeatSpec): [number, number] => {
     const xs = spec.cells.flatMap(([, , v]) => (v === null ? [] : [v]));
@@ -85,6 +95,7 @@ export const heatOption = (spec: HeatSpec, p: Palette, l: Layout) => {
             {
                 type: "heatmap",
                 data: heatData(spec, p),
+                ...(spec.showValues ? { label: valueLabel(spec, p) } : {}),
             },
         ],
     };

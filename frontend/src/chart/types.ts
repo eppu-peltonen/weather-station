@@ -88,6 +88,8 @@ export type HeatSpec = Common & {
     hatched?: readonly (readonly [number, number])[];
     /** The name a cell is shown under, with its value; the default is row and column. */
     cellName?: (column: number, row: number) => string;
+    /** Writes each value in its cell, for grids with cells large enough to read. */
+    showValues?: boolean;
 };
 
 /** Shares stacked by class in each compass direction, the first direction pointing north. */
