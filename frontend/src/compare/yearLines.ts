@@ -54,9 +54,5 @@ export function yearSeries(
         ...current,
         ...earlier,
     ];
-    return third
-        ? [first, second, third]
-        : second
-          ? [first, second]
-          : [first];
+    return third ? [first, second, third] : second ? [first, second] : [first];
 }

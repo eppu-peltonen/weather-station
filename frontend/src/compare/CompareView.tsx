@@ -2,6 +2,11 @@ import { Chart } from "../components/Chart";
 import { type DailyDto, dailyPath } from "../daily";
 import { strings } from "../strings";
 import {
+    cumulativeRainSpec,
+    rainYearsToFetch,
+    type YearRainDto,
+} from "./cumulativeRain";
+import {
     type CompareSearch,
     chosenMonth,
     monthsToFetch,
@@ -9,7 +14,27 @@ import {
 } from "./monthTemperature";
 import { useYearChart } from "./useYearChart";
 
-/** The Vertailu view: a month chooser and that month's temperature year over year. */
+function CumulativeRainChart({ now }: { now: Date }) {
+    const state = useYearChart<YearRainDto>(
+        (firstRecord) =>
+            rainYearsToFetch(firstRecord, now).map(({ year, path }) => ({
+                year,
+                queryKey: ["report-year", year],
+                path,
+            })),
+        (years) =>
+            cumulativeRainSpec(
+                years.map(({ year, data }) => ({ year, report: data })),
+                now,
+            ),
+    );
+    return <Chart state={state} height="tall" />;
+}
+
+/**
+ * The Vertailu view: a month chooser with that month's temperature year over year, and
+ * the cumulative rain of whole years.
+ */
 export function CompareView({
     search,
     onSearch,
@@ -51,6 +76,7 @@ export function CompareView({
                 </select>
             </label>
             <Chart state={state} height="tall" />
+            <CumulativeRainChart now={now} />
         </>
     );
 }
