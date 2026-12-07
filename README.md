@@ -1,4 +1,4 @@
-# Sääasema
+# Weather Station Dashboard
 
 A personal dashboard for an [Ambient Weather](https://ambientweather.net) station. It keeps the
 station's full history in its own database and shows live readings, history charts, year-on-year
