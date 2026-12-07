@@ -1,18 +1,40 @@
-import { type UseQueryResult, useQueries } from "@tanstack/react-query";
-import { apiGet } from "../api";
-import { Chart, type ChartState } from "../components/Chart";
+import { Chart } from "../components/Chart";
 import { type DailyDto, dailyPath } from "../daily";
-import { useMeta } from "../meta";
 import { strings } from "../strings";
+import {
+    cumulativeRainSpec,
+    rainYearsToFetch,
+    type YearRainDto,
+} from "./cumulativeRain";
 import {
     type CompareSearch,
     chosenMonth,
     monthsToFetch,
     monthTemperatureSpec,
-    type YearDays,
 } from "./monthTemperature";
+import { useYearChart } from "./useYearChart";
 
-/** The Vertailu view: a month chooser and that month's temperature year over year. */
+function CumulativeRainChart({ now }: { now: Date }) {
+    const state = useYearChart<YearRainDto>(
+        (firstRecord) =>
+            rainYearsToFetch(firstRecord, now).map(({ year, path }) => ({
+                year,
+                queryKey: ["report-year", year],
+                path,
+            })),
+        (years) =>
+            cumulativeRainSpec(
+                years.map(({ year, data }) => ({ year, report: data })),
+                now,
+            ),
+    );
+    return <Chart state={state} height="tall" />;
+}
+
+/**
+ * The Vertailu view: a month chooser with that month's temperature year over year, and
+ * the cumulative rain of whole years.
+ */
 export function CompareView({
     search,
     onSearch,
@@ -22,43 +44,20 @@ export function CompareView({
 }) {
     const now = new Date();
     const month = chosenMonth(search, now);
-    const meta = useMeta();
-    const wanted = monthsToFetch(month, meta.data?.first ?? null, now);
-    const years = useQueries({
-        queries: wanted.map(({ range }) => ({
-            queryKey: ["daily", range],
-            queryFn: () => apiGet<DailyDto[]>(dailyPath(range)),
-        })),
-        combine: (results: UseQueryResult<DailyDto[]>[]) => ({
-            data: results.every((r) => r.data !== undefined)
-                ? results.map(
-                      (r, i): YearDays => ({
-                          year: wanted[i].year,
-                          days: r.data ?? [],
-                      }),
-                  )
-                : undefined,
-            isError: results.some((r) => r.isError),
-            retry: () => {
-                for (const r of results) if (r.isError) r.refetch();
-            },
-        }),
-    });
-    const state: ChartState =
-        meta.isError || years.isError
-            ? {
-                  status: "error",
-                  onRetry: () => {
-                      if (meta.isError) meta.refetch();
-                      years.retry();
-                  },
-              }
-            : meta.isSuccess && years.data
-              ? {
-                    status: "ready",
-                    spec: monthTemperatureSpec(years.data, month, now),
-                }
-              : { status: "loading" };
+    const state = useYearChart<DailyDto[]>(
+        (firstRecord) =>
+            monthsToFetch(month, firstRecord, now).map(({ year, range }) => ({
+                year,
+                queryKey: ["daily", range],
+                path: dailyPath(range),
+            })),
+        (years) =>
+            monthTemperatureSpec(
+                years.map(({ year, data }) => ({ year, days: data })),
+                month,
+                now,
+            ),
+    );
     return (
         <>
             <label className="compare-month">
@@ -77,6 +76,7 @@ export function CompareView({
                 </select>
             </label>
             <Chart state={state} height="tall" />
+            <CumulativeRainChart now={now} />
         </>
     );
 }

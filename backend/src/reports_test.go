@@ -196,6 +196,22 @@ func TestYearReportSummaryAndRecords(t *testing.T) {
 	wantRecord(t, "dry spell", year.Indicators.LongestDrySpell, 1, "2026-03-15")
 }
 
+func TestYearReportCumulativeRainEndsAtTotal(t *testing.T) {
+	year := getYearReport(t, reportFixture(t))
+	got := year.CumulativeRain
+	// The incomplete 5th of November, with 99 mm, has no entry.
+	if len(got) != 10 {
+		t.Fatalf("cumulative rain = %+v, want the 10 complete days", got)
+	}
+	if got[0] != (CumulativeRain{Day: "2026-03-15", Total: 0}) {
+		t.Errorf("first = %+v, want 0 on 2026-03-15", got[0])
+	}
+	last := got[len(got)-1]
+	if last.Day != "2026-11-04" || !closeTo(last.Total, 8) || !closeTo(last.Total, year.Summary.RainTotal) {
+		t.Errorf("last = %+v, rain_total %v, want 8 on 2026-11-04", last, year.Summary.RainTotal)
+	}
+}
+
 func TestReportDrySpellBrokenByIncompleteDay(t *testing.T) {
 	weather := newTestDB(t)
 	for _, s := range []recordDaySpec{
