@@ -1,6 +1,7 @@
 // Chart C2: cumulative rain, one line per year. The yearly report adds the rain up, so
 // each line ends at that year's total; the clock is passed in.
 import type { LineSpec } from "../chart/types";
+import { yearReportPath } from "../reports/year";
 import { strings } from "../strings";
 import { axisTime, DAY_MS, yearSeries, yearsSince } from "./yearLines";
 
@@ -15,7 +16,7 @@ export type YearRain = { year: number; report: YearRainDto };
 export const rainYearsToFetch = (firstRecord: string | null, now: Date) =>
     yearsSince(firstRecord, now).map((year) => ({
         year,
-        path: `/reports/year/${year}`,
+        path: yearReportPath(year),
     }));
 
 export function cumulativeRainSpec(

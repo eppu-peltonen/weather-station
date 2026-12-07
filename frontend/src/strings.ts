@@ -307,6 +307,22 @@ export const strings = {
             loadError:
                 "Kuukausiraporttia ei voitu ladata. Tarkista yhteys ja yritä uudelleen.",
         },
+        year: {
+            title: "Vuosi",
+            back: "Edellinen vuosi",
+            forward: "Seuraava vuosi",
+            snowCaveat:
+                "Vuodessa on pakkaspäiviä. Sademittari ei mittaa lunta, joten sademäärä voi olla todellista pienempi.",
+            months: "Kuukaudet",
+            month: "Kuukausi",
+            total: "Koko vuosi",
+            records: "Vuoden ennätykset",
+            empty: "Ei havaintoja",
+            emptyHint:
+                "Tältä vuodelta ei ole mittauksia. Valitse toinen vuosi.",
+            loadError:
+                "Vuosiraporttia ei voitu ladata. Tarkista yhteys ja yritä uudelleen.",
+        },
         records: {
             title: "Ennätykset",
             scope: "Ajanjakso",
