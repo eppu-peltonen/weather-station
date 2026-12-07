@@ -33,7 +33,7 @@ describe("coverageSpec", () => {
         });
         const [series] = JSON.parse(JSON.stringify(option)).series;
         expect(series.type).toBe("bar");
-        expect(series.color).toBe(palette.muted);
+        expect(series.color).toBe(palette.onSurfaceVariant);
         expect(series.data).toEqual([
             [at("2026-12-01"), 288],
             [at("2026-12-02"), 120],

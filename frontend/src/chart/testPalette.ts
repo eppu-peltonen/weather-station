@@ -1,11 +1,11 @@
 import type { Palette } from "./types";
 
 export const palette: Palette = {
-    paper: "#fff",
-    raised: "#fff",
-    ink: "#000",
-    muted: "#666",
-    hairline: "#ccc",
+    surface: "#fff",
+    surfaceContainer: "#fff",
+    onSurface: "#000",
+    onSurfaceVariant: "#666",
+    outlineVariant: "#ccc",
     measures: {
         "outdoor-temp": "#a00",
         "indoor-temp": "#630",
@@ -17,7 +17,9 @@ export const palette: Palette = {
     },
     heat: { cold: "#00f", neutral: "#eee", hot: "#f00" },
     fontSans: "sans-serif",
-    text12: 12,
-    text14: 14,
+    bodySmall: 12,
+    bodyMedium: 14,
+    shapeMedium: 12,
+    elevation: "none",
     labelWidth: 640,
 };

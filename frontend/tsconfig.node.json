@@ -22,5 +22,5 @@
         "noFallthroughCasesInSwitch": true,
         "noUncheckedSideEffectImports": true
     },
-    "include": ["vite.config.ts", "pwa.ts", "pwa.test.ts"]
+    "include": ["vite.config.ts", "pwa.ts", "pwa.test.ts", "tools/colours.ts"]
 }
