@@ -12,7 +12,7 @@ The web app's text is in Finnish; every string is in
 [`frontend/src/strings.ts`](frontend/src/strings.ts), so another language can be added there.
 The weather views are public. Signing in adds the Messages view and indoor readings.
 
-**Now (Nyt).** The latest outdoor readings, refreshed as the station reports them: temperature
+**Now (Nyt).** The latest outdoor readings, refreshed every minute: temperature
 and what it feels like, the day's low and high, wind with a compass and the day's strongest
 gust, humidity, pressure with its three-hour trend, and rain today, this month and when it last
 rained. A new station record for the day is called out.
@@ -95,11 +95,13 @@ Then:
    proxies `/api` to the API. On its first start the integration fetches the station's history
    from Ambient Weather, which can take a while.
 
-4. Create a login. The password is read from standard input, so it stays out of your shell
-   history:
+4. Create a login. The password is read from standard input; read it without echoing it, so it
+   stays out of your shell history:
 
    ```sh
-   printf '%s' 'your-password' | docker compose exec -T integration /integration create-user alice
+   read -rs PASSWORD
+   printf '%s' "$PASSWORD" | docker compose exec -T integration /integration create-user alice
+   unset PASSWORD
    ```
 
    Add `--reset` to change the password of an existing user.
@@ -138,9 +140,9 @@ cd frontend && npm install && npm run dev           # web app on VITE_CLIENT_POR
 The two Go programs read `.env` from the directory they start in; the web app reads the one in
 the repository root.
 
-The dev server calls the API at `VITE_API_URL`; when it runs apart from the API, set that to
-the API's address, for example `http://localhost:3001/api`, and `ALLOWED_ORIGIN` to the dev
-server's origin.
+The dev server does not proxy `/api`, so set `VITE_API_URL` to the API's address, for example
+`http://localhost:3001/api`, and `ALLOWED_ORIGIN` to the dev server's origin
+(`http://localhost:3000`, the default in `.env.example`).
 
 The checks, which must pass before a change lands, are in [`.paja/checks`](.paja/checks): `go
 vet` and `go test` for both Go programs, and the web app's type check and build. The web app
