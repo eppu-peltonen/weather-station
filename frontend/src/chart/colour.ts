@@ -21,3 +21,11 @@ export const darken = (colour: string): string => {
     const [r, g, b] = rgb.map((c) => Math.round(c * DARKEN));
     return `rgb(${r}, ${g}, ${b})`;
 };
+
+/** `share` of the way from one colour to another: 0 is `from`, 1 is `to`. */
+export const mix = (from: string, to: string, share: number): string => {
+    const [a, b] = [channels(from), channels(to)];
+    if (!a || !b) return to;
+    const [r, g, blue] = a.map((c, i) => Math.round(c + (b[i] - c) * share));
+    return `rgb(${r}, ${g}, ${blue})`;
+};

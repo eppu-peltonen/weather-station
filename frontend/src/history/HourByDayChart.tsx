@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "../api";
-import { Chart, type ChartState } from "../components/Chart";
+import { Chart } from "../components/Chart";
 import { strings } from "../strings";
+import { chartState } from "./chartState";
 import type { ChartContext } from "./HistoryCharts";
 import {
     HOUR_FIELDS,
@@ -26,23 +27,9 @@ export function HourByDayChart({ chart }: { chart: ChartContext }) {
         queryFn: () => apiGet<HistorySeriesDto>(path ?? ""),
         enabled: path !== null,
     });
-    let state: ChartState = { status: "loading" };
-    if (series.isError || chart.metaFailed) {
-        state = {
-            status: "error",
-            onRetry: () => {
-                if (chart.metaFailed) chart.onMetaRetry();
-                if (series.isError) series.refetch();
-            },
-        };
-    } else if (range && series.data) {
-        state = { status: "ready", spec: hourByDaySpec(series.data, range) };
-    } else if (chart.windowKnown && range === null) {
-        state = {
-            status: "ready",
-            spec: hourByDaySpec(EMPTY_SERIES, NO_DAYS),
-        };
-    }
+    const state = chartState(chart, series, EMPTY_SERIES, (dto) =>
+        hourByDaySpec(dto, range ?? NO_DAYS),
+    );
     return (
         <>
             <h3>{s.title}</h3>

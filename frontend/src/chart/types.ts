@@ -87,12 +87,13 @@ export type HeatSpec = Common & {
     cellName?: (column: number, row: number) => string;
 };
 
-/** One value per compass direction, the first pointing north. */
+/** Shares stacked by class in each compass direction, the first direction pointing north. */
 export type RoseSpec = Common & {
     kind: "rose";
     measure: Measure;
     directions: readonly string[];
-    values: readonly number[];
+    /** Innermost and faintest first, one value per direction; none when there is nothing to draw. */
+    classes: readonly { name: string; values: readonly number[] }[];
 };
 
 export type ChartSpec = LineSpec | BandSpec | HeatSpec | RoseSpec;

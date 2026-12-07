@@ -1,9 +1,13 @@
 import { formatNumber, formatValue } from "../format";
+import { mix } from "./colour";
 import { isSparkline, type Layout } from "./layout";
 import type { HeatSpec, Palette, RoseSpec } from "./types";
 
 const LEGEND_BAR = { width: 16, height: 120 };
-const ROSE_RADIUS = ["12%", "72%"];
+/** Leaves room for the title above and a two-row legend below. */
+const ROSE_RADIUS = ["8%", "64%"];
+/** How much of the measure colour the faintest class of a rose has. */
+const ROSE_FAINTEST = 0.25;
 
 const scaleColours = (spec: HeatSpec, p: Palette) =>
     spec.scale === "temperature"
@@ -86,6 +90,32 @@ export const heatOption = (spec: HeatSpec, p: Palette, l: Layout) => {
     };
 };
 
+/** The length of each petal: its classes added up. Empty when the rose has no classes. */
+export const petalTotals = (spec: RoseSpec): number[] =>
+    spec.classes.length === 0
+        ? []
+        : spec.directions.map((_, d) =>
+              spec.classes.reduce((sum, c) => sum + c.values[d], 0),
+          );
+
+const petalText = (spec: RoseSpec, direction: number) =>
+    [
+        `${spec.directions[direction]}: <b>${formatValue(petalTotals(spec)[direction], spec.unit)}</b>`,
+        ...spec.classes.map(
+            (c) => `${c.name}: ${formatValue(c.values[direction], spec.unit)}`,
+        ),
+    ].join("<br/>");
+
+/** One hue, from faint to full along the classes. */
+const classColour = (spec: RoseSpec, p: Palette, index: number) => {
+    const step = index / Math.max(spec.classes.length - 1, 1);
+    return mix(
+        p.paper,
+        p.measures[spec.measure],
+        ROSE_FAINTEST + (1 - ROSE_FAINTEST) * step,
+    );
+};
+
 export const roseOption = (spec: RoseSpec, p: Palette) => ({
     polar: { radius: ROSE_RADIUS },
     angleAxis: {
@@ -94,18 +124,24 @@ export const roseOption = (spec: RoseSpec, p: Palette) => ({
         startAngle: 90,
         clockwise: true,
     },
-    radiusAxis: {},
-    tooltip: {
-        trigger: "item",
-        confine: true,
-        valueFormatter: (v: unknown) => formatNumber(Number(v)),
-    },
-    series: [
-        {
-            type: "bar",
-            coordinateSystem: "polar",
-            color: p.measures[spec.measure],
-            data: spec.values,
+    radiusAxis: {
+        axisLabel: {
+            formatter: (v: number) =>
+                formatNumber(v, Number.isInteger(v) ? 0 : 1),
         },
-    ],
+    },
+    tooltip: {
+        trigger: "axis",
+        confine: true,
+        formatter: ([item]: { dataIndex: number }[]) =>
+            petalText(spec, item.dataIndex),
+    },
+    series: spec.classes.map((c, i) => ({
+        type: "bar",
+        coordinateSystem: "polar",
+        stack: "classes",
+        name: c.name,
+        color: classColour(spec, p, i),
+        data: c.values,
+    })),
 });

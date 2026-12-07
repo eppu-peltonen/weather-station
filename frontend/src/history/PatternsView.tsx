@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "../api";
-import { Chart, type ChartState } from "../components/Chart";
+import { Chart } from "../components/Chart";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { strings } from "../strings";
+import { chartState } from "./chartState";
 import type { ChartContext } from "./HistoryCharts";
 import { HourByDayChart } from "./HourByDayChart";
 import {
@@ -16,6 +17,7 @@ import {
     PATTERN_MEASURES,
     type PatternMeasure,
 } from "./patterns";
+import { WindRoseChart } from "./WindRoseChart";
 
 const s = strings.history.patterns;
 const SEGMENTS = PATTERN_MEASURES.map((value) => ({
@@ -23,7 +25,10 @@ const SEGMENTS = PATTERN_MEASURES.map((value) => ({
     label: s.measures[value],
 }));
 
-/** The Kuviot tab: a calendar of the range with one cell per day; a tap opens that day. */
+/**
+ * The Kuviot tab: the range's wind rose, a calendar with one cell per day, where a tap opens
+ * that day, and the hour-by-day map.
+ */
 export function PatternsView({
     chart,
     measure = DEFAULT_PATTERN_MEASURE,
@@ -41,25 +46,12 @@ export function PatternsView({
         queryFn: () => apiGet<DailyDto[]>(range ? dailyPath(range) : ""),
         enabled: range !== null,
     });
-    let state: ChartState = { status: "loading" };
-    if (daily.isError || chart.metaFailed) {
-        state = {
-            status: "error",
-            onRetry: () => {
-                if (chart.metaFailed) chart.onMetaRetry();
-                if (daily.isError) daily.refetch();
-            },
-        };
-    } else if (range && daily.data) {
-        state = {
-            status: "ready",
-            spec: calendarSpec(daily.data, range, measure),
-        };
-    } else if (chart.windowKnown && range === null) {
-        state = { status: "ready", spec: calendarSpec([], NO_DAYS, measure) };
-    }
+    const state = chartState(chart, daily, [], (days) =>
+        calendarSpec(days, range ?? NO_DAYS, measure),
+    );
     return (
         <>
+            <WindRoseChart chart={chart} />
             <SegmentedControl<PatternMeasure>
                 label={s.measure}
                 segments={SEGMENTS}
