@@ -1,8 +1,9 @@
 import { Tabs } from "../components/Tabs";
-import { useMeta } from "../meta";
+import { metaHasIndoor, useMeta } from "../meta";
 import { strings } from "../strings";
 import { HistoryCharts } from "./HistoryCharts";
 import { IndoorToggle } from "./IndoorToggle";
+import { indoorOn } from "./indoor";
 import { PatternsView } from "./PatternsView";
 import { RangeControls } from "./RangeControls";
 import { daySearch, type HistorySearch, resolveWindow } from "./range";
@@ -23,7 +24,9 @@ export function HistoryView({
     onSearch: (next: HistorySearch) => void;
 }) {
     const now = new Date();
-    const indoor = search.indoor === true;
+    const meta = useMeta();
+    const indoorListed = metaHasIndoor(meta.data?.measures);
+    const indoor = indoorOn(search, meta.data?.measures);
     const patterns = search.tab === "kuviot";
     // Range changes keep the toggle, the tab and the measure, and the other way round.
     const keep = (next: HistorySearch) =>
@@ -33,7 +36,6 @@ export function HistoryView({
             tab: search.tab,
             measure: search.measure,
         });
-    const meta = useMeta();
     const first = meta.data?.first ? Date.parse(meta.data.first) : null;
     const window = resolveWindow(search, now, first);
     const chart = {
@@ -75,15 +77,17 @@ export function HistoryView({
                 />
             ) : (
                 <>
-                    <IndoorToggle
-                        checked={indoor}
-                        onChange={(on) =>
-                            onSearch({
-                                ...search,
-                                indoor: on ? true : undefined,
-                            })
-                        }
-                    />
+                    {indoorListed && (
+                        <IndoorToggle
+                            checked={indoor}
+                            onChange={(on) =>
+                                onSearch({
+                                    ...search,
+                                    indoor: on ? true : undefined,
+                                })
+                            }
+                        />
+                    )}
                     <HistoryCharts
                         chart={chart}
                         indoor={indoor}

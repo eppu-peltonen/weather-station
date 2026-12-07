@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { humidityFields, humiditySpec } from "./humidity";
+import { indoorOn } from "./indoor";
 import { parseSearch } from "./range";
 import type { HistorySeriesDto } from "./series";
 import { temperatureFields, temperatureSpec } from "./temperature";
@@ -32,6 +33,24 @@ describe("the indoor toggle in the URL", () => {
         expect(parseSearch({ indoor: false }).indoor).toBeUndefined();
         expect(parseSearch({ indoor: "yes" }).indoor).toBeUndefined();
         expect(parseSearch({}).indoor).toBeUndefined();
+    });
+});
+
+describe("indoorOn", () => {
+    it("is off when /api/meta lists no indoor reading, even if the URL asks", () => {
+        expect(indoorOn({ indoor: true }, ["temp_c", "humidity"])).toBe(false);
+        expect(indoorOn({ indoor: true }, undefined)).toBe(false);
+        expect(
+            temperatureFields(indoorOn({ indoor: true }, ["temp_c"])),
+        ).not.toContain("temp_in_c");
+        expect(
+            humidityFields(indoorOn({ indoor: true }, ["temp_c"])),
+        ).not.toContain("humidity_in");
+    });
+
+    it("is on when the URL asks and /api/meta lists the indoor readings", () => {
+        expect(indoorOn({ indoor: true }, ["temp_c", "temp_in_c"])).toBe(true);
+        expect(indoorOn({}, ["temp_c", "temp_in_c"])).toBe(false);
     });
 });
 

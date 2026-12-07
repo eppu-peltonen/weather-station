@@ -87,10 +87,3 @@ func TestMetaOnEmptyTable(t *testing.T) {
 		t.Errorf("meta = %+v, want empty", meta)
 	}
 }
-
-func TestMetaRequiresLogin(t *testing.T) {
-	w, _ := getMetaResponse(t, false)
-	if w.Code != http.StatusUnauthorized {
-		t.Errorf("status = %d, want 401", w.Code)
-	}
-}

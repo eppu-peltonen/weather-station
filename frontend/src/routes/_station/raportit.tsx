@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { HistoryView } from "../../history/HistoryView";
-import { parseSearch } from "../../history/range";
+import { ReportsView } from "../../reports/ReportsView";
+import { parseReportsSearch } from "../../reports/search";
 import { strings } from "../../strings";
 
 const Page = () => {
@@ -8,8 +8,8 @@ const Page = () => {
     const navigate = Route.useNavigate();
     return (
         <>
-            <h1>{strings.nav.history}</h1>
-            <HistoryView
+            <h1>{strings.nav.reports}</h1>
+            <ReportsView
                 search={search}
                 onSearch={(next) => navigate({ search: next })}
             />
@@ -17,7 +17,7 @@ const Page = () => {
     );
 };
 
-export const Route = createFileRoute("/_authed/historia")({
-    validateSearch: parseSearch,
+export const Route = createFileRoute("/_station/raportit")({
+    validateSearch: parseReportsSearch,
     component: Page,
 });
