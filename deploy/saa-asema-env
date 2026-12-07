@@ -1,0 +1,78 @@
+#!/bin/bash
+# saa-asema-env: reads and sets the Sääasema services' settings on the server.
+#
+# Installed root-owned at /usr/local/sbin/saa-asema-env by deploy/install.sh; run with sudo.
+# The settings live in /var/www/saa-asema/{backend,integration}/.env (the systemd units'
+# EnvironmentFile), mode 600, root's.
+#
+#   keys <backend|integration>                    the keys set (never the values)
+#   set <backend|integration> <KEY> <value>       set one key, then restart to apply
+#
+# Only keys the current release's env.example lists for that service can be set, so nothing
+# else (such as LD_PRELOAD) reaches a service's environment. A value passed here shows in the
+# server's process list while it runs: set secrets (JWT_SECRET, API_KEY, APP_KEY) by hand.
+set -euo pipefail
+umask 077
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export LC_ALL=C
+
+ROOT=/var/www/saa-asema
+tmp=""  # the file being written; global so the EXIT trap still sees it
+
+die() { echo "saa-asema-env: $*" >&2; exit 1; }
+
+service_dir() {
+  [[ $1 == backend || $1 == integration ]] || die "the service is backend or integration, not '$1'"
+  echo "$ROOT/$1"
+}
+
+# The keys the current release's env.example lists under a heading that names the service.
+allowed_keys() {
+  local example=$ROOT/current/env.example
+  [[ -f $example ]] || die "$example does not exist; deploy a release first"
+  awk -v svc="$1" '
+    /^# ---/ { in_svc = (index(tolower($0), svc) > 0); next }
+    in_svc && /^[A-Z][A-Z0-9_]*=/ { sub(/=.*/, ""); print }
+  ' "$example"
+}
+
+cmd_keys() {
+  local file
+  file=$(service_dir "$1")/.env
+  [[ -f $file ]] || die "$file does not exist"
+  sed -n 's/^\([A-Z][A-Z0-9_]*\)=.*/\1/p' "$file"
+}
+
+cmd_set() {
+  local service=$1 key=$2 value=$3 dir file
+  dir=$(service_dir "$service")
+  file=$dir/.env
+  [[ $key =~ ^[A-Z][A-Z0-9_]*$ ]] || die "'$key' is not a setting name"
+  allowed_keys "$service" | grep -qx -- "$key" \
+    || die "$key is not a $service setting in $ROOT/current/env.example"
+  # systemd reads EnvironmentFile values with its own quoting; these characters need none.
+  [[ $value =~ ^[A-Za-z0-9_./:@,+=-]*$ ]] \
+    || die "the value has characters this tool does not write (only letters, digits and _./:@,+=-); edit $file by hand"
+  tmp=$(mktemp "$dir/.env.XXXXXX")
+  trap '[[ -z $tmp ]] || rm -f -- "$tmp"' EXIT
+  if [[ -f $file ]]; then
+    awk -v key="$key" 'index($0, key "=") != 1' "$file" > "$tmp"
+  fi
+  printf '%s=%s\n' "$key" "$value" >> "$tmp"
+  chown root:root "$tmp"
+  chmod 600 "$tmp"
+  mv -f "$tmp" "$file"
+  tmp=""
+  echo "saa-asema-env: set $key in $file. Apply it with: sudo saa-asema-deploy restart"
+}
+
+main() {
+  [[ $EUID -eq 0 ]] || die "run it with sudo: sudo saa-asema-env $*"
+  case ${1:-} in
+    keys) [[ $# -eq 2 ]] || die "usage: saa-asema-env keys <backend|integration>"; cmd_keys "$2" ;;
+    set) [[ $# -eq 4 ]] || die "usage: saa-asema-env set <backend|integration> <KEY> <value>"; cmd_set "$2" "$3" "$4" ;;
+    *) die "usage: saa-asema-env keys <backend|integration> | set <backend|integration> <KEY> <value>" ;;
+  esac
+}
+
+main "$@"
