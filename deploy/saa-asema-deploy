@@ -1,0 +1,256 @@
+#!/bin/bash
+# saa-asema-deploy: puts a Sääasema release live on the server, checks it, and rolls back.
+#
+# Installed root-owned at /usr/local/sbin/saa-asema-deploy by deploy/install.sh; run with sudo.
+# Layout under /var/www/saa-asema:
+#   releases/<tag>/{backend,integration,frontend,env.example}   one folder per release
+#   current -> releases/<tag>, previous -> releases/<tag>        what runs, what ran before
+#   backend/saa-asema-api, integration/saa-asema-integration     symlinks into current/,
+#   frontend                                                     so the systemd units and
+#                                                                Caddy never change
+#   backend/.env, integration/.env                               the services' settings
+#
+# Commands (see deploy/README.md):
+#   release <bundle.tar.gz> <tag>   unpack a bundle the deploy workflow built and switch to it
+#   switch <tag>                    switch to a release already on the server
+#   rollback                        switch back to the previous release
+#   restart                         restart both services and check them
+#   status                          releases, services, health and missing settings
+#   logs [api|integration] [lines]  the last lines of a service's journal
+#
+# Users named in LIMITED_USERS (servu's aiuser) may run everything except `release`, so they
+# can only switch between releases the deploy workflow put on the server.
+set -euo pipefail
+umask 022
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export LC_ALL=C
+
+ROOT=/var/www/saa-asema
+RELEASES=$ROOT/releases
+LOCK=/run/lock/saa-asema-deploy.lock
+SERVICES=(saa-asema-integration saa-asema-api)
+LIMITED_USERS=" aiuser "
+KEEP=5
+HEALTH_SECONDS=30
+STABLE_SECONDS=8
+
+die() { echo "saa-asema-deploy: $*" >&2; exit 1; }
+say() { echo "saa-asema-deploy: $*"; }
+
+valid_tag() { [[ $1 =~ ^v[0-9A-Za-z][0-9A-Za-z._-]{0,63}$ ]]; }
+
+# The release a link (current or previous) points at, or nothing.
+link_tag() { if [[ -L $ROOT/$1 ]]; then basename "$(readlink "$ROOT/$1")"; fi; }
+current_tag() { link_tag current; }
+previous_tag() { link_tag previous; }
+
+# Points $ROOT/<name> at releases/<tag>, replacing the old link in one rename.
+point() {
+  ln -sfn "releases/$2" "$ROOT/.$1.new"
+  mv -T "$ROOT/.$1.new" "$ROOT/$1"
+}
+
+# Prints the keys env.example lists for a service: those under a "# --- ... ---" heading that
+# names the service (backend or integration).
+example_keys() {
+  local example=$1 service=$2
+  awk -v svc="$service" '
+    /^# ---/ { in_svc = (index(tolower($0), svc) > 0); next }
+    in_svc && /^[A-Z][A-Z0-9_]*=/ { sub(/=.*/, ""); print }
+  ' "$example"
+}
+
+# Prints "<service> <KEY>" for each key a release's env.example lists that the server's
+# .env for that service does not set.
+missing_settings() {
+  local example=$RELEASES/$1/env.example service key
+  [[ -f $example ]] || return 0
+  for service in backend integration; do
+    while read -r key; do
+      grep -q "^$key=" "$ROOT/$service/.env" 2>/dev/null || echo "$service $key"
+    done < <(example_keys "$example" "$service")
+  done
+}
+
+check_settings() {
+  local missing
+  missing=$(missing_settings "$1")
+  [[ -z $missing ]] && return 0
+  echo "saa-asema-deploy: release $1 needs settings the server does not have:" >&2
+  while read -r service key; do
+    echo "  $key in $ROOT/$service/.env  (sudo saa-asema-env set $service $key <value>)" >&2
+  done <<< "$missing"
+  echo "Nothing was switched; $(current_tag) still runs. Add them, then: sudo saa-asema-deploy switch $1" >&2
+  return 1
+}
+
+api_port() { sed -n 's/^API_PORT=//p' "$ROOT/backend/.env" | tail -n 1 | tr -d "\"' "; }
+
+# A service is healthy when it stays active for STABLE_SECONDS (a crash loop under
+# Restart=on-failure shows as activating), and the API answers /api/ within HEALTH_SECONDS.
+healthy() {
+  local service i port
+  for ((i = 0; i < STABLE_SECONDS; i++)); do
+    sleep 1
+    for service in "${SERVICES[@]}"; do
+      if [[ $(systemctl is-active "$service" || true) != active ]]; then
+        echo "saa-asema-deploy: $service is not running" >&2
+        return 1
+      fi
+    done
+  done
+  port=$(api_port)
+  [[ $port =~ ^[0-9]+$ ]] || { echo "saa-asema-deploy: API_PORT is not set in $ROOT/backend/.env" >&2; return 1; }
+  for ((i = 0; i < HEALTH_SECONDS; i++)); do
+    curl -fsS --max-time 2 -o /dev/null "http://127.0.0.1:$port/api/" && return 0
+    sleep 1
+  done
+  echo "saa-asema-deploy: the API did not answer http://127.0.0.1:$port/api/ in ${HEALTH_SECONDS}s" >&2
+  return 1
+}
+
+restart_services() {
+  local service
+  for service in "${SERVICES[@]}"; do systemctl restart "$service" || true; done
+}
+
+# Keeps the newest KEEP releases, and always the current and previous ones.
+prune() {
+  local keep_current keep_previous dir name n=0
+  keep_current=$(current_tag)
+  keep_previous=$(previous_tag)
+  while read -r dir; do
+    name=$(basename "$dir")
+    n=$((n + 1))
+    [[ $n -le $KEEP || $name == "$keep_current" || $name == "$keep_previous" ]] && continue
+    rm -rf -- "$dir"
+    say "removed old release $name"
+  done < <(find "$RELEASES" -mindepth 1 -maxdepth 1 -type d ! -name '.*' -printf '%T@ %p\n' | sort -rn | cut -d' ' -f2-)
+}
+
+activate() {
+  local tag=$1 old
+  [[ -d $RELEASES/$tag ]] || die "there is no release $tag in $RELEASES (see: sudo saa-asema-deploy status)"
+  old=$(current_tag)
+  [[ $tag == "$old" ]] && say "$tag is already the current release; restarting it"
+  check_settings "$tag" || exit 3
+  point current "$tag"
+  touch "$RELEASES/$tag"
+  restart_services
+  if healthy; then
+    [[ -n $old && $old != "$tag" ]] && point previous "$old"
+    say "$tag is live"
+    prune
+    return 0
+  fi
+  if [[ -z $old || $old == "$tag" ]]; then
+    die "$tag did not come up and there is no other release to go back to; see: sudo saa-asema-deploy logs api"
+  fi
+  echo "saa-asema-deploy: $tag did not come up; going back to $old" >&2
+  point current "$old"
+  restart_services
+  if healthy; then
+    die "rolled back to $old, which is live again. See why $tag failed: sudo saa-asema-deploy logs api"
+  fi
+  die "rolled back to $old, but it did not come up either; see: sudo saa-asema-deploy logs api"
+}
+
+cmd_release() {
+  local bundle=$1 tag=$2 staging
+  [[ -f $bundle ]] || die "no bundle at $bundle"
+  if [[ -d $RELEASES/$tag ]]; then
+    say "release $tag is already on the server; switching to it"
+  else
+    staging=$RELEASES/.staging-$tag
+    rm -rf -- "$staging"
+    mkdir -p "$staging"
+    tar -xzf "$bundle" -C "$staging" --no-same-owner --no-same-permissions \
+      || { rm -rf -- "$staging"; die "could not unpack $bundle"; }
+    local f
+    for f in backend/saa-asema-api integration/saa-asema-integration frontend/index.html env.example; do
+      [[ -f $staging/$f && ! -L $staging/$f ]] || { rm -rf -- "$staging"; die "$bundle has no $f; build it with the deploy workflow"; }
+    done
+    chmod 755 "$staging/backend/saa-asema-api" "$staging/integration/saa-asema-integration"
+    chmod -R go-w "$staging"
+    mv -T "$staging" "$RELEASES/$tag"
+  fi
+  activate "$tag"
+}
+
+cmd_status() {
+  local tag service missing line
+  echo "current:  $(current_tag)"
+  echo "previous: $(previous_tag)"
+  echo "releases (newest first):"
+  find "$RELEASES" -mindepth 1 -maxdepth 1 -type d ! -name '.*' -printf '%T@ %f\n' 2>/dev/null \
+    | sort -rn | cut -d' ' -f2- | sed 's/^/  /'
+  for service in "${SERVICES[@]}"; do
+    echo "$service: $(systemctl is-active "$service" || true)"
+  done
+  tag=$(current_tag)
+  if [[ -n $tag ]]; then
+    missing=$(missing_settings "$tag")
+    if [[ -n $missing ]]; then
+      echo "settings $tag lists that the server lacks:"
+      while read -r line; do echo "  $line"; done <<< "$missing"
+    else
+      echo "settings: all present"
+    fi
+  fi
+  local port
+  port=$(api_port)
+  if [[ $port =~ ^[0-9]+$ ]] && curl -fsS --max-time 2 -o /dev/null "http://127.0.0.1:$port/api/"; then
+    echo "api: answers on port $port"
+  else
+    echo "api: does not answer"
+  fi
+}
+
+cmd_logs() {
+  local which=${1:-api} lines=${2:-100}
+  [[ $which == api || $which == integration ]] || die "logs takes api or integration, not '$which'"
+  [[ $lines =~ ^[0-9]{1,4}$ ]] || die "logs takes a number of lines up to 9999, not '$lines'"
+  journalctl --no-pager -n "$lines" -u "saa-asema-$which"
+}
+
+main() {
+  [[ $EUID -eq 0 ]] || die "run it with sudo: sudo saa-asema-deploy ${*:-status}"
+  [[ -d $RELEASES ]] || die "$RELEASES does not exist; set the server up once with deploy/install.sh"
+  local command=${1:-status}
+  shift || true
+  if [[ $command == release && $LIMITED_USERS == *" ${SUDO_USER:-root} "* ]]; then
+    die "${SUDO_USER} may not install a new release; push a release tag and the deploy workflow does it"
+  fi
+  exec 9> "$LOCK"
+  flock -n 9 || die "another saa-asema-deploy is running"
+  case $command in
+    release)
+      [[ $# -eq 2 ]] || die "usage: saa-asema-deploy release <bundle.tar.gz> <tag>"
+      valid_tag "$2" || die "'$2' is not a release tag such as v2026.12.07"
+      cmd_release "$1" "$2" ;;
+    switch)
+      [[ $# -eq 1 ]] || die "usage: saa-asema-deploy switch <tag>"
+      valid_tag "$1" || die "'$1' is not a release tag such as v2026.12.07"
+      activate "$1" ;;
+    rollback)
+      [[ $# -eq 0 ]] || die "usage: saa-asema-deploy rollback"
+      local previous
+      previous=$(previous_tag)
+      [[ -n $previous ]] || die "there is no previous release to go back to"
+      activate "$previous" ;;
+    restart)
+      [[ $# -eq 0 ]] || die "usage: saa-asema-deploy restart"
+      restart_services
+      healthy || die "the services did not come up; see: sudo saa-asema-deploy logs api"
+      say "$(current_tag) restarted and answers" ;;
+    status)
+      [[ $# -eq 0 ]] || die "usage: saa-asema-deploy status"
+      cmd_status ;;
+    logs)
+      [[ $# -le 2 ]] || die "usage: saa-asema-deploy logs [api|integration] [lines]"
+      cmd_logs "$@" ;;
+    *) die "unknown command '$command'; commands: release, switch, rollback, restart, status, logs" ;;
+  esac
+}
+
+main "$@"

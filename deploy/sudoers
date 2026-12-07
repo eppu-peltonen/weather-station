@@ -1,0 +1,5 @@
+# Installed by deploy/install.sh as /etc/sudoers.d/saa-asema (mode 440).
+# servu's account may run the two Sääasema tools as root and nothing else. The tools check
+# their own arguments: aiuser may switch, roll back, restart, read status and logs, and set
+# the settings env.example lists, but never install a new release or run anything else.
+aiuser ALL=(root) NOPASSWD: /usr/local/sbin/saa-asema-deploy, /usr/local/sbin/saa-asema-env

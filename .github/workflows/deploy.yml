@@ -1,211 +1,104 @@
 name: Deploy to server
 
-# Deploys only when started by hand (Actions > Deploy to server > Run workflow, or
-# `gh workflow run deploy.yml`), never on a merge: Paja lands many changes on main.
+# Deploys when a release tag is pushed, never on a merge: Paja lands many changes on main.
+# Tag a commit on main with the date, plus .2, .3 for a second deploy that day:
+#   git tag v2026.12.07 origin/main && git push origin v2026.12.07
+# The server's saa-asema-deploy (deploy/) checks the settings, switches to the release,
+# checks the services and the API, and goes back to the release before if they don't come up.
+# See deploy/README.md.
 on:
-  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
-  frontend-deploy:
+  build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-
-      - name: Install dependencies
-        run: npm ci
-        working-directory: frontend
-
-      - name: Build project
-        run: npm run build
-        working-directory: frontend
-
-      - name: Clean temp directory
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SERVER_IP }}
-          username: ${{ secrets.SERVER_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          script: |
-            rm -rf /tmp/saa-asema-frontend
-            mkdir -p /tmp/saa-asema-frontend
-
-      - name: Upload artifacts to server
-        uses: easingthemes/ssh-deploy@main
-        with:
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-          REMOTE_HOST: ${{ secrets.SERVER_IP }}
-          REMOTE_USER: ${{ secrets.SERVER_USER }}
-          TARGET: "/tmp/saa-asema-frontend"
-          SOURCE: "./frontend/dist/"
-
-      - name: Swap deployment and reload Caddy
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SERVER_IP }}
-          username: ${{ secrets.SERVER_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          script: |
-            sudo rm -rf /var/www/saa-asema/frontend/
-            sudo mv /tmp/saa-asema-frontend /var/www/saa-asema/frontend/
-            sudo systemctl reload caddy
-
-  # The legacy frontend is no longer deployed; this only keeps it building.
-  legacy-frontend-build:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-
-      - name: Install dependencies
-        run: npm install
-        working-directory: legacy-frontend
-
-      - name: Build legacy frontend
-        run: npm run build
-        working-directory: legacy-frontend
-
-  integration-deploy:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Go
-        uses: actions/setup-go@v4
-        with:
-          go-version: "1.25"
-          cache: true
-          cache-dependency-path: integration/src/go.sum
-
-      - name: Build integration
+      - name: Check the tag
         run: |
-          cd integration/src
-          go build -o ../saa-asema-integration
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9A-Za-z][0-9A-Za-z._-]{0,63}$ ]] \
+            || { echo "::error::$GITHUB_REF_NAME is not a release tag such as v2026.12.07"; exit 1; }
 
-      - name: Clean temp directory
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SERVER_IP }}
-          username: ${{ secrets.SERVER_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          script: |
-            rm -rf /tmp/saa-asema-integration
-            mkdir -p /tmp/saa-asema-integration
-
-      - name: Upload integration binary to server
-        uses: easingthemes/ssh-deploy@main
-        with:
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-          REMOTE_HOST: ${{ secrets.SERVER_IP }}
-          REMOTE_USER: ${{ secrets.SERVER_USER }}
-          TARGET: /tmp/saa-asema-integration
-          SOURCE: "./integration/saa-asema-integration"
-
-      - name: Swap integration binary
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SERVER_IP }}
-          username: ${{ secrets.SERVER_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          script: |
-            sudo mv /tmp/saa-asema-integration/saa-asema-integration /var/www/saa-asema/integration/saa-asema-integration
-            sudo chmod +x /var/www/saa-asema/integration/saa-asema-integration
-
-      - name: Restart integration service
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SERVER_IP }}
-          username: ${{ secrets.SERVER_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          script: |
-            sudo systemctl restart saa-asema-integration
-
-  backend-test:
-    runs-on: ubuntu-latest
-
-    steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Go
-        uses: actions/setup-go@v4
+        uses: actions/setup-go@v5
         with:
           go-version: "1.25"
-          cache: true
-          cache-dependency-path: backend/src/go.sum
+          cache-dependency-path: |
+            backend/src/go.sum
+            integration/src/go.sum
 
-      - name: Run backend tests
-        run: go test ./...
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Test backend
+        run: go vet ./... && go test ./...
         working-directory: backend/src
 
-  backend-deploy:
-    needs: backend-test
+      - name: Test integration
+        run: go vet ./... && go test ./...
+        working-directory: integration/src
+
+      - name: Test and build frontend
+        run: npm ci && npm test && npm run build
+        working-directory: frontend
+
+      - name: Build the release bundle
+        run: |
+          mkdir -p bundle/backend bundle/integration
+          (cd backend/src && go build -o ../../bundle/backend/saa-asema-api)
+          (cd integration/src && go build -o ../../bundle/integration/saa-asema-integration)
+          cp -r frontend/dist bundle/frontend
+          cp .env.example bundle/env.example
+          tar -czf "saa-asema-$GITHUB_REF_NAME.tar.gz" -C bundle backend integration frontend env.example
+
+      - name: Upload the bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: bundle
+          path: saa-asema-${{ github.ref_name }}.tar.gz
+          retention-days: 30
+
+  deploy:
+    needs: build
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Go
-        uses: actions/setup-go@v4
+      - name: Download the bundle
+        uses: actions/download-artifact@v4
         with:
-          go-version: "1.25"
-          cache: true
-          cache-dependency-path: backend/src/go.sum
+          name: bundle
 
-      - name: Build backend
-        run: |
-          cd backend/src
-          go build -o ../saa-asema-api
-
-      - name: Clean temp directory
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SERVER_IP }}
-          username: ${{ secrets.SERVER_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          script: |
-            rm -rf /tmp/saa-asema-backend
-            mkdir -p /tmp/saa-asema-backend
-
-      - name: Upload backend binary to server
-        uses: easingthemes/ssh-deploy@main
-        with:
+      - name: Set up SSH
+        env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-          REMOTE_HOST: ${{ secrets.SERVER_IP }}
-          REMOTE_USER: ${{ secrets.SERVER_USER }}
-          TARGET: /tmp/saa-asema-backend
-          SOURCE: "./backend/saa-asema-api"
+          SERVER_IP: ${{ secrets.SERVER_IP }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$SERVER_IP" >> ~/.ssh/known_hosts 2>/dev/null
 
-      - name: Swap backend binary
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SERVER_IP }}
-          username: ${{ secrets.SERVER_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          script: |
-            sudo mv /tmp/saa-asema-backend/saa-asema-api /var/www/saa-asema/backend/saa-asema-api
-            sudo chmod +x /var/www/saa-asema/backend/saa-asema-api
-
-      - name: Restart backend service
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SERVER_IP }}
-          username: ${{ secrets.SERVER_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          script: |
-            sudo systemctl restart saa-asema-api
+      - name: Deploy
+        env:
+          SERVER_IP: ${{ secrets.SERVER_IP }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+        run: |
+          bundle="saa-asema-$GITHUB_REF_NAME.tar.gz"
+          remote="/tmp/$bundle"
+          scp -i ~/.ssh/deploy_key "$bundle" "$SERVER_USER@$SERVER_IP:$remote"
+          ssh -i ~/.ssh/deploy_key "$SERVER_USER@$SERVER_IP" \
+            "sudo /usr/local/sbin/saa-asema-deploy release '$remote' '$GITHUB_REF_NAME'; status=\$?; rm -f '$remote'; exit \$status"
