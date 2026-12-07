@@ -1,53 +1,19 @@
 // The Kuukausi decisions: which month the URL asks for, how it steps and how the month's
 // report and daily series read. Takes and returns data; the clock is passed in.
-import {
-    formatDate,
-    formatNumber,
-    formatValue,
-    isoDayOf,
-    shiftDay,
-    startOfDay,
-} from "../format";
+import { formatValue, isoDayOf, shiftDay, startOfDay } from "../format";
 import type { Window } from "../history/range";
 import { type HistorySeriesDto, seriesPoints } from "../history/series";
 import { strings } from "../strings";
 import { monthDays, shiftMonth } from "./calendarMonth";
-import type { RecordDto } from "./records";
+import {
+    dayText,
+    indicatorRows,
+    type PeriodReportDto,
+    periodCells,
+} from "./period";
 import type { ReportsSearch } from "./search";
 
 const s = strings.reports.month;
-
-type PeriodReportDto = {
-    period: string;
-    /** Complete days; only they count in the summary and indicators. */
-    days: number;
-    incomplete_days: number;
-    snow_caveat: boolean;
-    summary: {
-        temp_mean: number | null;
-        temp_max: RecordDto | null;
-        temp_min: RecordDto | null;
-        humidity_mean: number | null;
-        wind_speed_mean: number | null;
-        gust_max: RecordDto | null;
-        pressure_mean: number | null;
-        rain_total: number;
-        wettest_day: RecordDto | null;
-    };
-    indicators: {
-        frost_days: number;
-        ice_days: number;
-        hot_days: number;
-        tropical_nights: number;
-        rain_days: number;
-        longest_dry_spell: RecordDto | null;
-        longest_wet_spell: RecordDto | null;
-        first_autumn_frost: string | null;
-        last_spring_frost: string | null;
-        effective_heat_sum: number;
-        heating_degree_days: number;
-    };
-};
 
 /** The response of /api/reports/month. */
 export type MonthReportDto = PeriodReportDto & {
@@ -89,112 +55,16 @@ export function monthWindow(month: string): Window {
     };
 }
 
+const INDICATOR_LABELS = {
+    ...strings.reports.period.indicators,
+    ...s.frostIndicators,
+};
+
+/** The indicators, with the frost days named as this month's. */
+export const monthIndicatorRows = (report: PeriodReportDto) =>
+    indicatorRows(report, INDICATOR_LABELS);
+
 export const MONTH_SERIES_FIELDS = ["temp_c", "rain", "wind_gust", "pressure"];
-
-export const hasNoDays = (report: PeriodReportDto) =>
-    report.days + report.incomplete_days === 0;
-
-/** A sum or count of the complete days, which is missing, not 0, when there are none. */
-const ofDays = (report: PeriodReportDto, value: number) =>
-    report.days === 0 ? null : value;
-
-const dayText = (day: string) => formatDate(startOfDay(day));
-
-export type Item = { key: string; label: string; value: string };
-
-export function summaryTiles(report: PeriodReportDto): Item[] {
-    const sum = report.summary;
-    const dated = (label: string, record: RecordDto | null) =>
-        record ? s.dated(label, dayText(record.date)) : label;
-    const t = s.tiles;
-    return [
-        {
-            key: "temp_mean",
-            label: t.tempMean,
-            value: formatValue(sum.temp_mean, "°C"),
-        },
-        {
-            key: "temp_max",
-            label: dated(t.tempMax, sum.temp_max),
-            value: formatValue(sum.temp_max?.value, "°C"),
-        },
-        {
-            key: "temp_min",
-            label: dated(t.tempMin, sum.temp_min),
-            value: formatValue(sum.temp_min?.value, "°C"),
-        },
-        {
-            key: "rain_total",
-            label: t.rainTotal,
-            value: formatValue(ofDays(report, sum.rain_total), "mm"),
-        },
-        {
-            key: "wettest_day",
-            label: dated(t.wettestDay, sum.wettest_day),
-            value: formatValue(sum.wettest_day?.value, "mm"),
-        },
-        {
-            key: "wind_mean",
-            label: t.windMean,
-            value: formatValue(sum.wind_speed_mean, "m/s"),
-        },
-        {
-            key: "gust_max",
-            label: dated(t.gustMax, sum.gust_max),
-            value: formatValue(sum.gust_max?.value, "m/s"),
-        },
-        {
-            key: "pressure_mean",
-            label: t.pressureMean,
-            value: formatValue(sum.pressure_mean, "hPa"),
-        },
-        {
-            key: "humidity_mean",
-            label: t.humidityMean,
-            value: formatValue(sum.humidity_mean, "%", 0),
-        },
-    ];
-}
-
-function spellText(spell: RecordDto | null): string {
-    if (!spell) return formatNumber(null);
-    const until = spell.until ?? spell.date;
-    const when =
-        until === spell.date
-            ? dayText(spell.date)
-            : strings.reports.span(dayText(spell.date), dayText(until));
-    return s.dated(strings.reports.days(spell.value), when);
-}
-
-export function indicatorRows(report: PeriodReportDto): Item[] {
-    const ind = report.indicators;
-    const labels = s.indicators;
-    const count = (value: number) => formatNumber(ofDays(report, value), 0);
-    const day = (value: string | null) =>
-        value ? dayText(value) : formatNumber(null);
-    const values: Record<keyof typeof labels, string> = {
-        frost_days: count(ind.frost_days),
-        ice_days: count(ind.ice_days),
-        hot_days: count(ind.hot_days),
-        tropical_nights: count(ind.tropical_nights),
-        rain_days: count(ind.rain_days),
-        longest_dry_spell: spellText(ind.longest_dry_spell),
-        longest_wet_spell: spellText(ind.longest_wet_spell),
-        first_autumn_frost: day(ind.first_autumn_frost),
-        last_spring_frost: day(ind.last_spring_frost),
-        effective_heat_sum: formatNumber(
-            ofDays(report, ind.effective_heat_sum),
-        ),
-        heating_degree_days: formatNumber(
-            ofDays(report, ind.heating_degree_days),
-        ),
-    };
-    return (Object.keys(labels) as (keyof typeof labels)[]).map((key) => ({
-        key,
-        label: labels[key],
-        value: values[key],
-    }));
-}
 
 export type DayRow = {
     key: string;
@@ -254,16 +124,9 @@ export function dailyRows(
     return rows;
 }
 
-export type YearRow = {
+export type YearRow = ReturnType<typeof periodCells> & {
     key: string;
     year: string;
-    days: string;
-    mean: string;
-    min: string;
-    max: string;
-    rain: string;
-    rainDays: string;
-    frostDays: string;
 };
 
 /** The same month of earlier years, one row each, in the API's order (newest first). */
@@ -271,11 +134,5 @@ export const earlierRows = (report: MonthReportDto): YearRow[] =>
     report.earlier_years.map((year) => ({
         key: year.period,
         year: year.period.slice(0, 4),
-        days: formatNumber(year.days, 0),
-        mean: formatValue(year.summary.temp_mean, "°C"),
-        min: formatValue(year.summary.temp_min?.value, "°C"),
-        max: formatValue(year.summary.temp_max?.value, "°C"),
-        rain: formatValue(ofDays(year, year.summary.rain_total), "mm"),
-        rainDays: formatNumber(ofDays(year, year.indicators.rain_days), 0),
-        frostDays: formatNumber(ofDays(year, year.indicators.frost_days), 0),
+        ...periodCells(year),
     }));

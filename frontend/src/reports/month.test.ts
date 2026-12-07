@@ -2,13 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
     dailyRows,
     earlierRows,
-    indicatorRows,
     type MonthReportDto,
     monthSteps,
     monthWindow,
     resolveMonth,
-    summaryTiles,
 } from "./month";
+import { indicatorRows, summaryTiles } from "./period";
 import { parseReportsSearch } from "./search";
 
 // 1.1.2027 in Helsinki, still 2026 in UTC.
