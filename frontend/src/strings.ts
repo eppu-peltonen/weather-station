@@ -228,6 +228,8 @@ export const strings = {
             "marraskuu",
             "joulukuu",
         ],
+        days: (count: number) => `${count} vrk`,
+        span: (from: string, to: string) => `${from} – ${to}`,
         records: {
             title: "Ennätykset",
             scope: "Ajanjakso",
@@ -246,8 +248,6 @@ export const strings = {
                 pressure_min: "Matalin ilmanpaine",
                 dry_spell: "Pisin poutajakso",
             },
-            days: (count: number) => `${count} vrk`,
-            span: (from: string, to: string) => `${from} – ${to}`,
             empty: "Ei ennätyksiä",
             emptyHint:
                 "Tältä ajalta ei ole täysiä päiviä. Valitse toinen ajanjakso.",
