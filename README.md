@@ -98,7 +98,7 @@ Then:
 4. Create a login. The password is read from standard input; read it without echoing it, so it
    stays out of your shell history:
 
-   ```sh
+   ```bash
    read -rs PASSWORD
    printf '%s' "$PASSWORD" | docker compose exec -T integration /integration create-user alice
    unset PASSWORD
