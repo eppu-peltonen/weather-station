@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { hasData } from "../chart/summary";
-import {
-    cumulativeRainSpec,
-    rainYearsToFetch,
-    type YearRain,
-} from "./cumulativeRain";
+import { cumulativeRainSpec, type YearRain } from "./cumulativeRain";
+import { yearReportsToFetch } from "./yearLines";
 
 const NOW = new Date("2026-12-07T10:00:00Z");
 
@@ -18,13 +15,12 @@ const year = (y: number, ...totals: number[]): YearRain => ({
     },
 });
 
-describe("rainYearsToFetch", () => {
+describe("yearReportsToFetch", () => {
     it("asks for the yearly report of every year since the first record", () => {
-        expect(rainYearsToFetch("2025-05-01T00:00:00Z", NOW)).toEqual([
-            { year: 2025, path: "/reports/year/2025" },
-            { year: 2026, path: "/reports/year/2026" },
-        ]);
-        expect(rainYearsToFetch(null, NOW)).toEqual([]);
+        expect(
+            yearReportsToFetch("2025-05-01T00:00:00Z", NOW).map((r) => r.path),
+        ).toEqual(["/reports/year/2025", "/reports/year/2026"]);
+        expect(yearReportsToFetch(null, NOW)).toEqual([]);
     });
 });
 

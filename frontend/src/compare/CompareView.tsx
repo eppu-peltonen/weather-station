@@ -1,11 +1,7 @@
 import { Chart } from "../components/Chart";
 import { type DailyDto, dailyPath } from "../daily";
 import { strings } from "../strings";
-import {
-    cumulativeRainSpec,
-    rainYearsToFetch,
-    type YearRainDto,
-} from "./cumulativeRain";
+import { cumulativeRainSpec, type YearRainDto } from "./cumulativeRain";
 import {
     type CompareSearch,
     chosenMonth,
@@ -13,15 +9,11 @@ import {
     monthTemperatureSpec,
 } from "./monthTemperature";
 import { useYearChart } from "./useYearChart";
+import { yearReportsToFetch } from "./yearLines";
 
 function CumulativeRainChart({ now }: { now: Date }) {
     const state = useYearChart<YearRainDto>(
-        (firstRecord) =>
-            rainYearsToFetch(firstRecord, now).map(({ year, path }) => ({
-                year,
-                queryKey: ["report-year", year],
-                path,
-            })),
+        (firstRecord) => yearReportsToFetch(firstRecord, now),
         (years) =>
             cumulativeRainSpec(
                 years.map(({ year, data }) => ({ year, report: data })),

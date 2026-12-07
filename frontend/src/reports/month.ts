@@ -17,7 +17,7 @@ import type { ReportsSearch } from "./search";
 
 const s = strings.reports.month;
 
-type PeriodReportDto = {
+export type PeriodReportDto = {
     period: string;
     /** Complete days; only they count in the summary and indicators. */
     days: number;
@@ -98,6 +98,9 @@ export const hasNoDays = (report: PeriodReportDto) =>
 const ofDays = (report: PeriodReportDto, value: number) =>
     report.days === 0 ? null : value;
 
+export const rainTotalOf = (report: PeriodReportDto) =>
+    ofDays(report, report.summary.rain_total);
+
 const dayText = (day: string) => formatDate(startOfDay(day));
 
 export type Item = { key: string; label: string; value: string };
@@ -126,7 +129,7 @@ export function summaryTiles(report: PeriodReportDto): Item[] {
         {
             key: "rain_total",
             label: t.rainTotal,
-            value: formatValue(ofDays(report, sum.rain_total), "mm"),
+            value: formatValue(rainTotalOf(report), "mm"),
         },
         {
             key: "wettest_day",
@@ -275,7 +278,7 @@ export const earlierRows = (report: MonthReportDto): YearRow[] =>
         mean: formatValue(year.summary.temp_mean, "°C"),
         min: formatValue(year.summary.temp_min?.value, "°C"),
         max: formatValue(year.summary.temp_max?.value, "°C"),
-        rain: formatValue(ofDays(year, year.summary.rain_total), "mm"),
+        rain: formatValue(rainTotalOf(year), "mm"),
         rainDays: formatNumber(ofDays(year, year.indicators.rain_days), 0),
         frostDays: formatNumber(ofDays(year, year.indicators.frost_days), 0),
     }));

@@ -2,7 +2,7 @@
 // each line ends at that year's total; the clock is passed in.
 import type { LineSpec } from "../chart/types";
 import { strings } from "../strings";
-import { axisTime, DAY_MS, yearSeries, yearsSince } from "./yearLines";
+import { axisTime, DAY_MS, yearSeries } from "./yearLines";
 
 /** What this chart reads of /api/reports/year. */
 export type YearRainDto = {
@@ -10,13 +10,6 @@ export type YearRainDto = {
 };
 
 export type YearRain = { year: number; report: YearRainDto };
-
-/** The yearly report of every year from the oldest record's to this one. */
-export const rainYearsToFetch = (firstRecord: string | null, now: Date) =>
-    yearsSince(firstRecord, now).map((year) => ({
-        year,
-        path: `/reports/year/${year}`,
-    }));
 
 export function cumulativeRainSpec(
     years: readonly YearRain[],

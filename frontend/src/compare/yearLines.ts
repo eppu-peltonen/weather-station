@@ -20,6 +20,14 @@ export function yearsSince(firstRecord: string | null, now: Date): number[] {
     return Array.from({ length: yearOf(now) - first + 1 }, (_, i) => first + i);
 }
 
+/** The yearly report of every year from the oldest record's to this one. */
+export const yearReportsToFetch = (firstRecord: string | null, now: Date) =>
+    yearsSince(firstRecord, now).map((year) => ({
+        year,
+        queryKey: ["report-year", year],
+        path: `/reports/year/${year}`,
+    }));
+
 /** The time a day such as `2026-12-02` is drawn at. */
 export const axisTime = (isoDay: string): number =>
     startOfDay(`${AXIS_YEAR}${isoDay.slice(4)}`).getTime();
