@@ -94,15 +94,25 @@ const heat: HeatSpec = {
     ),
 };
 
+const directions = Object.values(strings.compass);
+const { speedClass } = strings.history.windRose;
+
 const rose: RoseSpec = {
     kind: "rose",
-    title: s.wind,
-    unit: "m/s",
+    title: s.rose,
+    unit: "%",
     measure: "wind",
-    directions: s.directions,
-    values: s.directions.map((_, i) =>
-        round(2 + 2 * Math.cos(((i - 10) / 16) * 2 * Math.PI) ** 2),
-    ),
+    directions,
+    classes: [
+        speedClass("0,5", "4"),
+        speedClass("4", "8"),
+        speedClass("8", null),
+    ].map((name, c) => ({
+        name,
+        values: directions.map((_, i) =>
+            round((4 - c) * Math.cos(((i - 10) / 16) * Math.PI) ** 2),
+        ),
+    })),
 };
 
 export const fixtures: Record<

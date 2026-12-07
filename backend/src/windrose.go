@@ -12,8 +12,9 @@ import (
 // calmBelowMs is the speed in m/s under which the wind counts as calm (Beaufort 0).
 const calmBelowMs = 0.5
 
-// windroseSpeedEdgesMs are the lower bounds in m/s of the speed classes; the last class is open-ended.
-var windroseSpeedEdgesMs = []float64{calmBelowMs, 2, 4, 6, 8, 10}
+// windroseSpeedEdgesMs are the lower bounds in m/s of the speed classes 0,5–4, 4–8 and at least
+// 8 m/s: three classes, to follow the "at most three series per chart" rule. The last class is open-ended.
+var windroseSpeedEdgesMs = []float64{calmBelowMs, 4, 8}
 
 // windroseDirections are the 16 compass points, clockwise from north; sector i is centred on i*22.5 degrees.
 var windroseDirections = []string{"N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"}

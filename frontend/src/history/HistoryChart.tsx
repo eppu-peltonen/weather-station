@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "../api";
 import type { ChartSpec } from "../chart/types";
 import { Chart, type ChartState } from "../components/Chart";
+import { chartState } from "./chartState";
 import { seriesPath, type Window } from "./range";
 import { EMPTY_SERIES, type HistorySeriesDto } from "./series";
 
@@ -36,22 +37,10 @@ export function HistoryChart({
         queryFn: () => apiGet<HistorySeriesDto>(path ?? ""),
         enabled: path !== null,
     });
-    let state: ChartState = { status: "loading" };
-    if (absent) {
-        state = { status: "ready", spec: toSpec(EMPTY_SERIES) };
-    } else if (series.isError || metaFailed) {
-        state = {
-            status: "error",
-            onRetry: () => {
-                if (metaFailed) onMetaRetry();
-                if (series.isError) series.refetch();
-            },
-        };
-    } else if (series.data) {
-        state = { status: "ready", spec: toSpec(series.data) };
-    } else if (windowKnown && window === null) {
-        state = { status: "ready", spec: toSpec(EMPTY_SERIES) };
-    }
+    const chart = { window, windowKnown, metaFailed, onMetaRetry };
+    const state: ChartState = absent
+        ? { status: "ready", spec: toSpec(EMPTY_SERIES) }
+        : chartState(chart, series, EMPTY_SERIES, toSpec);
     return (
         <Chart
             state={state}
