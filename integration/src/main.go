@@ -8,7 +8,7 @@ import (
 	"os"
 	"time"
 
-	"saa-asema/integration/weather"
+	"weather-station/integration/weather"
 )
 
 func main() {

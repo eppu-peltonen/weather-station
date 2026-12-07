@@ -6,7 +6,7 @@ import (
 	"math"
 	"time"
 
-	dbpkg "saa-asema/api/db"
+	dbpkg "weather-station/api/db"
 )
 
 func roundToPrecision(value *float64, precision int) *float64 {

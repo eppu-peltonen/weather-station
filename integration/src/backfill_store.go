@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"saa-asema/integration/weather"
+	"weather-station/integration/weather"
 )
 
 // fillColumn is one stored column together with the value the history endpoint returned for it.

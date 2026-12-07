@@ -5,7 +5,7 @@ import (
 	"log"
 	"os"
 
-	"saa-asema/api/localday"
+	"weather-station/api/localday"
 
 	_ "github.com/joho/godotenv/autoload"
 )

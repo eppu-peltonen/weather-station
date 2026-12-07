@@ -11,7 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"saa-asema/api/localday"
+	"weather-station/api/localday"
 )
 
 // maxSeriesBuckets is the most points one /api/series response may hold.

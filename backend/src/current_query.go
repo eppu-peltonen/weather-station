@@ -6,7 +6,7 @@ import (
 	"errors"
 	"time"
 
-	"saa-asema/api/localday"
+	"weather-station/api/localday"
 )
 
 var errNoWeather = errors.New("weather table has no rows")

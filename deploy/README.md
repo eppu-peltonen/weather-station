@@ -1,4 +1,4 @@
-# Deploying Sääasema
+# Deploying Weather Station Dashboard
 
 The server runs the backend (`saa-asema-api`), the integration (`saa-asema-integration`) and
 the built web app behind Caddy, from `/var/www/saa-asema`. A merge to `main` never deploys:

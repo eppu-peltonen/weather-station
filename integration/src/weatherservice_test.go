@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"saa-asema/integration/weather"
+	"weather-station/integration/weather"
 )
 
 func TestHistoryFetcherRequestAndDecode(t *testing.T) {

@@ -9,7 +9,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
-	"saa-asema/integration/weather"
+	"weather-station/integration/weather"
 	"time"
 )
 

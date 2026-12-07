@@ -3,7 +3,7 @@ package main
 import (
 	"math"
 
-	"saa-asema/api/localday"
+	"weather-station/api/localday"
 )
 
 // weatherSample is one weather row's measures, in metaMeasures order, in stored units.

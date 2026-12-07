@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"saa-asema/integration/weather"
+	"weather-station/integration/weather"
 )
 
 func logMessages(t *testing.T, db *sql.DB) []string {

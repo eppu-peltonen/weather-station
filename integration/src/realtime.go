@@ -9,7 +9,7 @@ import (
 	"net/url"
 	"os"
 	"os/signal"
-	"saa-asema/integration/weather"
+	"weather-station/integration/weather"
 	"sync"
 	"time"
 

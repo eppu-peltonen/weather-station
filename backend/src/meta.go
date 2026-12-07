@@ -9,7 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"saa-asema/api/localday"
+	"weather-station/api/localday"
 )
 
 // metaMeasures maps each measure name in the API to the weather column that holds it.

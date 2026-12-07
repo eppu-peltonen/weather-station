@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	"saa-asema/api/localday"
+	"weather-station/api/localday"
 )
 
 // The derived store is a second SQLite file owned by the backend. Everything in it can be
