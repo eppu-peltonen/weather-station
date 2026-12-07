@@ -3,12 +3,61 @@ package main
 import (
 	"context"
 	"database/sql"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
 
 	"saa-asema/integration/weather"
 )
+
+func TestHistoryFetcherRequestAndDecode(t *testing.T) {
+	var gotPath string
+	var gotQuery map[string]string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.Path
+		gotQuery = map[string]string{}
+		for _, k := range []string{"apiKey", "applicationKey", "limit", "endDate"} {
+			gotQuery[k] = r.URL.Query().Get(k)
+		}
+		w.Write([]byte(`[{"dateutc":1700000000000,"date":"2023-11-14T22:13:20.000Z"}]`))
+	}))
+	defer srv.Close()
+
+	fetch := newHistoryFetcher(AWConfig{BaseUrl: srv.URL, DeviceMacAddress: "AA:BB", APIKey: "k1", APPKey: "k2"})
+	end := time.UnixMilli(1700000300000)
+	got, err := fetch(context.Background(), end, 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if gotPath != "/AA:BB" {
+		t.Errorf("path = %q, want /AA:BB", gotPath)
+	}
+	want := map[string]string{"apiKey": "k1", "applicationKey": "k2", "limit": "7", "endDate": strconv.FormatInt(end.UnixMilli(), 10)}
+	for k, v := range want {
+		if gotQuery[k] != v {
+			t.Errorf("query %s = %q, want %q", k, gotQuery[k], v)
+		}
+	}
+	if len(got) != 1 || got[0].DateUTC == nil || *got[0].DateUTC != 1700000000000 {
+		t.Errorf("decoded %+v, want one row with dateutc 1700000000000", got)
+	}
+}
+
+func TestHistoryFetcherNon200IsError(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "nope", http.StatusTooManyRequests)
+	}))
+	defer srv.Close()
+
+	fetch := newHistoryFetcher(AWConfig{BaseUrl: srv.URL})
+	if _, err := fetch(context.Background(), time.Now(), 1); err == nil {
+		t.Fatal("expected an error for a 429 response")
+	}
+}
 
 // fakeHistory serves 5 minute rows newer than or at endDate, newest first, like the real API.
 type fakeHistory struct {

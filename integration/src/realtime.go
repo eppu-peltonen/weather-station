@@ -16,16 +16,7 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-func connectRealtimeApi(ctx context.Context, queries *weather.Queries, history *weatherSync) {
-	cfg, err := LoadConfig()
-
-	apiKey := cfg.AWConfig.APIKey
-	applicationKey := cfg.AWConfig.APPKey
-
-	if err != nil {
-		panic("Cannot load config: " + err.Error())
-	}
-
+func connectRealtimeApi(ctx context.Context, queries *weather.Queries, history *weatherSync, aw AWConfig) {
 	sigCtx, stop := signal.NotifyContext(ctx, os.Interrupt)
 	defer stop()
 
@@ -36,7 +27,7 @@ func connectRealtimeApi(ctx context.Context, queries *weather.Queries, history *
 	var onConnected func(context.Context)
 
 	for {
-		err := connectAndListen(sigCtx, queries, cfg, apiKey, applicationKey, onConnected)
+		err := connectAndListen(sigCtx, queries, aw, onConnected)
 		if sigCtx.Err() != nil {
 			log.Println("Shutting down...")
 			return
@@ -58,17 +49,17 @@ func connectRealtimeApi(ctx context.Context, queries *weather.Queries, history *
 	}
 }
 
-func connectAndListen(ctx context.Context, queries *weather.Queries, cfg *Config, apiKey, applicationKey string, onConnected func(context.Context)) error {
+func connectAndListen(ctx context.Context, queries *weather.Queries, aw AWConfig, onConnected func(context.Context)) error {
 	dialer := websocket.Dialer{
 		EnableCompression: false,
 	}
 
 	wsUrl := url.URL{
 		Scheme: "wss",
-		Host: cfg.AWConfig.RTBaseUrl,
+		Host: aw.RTBaseUrl,
 		RawQuery: fmt.Sprintf(
     		"api=1&applicationKey=%s&apiKey=%s&transport=websocket&EIO=3",
-    		applicationKey, apiKey,
+    		aw.APPKey, aw.APIKey,
 		),
 	}
 
@@ -92,7 +83,7 @@ func connectAndListen(ctx context.Context, queries *weather.Queries, cfg *Config
 
 	readErr := make(chan error, 1)
 	go func() {
-		readErr <- readLoop(conn, apiKey, queries, connCtx, &writeMu)
+		readErr <- readLoop(conn, aw.APIKey, queries, connCtx, &writeMu)
 	}()
 
 	select {
