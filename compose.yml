@@ -1,0 +1,55 @@
+# Runs the whole station: the integration fetches readings into SQLite, the API serves them, and
+# the web app is served as static files with /api proxied to the API, so the browser sees one
+# origin. Copy .env.example to .env, fill it in, then: docker compose up -d --build
+name: saa-asema
+services:
+    integration:
+        build:
+            context: ./integration
+        container_name: saa-asema-integration
+        restart: unless-stopped
+        environment:
+            - DB_PATH=/data/weather/integration.db
+            - BASE_URL=${BASE_URL}
+            - RT_BASE_URL=${RT_BASE_URL}
+            - DEVICE_MAC_ADDRESS=${DEVICE_MAC_ADDRESS}
+            - API_KEY=${API_KEY:?set API_KEY in .env}
+            - APP_KEY=${APP_KEY:?set APP_KEY in .env}
+        volumes:
+            - weather-data:/data/weather
+
+    api:
+        build:
+            context: ./backend/src
+        container_name: saa-asema-api
+        restart: unless-stopped
+        environment:
+            - API_PORT=${API_PORT:?set API_PORT in .env}
+            - DB_PATH=/data/weather/integration.db
+            - DERIVED_DB_PATH=/data/derived/derived.db
+            - JWT_SECRET=${JWT_SECRET:?set JWT_SECRET in .env}
+            - ALLOWED_ORIGIN=${ALLOWED_ORIGIN}
+            - STATION_TIME_ZONE=${STATION_TIME_ZONE}
+        volumes:
+            - weather-data:/data/weather
+            - derived-data:/data/derived
+        depends_on:
+            - integration
+
+    web:
+        build:
+            context: ./frontend
+            args:
+                VITE_API_URL: ${VITE_API_URL}
+        container_name: saa-asema-web
+        restart: unless-stopped
+        environment:
+            - API_PORT=${API_PORT:?set API_PORT in .env}
+        ports:
+            - "${VITE_CLIENT_PORT:?set VITE_CLIENT_PORT in .env}:80"
+        depends_on:
+            - api
+
+volumes:
+    weather-data:
+    derived-data:
