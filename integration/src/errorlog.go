@@ -7,7 +7,9 @@ import (
 	"saa-asema/integration/weather"
 )
 
+// logErrorWithMessage writes msg, with its secrets masked, to stdout and to weather_log.
 func logErrorWithMessage(ctx context.Context, queries *weather.Queries, level string, msg string, inboundMessageID *int64) {
+	msg = maskSecrets(msg)
 	log.Printf("[%s] %s", level, msg)
 
 	var msgID sql.NullInt64
