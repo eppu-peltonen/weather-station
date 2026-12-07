@@ -3,7 +3,9 @@ package main
 import (
 	"database/sql"
 	"fmt"
+	"maps"
 	"net/http"
+	"slices"
 	"strconv"
 	"time"
 
@@ -78,6 +80,13 @@ type PeriodReport struct {
 	Indicators Indicators    `json:"indicators"`
 }
 
+// MonthReport is a month's report with the same calendar month of earlier years.
+type MonthReport struct {
+	PeriodReport
+	// EarlierYears has one report per earlier year that has days in this month, newest first.
+	EarlierYears []PeriodReport `json:"earlier_years"`
+}
+
 // YearReport is a year's report with its monthly table and records.
 type YearReport struct {
 	PeriodReport
@@ -138,6 +147,29 @@ func buildPeriodReport(period string, stored []summaryRecord) PeriodReport {
 	}
 }
 
+// buildMonthReport is pure: stored holds the days up to the month's end, oldest first.
+func buildMonthReport(period reportPeriod, stored []summaryRecord) MonthReport {
+	byYear := map[int][]summaryRecord{}
+	for _, rec := range stored {
+		if date, err := time.Parse(dayKeyLayout, rec.Day); err == nil && date.Month() == period.Month {
+			byYear[date.Year()] = append(byYear[date.Year()], rec)
+		}
+	}
+	report := MonthReport{
+		PeriodReport: buildPeriodReport(period.label(), byYear[period.Year]),
+		EarlierYears: []PeriodReport{},
+	}
+	earlier := slices.Sorted(maps.Keys(byYear))
+	slices.Reverse(earlier)
+	for _, year := range earlier {
+		if year < period.Year {
+			label := reportPeriod{Year: year, Month: period.Month}.label()
+			report.EarlierYears = append(report.EarlierYears, buildPeriodReport(label, byYear[year]))
+		}
+	}
+	return report
+}
+
 // buildYearReport is pure: it reports on a year's stored days, oldest first, with one row per month that has days.
 func buildYearReport(year int, stored []summaryRecord) YearReport {
 	byMonth := map[time.Month][]summaryRecord{}
@@ -167,6 +199,9 @@ func handleReport(derived *sql.DB, parse func(string) (reportPeriod, error), par
 			return
 		}
 		from, to := period.dayKeys()
+		if period.Month != 0 {
+			from = "" // a month report also reads the earlier years
+		}
 		stored, err := loadSummaries(c.Request.Context(), derived, from, to)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"message": "Internal server error"})
@@ -176,6 +211,6 @@ func handleReport(derived *sql.DB, parse func(string) (reportPeriod, error), par
 			c.JSON(http.StatusOK, buildYearReport(period.Year, stored))
 			return
 		}
-		c.JSON(http.StatusOK, buildPeriodReport(period.label(), stored))
+		c.JSON(http.StatusOK, buildMonthReport(period, stored))
 	}
 }

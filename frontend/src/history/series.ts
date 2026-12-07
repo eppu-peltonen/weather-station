@@ -14,6 +14,8 @@ export type HistorySeriesDto = {
     bucket: BucketName;
     t: number[];
     fields: Record<string, FieldDto>;
+    /** Day buckets only: which days lack too many records to be complete. */
+    incomplete?: boolean[];
 };
 
 export const EMPTY_SERIES: HistorySeriesDto = {
