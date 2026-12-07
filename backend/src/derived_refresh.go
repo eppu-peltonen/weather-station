@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"saa-asema/api/helsinki"
+	"saa-asema/api/localday"
 )
 
 // derivedRefreshEvery is how often the most recent days are recomputed.
@@ -17,7 +17,7 @@ const derivedRefreshEvery = 5 * time.Minute
 const recentDays = 2
 
 // loadDaySamples reads one local day of weather rows, bounded by the indexed text date column.
-func loadDaySamples(ctx context.Context, weather *sql.DB, day helsinki.Day) ([]weatherSample, error) {
+func loadDaySamples(ctx context.Context, weather *sql.DB, day localday.Day) ([]weatherSample, error) {
 	cols := make([]string, len(metaMeasures))
 	for i, m := range metaMeasures {
 		cols[i] = m.column
@@ -45,7 +45,7 @@ func loadDaySamples(ctx context.Context, weather *sql.DB, day helsinki.Day) ([]w
 }
 
 // refreshDays recomputes the given days and writes them in one transaction. Days without rows are skipped.
-func refreshDays(ctx context.Context, weather, derived *sql.DB, days []helsinki.Day) error {
+func refreshDays(ctx context.Context, weather, derived *sql.DB, days []localday.Day) error {
 	tx, err := derived.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -67,33 +67,33 @@ func refreshDays(ctx context.Context, weather, derived *sql.DB, days []helsinki.
 }
 
 // allDays lists every local day from the one holding the first row to the one holding the last.
-func allDays(ctx context.Context, weather *sql.DB) ([]helsinki.Day, error) {
+func allDays(ctx context.Context, weather *sql.DB, zone localday.Zone) ([]localday.Day, error) {
 	var first, last sql.NullInt64
 	if err := weather.QueryRowContext(ctx, "SELECT MIN(date_utc), MAX(date_utc) FROM weather").Scan(&first, &last); err != nil {
 		return nil, err
 	}
-	var days []helsinki.Day
+	var days []localday.Day
 	if !first.Valid {
 		return days, nil
 	}
-	for day := helsinki.DayAt(first.Int64); day.StartMs <= last.Int64; day = helsinki.DayAt(day.EndMs) {
+	for day := zone.DayAt(first.Int64); day.StartMs <= last.Int64; day = zone.DayAt(day.EndMs) {
 		days = append(days, day)
 	}
 	return days, nil
 }
 
 // recentDaysAt lists the local days to recompute at the given time, oldest first.
-func recentDaysAt(now time.Time) []helsinki.Day {
-	days := []helsinki.Day{helsinki.DayAt(now.UnixMilli())}
+func recentDaysAt(zone localday.Zone, now time.Time) []localday.Day {
+	days := []localday.Day{zone.DayAt(now.UnixMilli())}
 	for len(days) < recentDays {
-		days = append([]helsinki.Day{helsinki.DayAt(days[0].StartMs - 1)}, days...)
+		days = append([]localday.Day{zone.DayAt(days[0].StartMs - 1)}, days...)
 	}
 	return days
 }
 
 // rebuildDerived fills the store for every day the weather table covers.
-func rebuildDerived(ctx context.Context, weather, derived *sql.DB) error {
-	days, err := allDays(ctx, weather)
+func rebuildDerived(ctx context.Context, weather, derived *sql.DB, zone localday.Zone) error {
+	days, err := allDays(ctx, weather, zone)
 	if err != nil {
 		return err
 	}
@@ -101,8 +101,8 @@ func rebuildDerived(ctx context.Context, weather, derived *sql.DB) error {
 }
 
 // runDerived builds the store, then refreshes the last two days every derivedRefreshEvery until ctx ends.
-func runDerived(ctx context.Context, weather, derived *sql.DB) {
-	if err := rebuildDerived(ctx, weather, derived); err != nil {
+func runDerived(ctx context.Context, weather, derived *sql.DB, zone localday.Zone) {
+	if err := rebuildDerived(ctx, weather, derived, zone); err != nil {
 		log.Printf("derived store: rebuild failed: %v; it is retried by the next refresh only for the last two days, restart to rebuild everything", err)
 	}
 	ticker := time.NewTicker(derivedRefreshEvery)
@@ -112,7 +112,7 @@ func runDerived(ctx context.Context, weather, derived *sql.DB) {
 		case <-ctx.Done():
 			return
 		case now := <-ticker.C:
-			if err := refreshDays(ctx, weather, derived, recentDaysAt(now)); err != nil {
+			if err := refreshDays(ctx, weather, derived, recentDaysAt(zone, now)); err != nil {
 				log.Printf("derived store: refresh failed: %v; it is retried in %s", err, derivedRefreshEvery)
 			}
 		}

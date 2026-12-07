@@ -8,8 +8,6 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-
-	"saa-asema/api/helsinki"
 )
 
 // recordsScope is which days /api/records looks at.
@@ -130,7 +128,7 @@ func pointRecord(days []recordDay, measure string, pickMax bool, wins better) *R
 		}
 		if e != nil && (best == nil || wins(e.Value, best.Value)) {
 			at := e.AtMs
-			best = &Record{Value: e.Value, Date: dayKey(helsinki.DayAt(e.AtMs)), At: &at}
+			best = &Record{Value: e.Value, Date: d.Day, At: &at}
 		}
 	}
 	return best

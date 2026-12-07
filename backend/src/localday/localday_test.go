@@ -1,11 +1,21 @@
-package helsinki
+package localday
 
 import (
 	"testing"
 	"time"
 )
 
+func load(t *testing.T, name string) Zone {
+	t.Helper()
+	zone, err := Load(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return zone
+}
+
 func TestDayOf(t *testing.T) {
+	zone := load(t, "Europe/Helsinki")
 	const hour = int64(time.Hour / time.Millisecond)
 	tests := []struct {
 		name               string
@@ -22,7 +32,7 @@ func TestDayOf(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := DayOf(tt.y, tt.m, tt.d)
+			got := zone.DayOf(tt.y, tt.m, tt.d)
 			if got.StartText != tt.startText || got.EndText != tt.endText {
 				t.Errorf("text = [%s, %s), want [%s, %s)", got.StartText, got.EndText, tt.startText, tt.endText)
 			}
@@ -41,7 +51,8 @@ func TestDayOf(t *testing.T) {
 }
 
 func TestDayAt(t *testing.T) {
-	day := DayOf(2026, 10, 25)
+	zone := load(t, "Europe/Helsinki")
+	day := zone.DayOf(2026, 10, 25)
 	tests := []struct {
 		name string
 		ms   int64
@@ -49,13 +60,13 @@ func TestDayAt(t *testing.T) {
 	}{
 		{"first instant", day.StartMs, day},
 		{"last millisecond", day.EndMs - 1, day},
-		{"next day starts at end", day.EndMs, DayOf(2026, 10, 26)},
-		{"before start", day.StartMs - 1, DayOf(2026, 10, 24)},
-		{"late UTC evening is next Helsinki day", time.Date(2026, 12, 5, 22, 30, 0, 0, time.UTC).UnixMilli(), DayOf(2026, 12, 6)},
+		{"next day starts at end", day.EndMs, zone.DayOf(2026, 10, 26)},
+		{"before start", day.StartMs - 1, zone.DayOf(2026, 10, 24)},
+		{"late UTC evening is next Helsinki day", time.Date(2026, 12, 5, 22, 30, 0, 0, time.UTC).UnixMilli(), zone.DayOf(2026, 12, 6)},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := DayAt(tt.ms); got != tt.want {
+			if got := zone.DayAt(tt.ms); got != tt.want {
 				t.Errorf("DayAt(%d) = %+v, want %+v", tt.ms, got, tt.want)
 			}
 		})

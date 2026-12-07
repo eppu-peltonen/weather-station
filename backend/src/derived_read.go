@@ -6,11 +6,11 @@ import (
 	"strings"
 	"time"
 
-	"saa-asema/api/helsinki"
+	"saa-asema/api/localday"
 )
 
 // dayKey is the daily_summary key of a local day, for example 2026-12-05.
-func dayKey(day helsinki.Day) string {
+func dayKey(day localday.Day) string {
 	return time.Date(day.Year, day.Month, day.Day, 0, 0, 0, 0, time.UTC).Format(dayKeyLayout)
 }
 

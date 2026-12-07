@@ -24,7 +24,7 @@ func main() {
 		log.Fatalf("Failed to open derived store: %v", err)
 	}
 	defer derived.Close()
-	go runDerived(context.Background(), db, derived)
+	go runDerived(context.Background(), db, derived, cfg.Zone)
 
 	r := gin.Default()
 

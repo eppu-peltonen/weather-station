@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"saa-asema/api/helsinki"
+	"saa-asema/api/localday"
 )
 
 // The derived store is a second SQLite file owned by the backend. Everything in it can be
@@ -69,7 +69,7 @@ func upsertSummarySQL() string {
 }
 
 // args returns the row values in the order of summaryColumns, preceded by day, rows and incomplete.
-func (s daySummary) args(day helsinki.Day) []any {
+func (s daySummary) args(day localday.Day) []any {
 	out := []any{dayKey(day), s.Rows, s.Incomplete}
 	for i, m := range metaMeasures {
 		switch m.name {
@@ -99,7 +99,7 @@ func extremeAt(e *extreme) *int64 {
 	return &e.AtMs
 }
 
-func storeDaySummary(ctx context.Context, tx *sql.Tx, day helsinki.Day, s daySummary) error {
+func storeDaySummary(ctx context.Context, tx *sql.Tx, day localday.Day, s daySummary) error {
 	_, err := tx.ExecContext(ctx, upsertSummarySQL(), s.args(day)...)
 	return err
 }

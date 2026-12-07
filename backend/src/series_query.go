@@ -5,12 +5,12 @@ import (
 	"database/sql"
 	"strings"
 
-	"saa-asema/api/helsinki"
+	"saa-asema/api/localday"
 )
 
 // seriesRange bounds the indexed text date column; the text form sorts like the time does.
 func seriesRange(req seriesRequest) (string, string) {
-	return helsinki.DateText(req.From), helsinki.DateText(req.To)
+	return localday.DateText(req.From), localday.DateText(req.To)
 }
 
 // seriesSelects lists the SQL expressions for one field. Raw: the value. Bucketed: min, mean,

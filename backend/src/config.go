@@ -4,6 +4,8 @@ import (
 	"log"
 	"os"
 
+	"saa-asema/api/localday"
+
 	_ "github.com/joho/godotenv/autoload"
 )
 
@@ -13,7 +15,11 @@ type Config struct {
 	APIPort       string
 	JWTSecret     string
 	AllowedOrigin string
+	// Zone is the station's time zone, which decides where a day starts.
+	Zone localday.Zone
 }
+
+const defaultTimeZone = "Europe/Helsinki"
 
 func LoadConfig() *Config {
 	port := os.Getenv("API_PORT")
@@ -36,11 +42,17 @@ func LoadConfig() *Config {
 		log.Fatal("JWT_SECRET environment variable is required")
 	}
 
+	zone, err := localday.Load(defaultTimeZone)
+	if err != nil {
+		log.Fatalf("time zone %s does not load: %v; rebuild the backend with its embedded time zone data", defaultTimeZone, err)
+	}
+
 	return &Config{
 		DBPath:        dbPath,
 		DerivedDBPath: derivedDBPath,
 		APIPort:       port,
 		JWTSecret:     jwtSecret,
 		AllowedOrigin: os.Getenv("ALLOWED_ORIGIN"),
+		Zone:          zone,
 	}
 }
