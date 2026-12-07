@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"os"
 
@@ -19,7 +20,20 @@ type Config struct {
 	Zone localday.Zone
 }
 
+// defaultTimeZone is the zone when STATION_TIME_ZONE is unset.
 const defaultTimeZone = "Europe/Helsinki"
+
+// parseStationZone reads the STATION_TIME_ZONE value.
+func parseStationZone(value string) (localday.Zone, error) {
+	if value == "" {
+		value = defaultTimeZone
+	}
+	zone, err := localday.Load(value)
+	if err != nil {
+		return zone, fmt.Errorf("STATION_TIME_ZONE %q does not load (%w): set it to an IANA zone name such as America/Denver, or unset it for %s", value, err, defaultTimeZone)
+	}
+	return zone, nil
+}
 
 func LoadConfig() *Config {
 	port := os.Getenv("API_PORT")
@@ -42,9 +56,9 @@ func LoadConfig() *Config {
 		log.Fatal("JWT_SECRET environment variable is required")
 	}
 
-	zone, err := localday.Load(defaultTimeZone)
+	zone, err := parseStationZone(os.Getenv("STATION_TIME_ZONE"))
 	if err != nil {
-		log.Fatalf("time zone %s does not load: %v; rebuild the backend with its embedded time zone data", defaultTimeZone, err)
+		log.Fatal(err)
 	}
 
 	return &Config{

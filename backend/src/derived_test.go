@@ -36,7 +36,7 @@ func utcAt(month time.Month, day, hour, min int) time.Time {
 
 func newTestDerived(t *testing.T, path string) *sql.DB {
 	t.Helper()
-	d, err := openDerivedDB(path)
+	d, err := openDerivedDB(path, helsinkiZone(t))
 	if err != nil {
 		t.Fatalf("open derived: %v", err)
 	}
@@ -119,7 +119,7 @@ func TestRebuildAfterDeletingDerivedFile(t *testing.T) {
 	insertFixture(t, w, fixtureRow{utcAt(6, 1, 9, 0), 10, 0, 90, 1, 50})
 	path := filepath.Join(t.TempDir(), "derived.db")
 
-	d, err := openDerivedDB(path)
+	d, err := openDerivedDB(path, helsinkiZone(t))
 	if err != nil {
 		t.Fatal(err)
 	}

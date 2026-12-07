@@ -72,3 +72,41 @@ func TestDayAt(t *testing.T) {
 		})
 	}
 }
+
+// Days outside Helsinki, including zones that change their clocks at midnight, where a day can
+// start at 01:00 (midnight skipped) or at the first of two midnights.
+func TestDayOfInOtherZones(t *testing.T) {
+	tests := []struct {
+		zone, name         string
+		y                  int
+		m                  time.Month
+		d                  int
+		startText, endText string
+	}{
+		{"America/Denver", "23 hour day", 2026, 3, 8, "2026-03-08 07:00:00 +0000 UTC", "2026-03-09 06:00:00 +0000 UTC"},
+		{"America/Denver", "25 hour day", 2026, 11, 1, "2026-11-01 06:00:00 +0000 UTC", "2026-11-02 07:00:00 +0000 UTC"},
+		{"America/Santiago", "day before a skipped midnight", 2026, 9, 5, "2026-09-05 04:00:00 +0000 UTC", "2026-09-06 04:00:00 +0000 UTC"},
+		{"America/Santiago", "skipped midnight", 2026, 9, 6, "2026-09-06 04:00:00 +0000 UTC", "2026-09-07 03:00:00 +0000 UTC"},
+		{"America/Havana", "repeated midnight", 2025, 11, 2, "2025-11-02 04:00:00 +0000 UTC", "2025-11-03 05:00:00 +0000 UTC"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.zone+" "+tt.name, func(t *testing.T) {
+			zone := load(t, tt.zone)
+			got := zone.DayOf(tt.y, tt.m, tt.d)
+			if got.Day != tt.d || got.StartText != tt.startText || got.EndText != tt.endText {
+				t.Errorf("day %d [%s, %s), want day %d [%s, %s)", got.Day, got.StartText, got.EndText, tt.d, tt.startText, tt.endText)
+			}
+			if first, last := zone.DayAt(got.StartMs), zone.DayAt(got.EndMs-1); first != got || last != got {
+				t.Errorf("first and last instant are in days %d and %d, want %d", first.Day, last.Day, tt.d)
+			}
+		})
+	}
+}
+
+func TestLoadRefusesNamesThatAreNotZones(t *testing.T) {
+	for _, name := range []string{"", "Local", "Europe/Nowhere"} {
+		if _, err := Load(name); err == nil {
+			t.Errorf("Load(%q) succeeded", name)
+		}
+	}
+}

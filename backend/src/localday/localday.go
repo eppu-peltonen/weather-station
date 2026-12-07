@@ -44,15 +44,33 @@ type Day struct {
 
 // DayOf returns the local day for a calendar date.
 func (z Zone) DayOf(year int, month time.Month, day int) Day {
-	start := time.Date(year, month, day, 0, 0, 0, 0, z.location)
-	y, m, d := start.Date() // normalises out-of-range input such as day 32
-	start = time.Date(y, m, d, 0, 0, 0, 0, z.location)
-	end := time.Date(y, m, d+1, 0, 0, 0, 0, z.location)
+	date := time.Date(year, month, day, 0, 0, 0, 0, time.UTC) // normalises out-of-range input such as day 32
+	y, m, d := date.Date()
+	start, end := z.startOf(date), z.startOf(date.AddDate(0, 0, 1))
 	return Day{
 		Year: y, Month: m, Day: d,
 		StartMs: start.UnixMilli(), EndMs: end.UnixMilli(),
 		StartText: DateText(start), EndText: DateText(end),
 	}
+}
+
+// startOf returns the first instant of a calendar date, given as its midnight in UTC. Some
+// zones change their clocks at midnight, which time.Date does not settle: a skipped midnight
+// starts the day at the change, and a repeated one at its first occurrence.
+func (z Zone) startOf(date time.Time) time.Time {
+	// midnightAt reads the date's midnight with the offset in force at another instant.
+	midnightAt := func(probe time.Time) time.Time {
+		_, offset := probe.In(z.location).Zone()
+		return date.Add(-time.Duration(offset) * time.Second).In(z.location)
+	}
+	before, after := midnightAt(date.AddDate(0, 0, -1)), midnightAt(date.AddDate(0, 0, 1))
+	if after.Before(before) && after.Day() == date.Day() {
+		return after
+	}
+	if before.Day() == date.Day() {
+		return before
+	}
+	return after
 }
 
 // DayAt maps an epoch millisecond timestamp to the local day containing it.

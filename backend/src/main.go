@@ -19,7 +19,7 @@ func main() {
 	}
 	defer db.Close()
 
-	derived, err := openDerivedDB(cfg.DerivedDBPath)
+	derived, err := openDerivedDB(cfg.DerivedDBPath, cfg.Zone)
 	if err != nil {
 		log.Fatalf("Failed to open derived store: %v", err)
 	}

@@ -27,5 +27,6 @@ services:
             - DB_NAME=${DB_NAME}
             - DB_USER=${DB_USER}
             - DB_PASSWORD=${DB_PASSWORD}
+            - STATION_TIME_ZONE=${STATION_TIME_ZONE}
         extra_hosts:
             - "host.docker.internal:host-gateway"
