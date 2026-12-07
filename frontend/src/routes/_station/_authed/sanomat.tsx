@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CoverageChart } from "../../messages/CoverageChart";
-import { MessagesView } from "../../messages/MessagesView";
-import { parseSearch } from "../../messages/messages";
-import { strings } from "../../strings";
+import { CoverageChart } from "../../../messages/CoverageChart";
+import { MessagesView } from "../../../messages/MessagesView";
+import { parseSearch } from "../../../messages/messages";
+import { strings } from "../../../strings";
 
 const Page = () => {
     const search = Route.useSearch();
@@ -19,7 +19,7 @@ const Page = () => {
     );
 };
 
-export const Route = createFileRoute("/_authed/sanomat")({
+export const Route = createFileRoute("/_station/_authed/sanomat")({
     validateSearch: parseSearch,
     component: Page,
 });

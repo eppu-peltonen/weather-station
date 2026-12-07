@@ -1,12 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
-import { login, meQueryKey } from "../auth";
+import { login, loginReturn, parseLoginSearch } from "../auth";
 import { AppBar } from "../components/AppBar";
 import { strings } from "../strings";
 
 const Login = () => {
     const router = useRouter();
+    const search = Route.useSearch();
     const queryClient = useQueryClient();
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
@@ -19,8 +20,9 @@ const Login = () => {
         setLoading(true);
         try {
             await login(username, password);
-            await queryClient.invalidateQueries({ queryKey: meQueryKey });
-            router.navigate({ to: "/" });
+            // Clears what was fetched as a visitor, so the views fetch the indoor readings too.
+            queryClient.clear();
+            router.navigate({ href: loginReturn(search.from) });
         } catch {
             setError(strings.login.failed);
         } finally {
@@ -76,4 +78,7 @@ const Login = () => {
     );
 };
 
-export const Route = createFileRoute("/login")({ component: Login });
+export const Route = createFileRoute("/login")({
+    validateSearch: parseLoginSearch,
+    component: Login,
+});

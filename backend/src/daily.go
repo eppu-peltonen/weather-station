@@ -84,6 +84,7 @@ func handleDaily(derived *sql.DB) gin.HandlerFunc {
 		out := make([]DailyDto, len(records))
 		for i, rec := range records {
 			out[i] = dailyDto(rec)
+			dropUnseen(out[i].Fields, audienceOf(c))
 		}
 		c.JSON(http.StatusOK, out)
 	}

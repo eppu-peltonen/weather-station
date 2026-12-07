@@ -89,6 +89,7 @@ export const strings = {
         reports: "Raportit",
         messages: "Sanomat",
         menu: "Valikko",
+        login: "Kirjaudu sisään",
         logout: "Kirjaudu ulos",
     },
     chart: {

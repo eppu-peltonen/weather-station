@@ -17,7 +17,7 @@ const Page = () => {
     );
 };
 
-export const Route = createFileRoute("/_authed/vertailu")({
+export const Route = createFileRoute("/_station/vertailu")({
     validateSearch: parseCompareSearch,
     component: Page,
 });

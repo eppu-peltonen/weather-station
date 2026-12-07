@@ -11,38 +11,44 @@ import (
 
 func registerRoutes(r *gin.Engine, db, derived *sql.DB, cfg *Config) {
 	api := r.Group("/api")
+	registerPublicRoutes(api.Group("", IdentifyAudience(cfg.JWTSecret)), db, derived, cfg)
+	registerPrivateRoutes(api.Group("", AuthRequired(cfg.JWTSecret)), db)
+}
 
-	api.GET("/", func(c *gin.Context){
+// registerPublicRoutes adds the routes a visitor may call without signing in. They answer
+// only from allow-listed DTO fields, and a visitor gets no measure audience.sees refuses.
+// A route belongs here only on purpose: every other route is private.
+func registerPublicRoutes(public *gin.RouterGroup, db, derived *sql.DB, cfg *Config) {
+	public.GET("/", func(c *gin.Context) {
 		c.String(http.StatusOK, time.Now().String())
 	})
+	public.POST("/auth/login", handleLogin(db, cfg))
 
-	// Public routes
-	api.POST("/auth/login", handleLogin(db, cfg))
+	public.GET("/meta", handleMeta(db, cfg.Zone))
+	public.GET("/current", handleCurrent(db, cfg.Zone))
+	public.GET("/series", handleSeries(db, derived, cfg.Zone))
+	public.GET("/daily", handleDaily(derived))
+	public.GET("/windrose", handleWindrose(db))
+	public.GET("/records", handleRecords(derived))
+	public.GET("/reports/month/:month", handleReport(derived, parseMonthPeriod, "month"))
+	public.GET("/reports/year/:year", handleReport(derived, parseYearPeriod, "year"))
+	public.GET("/latest", handleLatest(db))
+	public.GET("/monthlyAvgTemps/:month", handleMonthlyAvgTemps(db))
+	public.GET("/monthlyRain/:month", handleMonthlyRain(db))
+	public.GET("/weatherDataYears", handleWeatherDataYears(db))
+	public.GET("/avgTempsByYear/:year", handleAvgTempsByYear(db))
+}
 
-	// Protected routes
-	protected := api.Group("/")
-	protected.Use(AuthRequired(cfg.JWTSecret))
+// registerPrivateRoutes adds the routes only a signed-in user may call; others get 401.
+// Raw station messages and log lines can hold the station's location and keys, so they stay here.
+func registerPrivateRoutes(private *gin.RouterGroup, db *sql.DB) {
+	private.GET("/auth/me", handleMe())
+	private.POST("/auth/logout", handleLogout())
 
-	protected.GET("/auth/me", handleMe())
-	protected.POST("/auth/logout", handleLogout())
-
-	protected.GET("/meta", handleMeta(db, cfg.Zone))
-	protected.GET("/current", handleCurrent(db, cfg.Zone))
-	protected.GET("/series", handleSeries(db, derived, cfg.Zone))
-	protected.GET("/daily", handleDaily(derived))
-	protected.GET("/windrose", handleWindrose(db))
-	protected.GET("/records", handleRecords(derived))
-	protected.GET("/reports/month/:month", handleReport(derived, parseMonthPeriod, "month"))
-	protected.GET("/reports/year/:year", handleReport(derived, parseYearPeriod, "year"))
-	protected.GET("/latest", handleLatest(db))
-	protected.GET("/monthlyAvgTemps/:month", handleMonthlyAvgTemps(db))
-	protected.GET("/monthlyAvgIndoorTemps/:month", handleMonthlyAvgIndoorTemps(db))
-	protected.GET("/monthlyRain/:month", handleMonthlyRain(db))
-	protected.GET("/weatherDataYears", handleWeatherDataYears(db))
-	protected.GET("/avgTempsByYear/:year", handleAvgTempsByYear(db))
-	protected.GET("/logs", handleLogs(db))
-	protected.GET("/messages", handleMessages(db))
-	protected.GET("/messages/:id", handleMessageDetail(db))
+	private.GET("/monthlyAvgIndoorTemps/:month", handleMonthlyAvgIndoorTemps(db))
+	private.GET("/logs", handleLogs(db))
+	private.GET("/messages", handleMessages(db))
+	private.GET("/messages/:id", handleMessageDetail(db))
 }
 
 func handleLatest(db *sql.DB) gin.HandlerFunc {
@@ -52,6 +58,7 @@ func handleLatest(db *sql.DB) gin.HandlerFunc {
 			c.JSON(http.StatusNotFound, gin.H{"message": "No weather data found"})
 			return
 		}
+		dto.hideUnseen(audienceOf(c))
 		c.JSON(http.StatusOK, dto)
 	}
 }

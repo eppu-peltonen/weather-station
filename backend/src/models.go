@@ -3,16 +3,26 @@ package main
 import "time"
 
 type WeatherLatestDto struct {
-	Date          time.Time  `json:"date"`
-	TempC         *float64   `json:"temp_c"`
-	TempInC       *float64   `json:"temp_in_c"`
-	Humidity      *float64   `json:"humidity"`
-	HumidityIn    *float64   `json:"humidity_in"`
-	DailyRainMm   *float64   `json:"daily_rain_mm"`
-	DailyMinTemp  *float64   `json:"daily_min_temp"`
+	Date           time.Time  `json:"date"`
+	TempC          *float64   `json:"temp_c"`
+	TempInC        *float64   `json:"temp_in_c"`
+	Humidity       *float64   `json:"humidity"`
+	HumidityIn     *float64   `json:"humidity_in"`
+	DailyRainMm    *float64   `json:"daily_rain_mm"`
+	DailyMinTemp   *float64   `json:"daily_min_temp"`
 	DailyMinTempAt *time.Time `json:"daily_min_temp_at"`
-	DailyMaxTemp  *float64   `json:"daily_max_temp"`
+	DailyMaxTemp   *float64   `json:"daily_max_temp"`
 	DailyMaxTempAt *time.Time `json:"daily_max_temp_at"`
+}
+
+// hideUnseen nulls the indoor values the audience may not read.
+func (d *WeatherLatestDto) hideUnseen(a audience) {
+	if !a.sees("temp_in_c") {
+		d.TempInC = nil
+	}
+	if !a.sees("humidity_in") {
+		d.HumidityIn = nil
+	}
 }
 
 type ValueByMonthDto struct {
@@ -26,10 +36,10 @@ type ValueByYearDto struct {
 }
 
 type WeatherLogDto struct {
-	ID         int        `json:"id"`
-	CreatedAt  time.Time  `json:"created_at"`
-	Level      string     `json:"level"`
-	LogMessage *string    `json:"log_message"`
+	ID         int       `json:"id"`
+	CreatedAt  time.Time `json:"created_at"`
+	Level      string    `json:"level"`
+	LogMessage *string   `json:"log_message"`
 }
 
 type InboundMessageDto struct {
@@ -39,10 +49,10 @@ type InboundMessageDto struct {
 }
 
 type InboundMessageDetailDto struct {
-	ID        int              `json:"id"`
-	Message   *string          `json:"message"`
-	CreatedAt time.Time        `json:"created_at"`
-	Errors    []WeatherLogDto  `json:"errors"`
+	ID        int             `json:"id"`
+	Message   *string         `json:"message"`
+	CreatedAt time.Time       `json:"created_at"`
+	Errors    []WeatherLogDto `json:"errors"`
 }
 
 type PaginatedResponse[T any] struct {

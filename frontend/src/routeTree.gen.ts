@@ -9,17 +9,18 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as AuthedRouteImport } from './routes/_authed'
+import { Route as StationRouteImport } from './routes/_station'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as StyleguideRouteImport } from './routes/styleguide'
-import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
-import { Route as AuthedHistoriaRouteImport } from './routes/_authed/historia'
-import { Route as AuthedRaportitRouteImport } from './routes/_authed/raportit'
-import { Route as AuthedSanomatRouteImport } from './routes/_authed/sanomat'
-import { Route as AuthedVertailuRouteImport } from './routes/_authed/vertailu'
+import { Route as StationIndexRouteImport } from './routes/_station/index'
+import { Route as StationAuthedRouteImport } from './routes/_station/_authed'
+import { Route as StationHistoriaRouteImport } from './routes/_station/historia'
+import { Route as StationRaportitRouteImport } from './routes/_station/raportit'
+import { Route as StationVertailuRouteImport } from './routes/_station/vertailu'
+import { Route as StationAuthedSanomatRouteImport } from './routes/_station/_authed/sanomat'
 
-const AuthedRoute = AuthedRouteImport.update({
-  id: '/_authed',
+const StationRoute = StationRouteImport.update({
+  id: '/_station',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -32,60 +33,65 @@ const StyleguideRoute = StyleguideRouteImport.update({
   path: '/styleguide',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthedIndexRoute = AuthedIndexRouteImport.update({
+const StationIndexRoute = StationIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AuthedRoute,
+  getParentRoute: () => StationRoute,
 } as any)
-const AuthedHistoriaRoute = AuthedHistoriaRouteImport.update({
+const StationAuthedRoute = StationAuthedRouteImport.update({
+  id: '/_authed',
+  getParentRoute: () => StationRoute,
+} as any)
+const StationHistoriaRoute = StationHistoriaRouteImport.update({
   id: '/historia',
   path: '/historia',
-  getParentRoute: () => AuthedRoute,
+  getParentRoute: () => StationRoute,
 } as any)
-const AuthedRaportitRoute = AuthedRaportitRouteImport.update({
+const StationRaportitRoute = StationRaportitRouteImport.update({
   id: '/raportit',
   path: '/raportit',
-  getParentRoute: () => AuthedRoute,
+  getParentRoute: () => StationRoute,
 } as any)
-const AuthedSanomatRoute = AuthedSanomatRouteImport.update({
-  id: '/sanomat',
-  path: '/sanomat',
-  getParentRoute: () => AuthedRoute,
-} as any)
-const AuthedVertailuRoute = AuthedVertailuRouteImport.update({
+const StationVertailuRoute = StationVertailuRouteImport.update({
   id: '/vertailu',
   path: '/vertailu',
-  getParentRoute: () => AuthedRoute,
+  getParentRoute: () => StationRoute,
+} as any)
+const StationAuthedSanomatRoute = StationAuthedSanomatRouteImport.update({
+  id: '/sanomat',
+  path: '/sanomat',
+  getParentRoute: () => StationAuthedRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof AuthedIndexRoute
+  '/': typeof StationIndexRoute
   '/login': typeof LoginRoute
   '/styleguide': typeof StyleguideRoute
-  '/historia': typeof AuthedHistoriaRoute
-  '/raportit': typeof AuthedRaportitRoute
-  '/sanomat': typeof AuthedSanomatRoute
-  '/vertailu': typeof AuthedVertailuRoute
+  '/historia': typeof StationHistoriaRoute
+  '/raportit': typeof StationRaportitRoute
+  '/vertailu': typeof StationVertailuRoute
+  '/sanomat': typeof StationAuthedSanomatRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/styleguide': typeof StyleguideRoute
-  '/historia': typeof AuthedHistoriaRoute
-  '/raportit': typeof AuthedRaportitRoute
-  '/sanomat': typeof AuthedSanomatRoute
-  '/vertailu': typeof AuthedVertailuRoute
-  '/': typeof AuthedIndexRoute
+  '/': typeof StationIndexRoute
+  '/historia': typeof StationHistoriaRoute
+  '/raportit': typeof StationRaportitRoute
+  '/vertailu': typeof StationVertailuRoute
+  '/sanomat': typeof StationAuthedSanomatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/_authed': typeof AuthedRouteWithChildren
+  '/_station': typeof StationRouteWithChildren
   '/login': typeof LoginRoute
   '/styleguide': typeof StyleguideRoute
-  '/_authed/historia': typeof AuthedHistoriaRoute
-  '/_authed/raportit': typeof AuthedRaportitRoute
-  '/_authed/sanomat': typeof AuthedSanomatRoute
-  '/_authed/vertailu': typeof AuthedVertailuRoute
-  '/_authed/': typeof AuthedIndexRoute
+  '/_station/_authed': typeof StationAuthedRouteWithChildren
+  '/_station/historia': typeof StationHistoriaRoute
+  '/_station/raportit': typeof StationRaportitRoute
+  '/_station/vertailu': typeof StationVertailuRoute
+  '/_station/': typeof StationIndexRoute
+  '/_station/_authed/sanomat': typeof StationAuthedSanomatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -95,42 +101,43 @@ export interface FileRouteTypes {
     | '/styleguide'
     | '/historia'
     | '/raportit'
-    | '/sanomat'
     | '/vertailu'
+    | '/sanomat'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
     | '/styleguide'
+    | '/'
     | '/historia'
     | '/raportit'
-    | '/sanomat'
     | '/vertailu'
-    | '/'
+    | '/sanomat'
   id:
     | '__root__'
-    | '/_authed'
+    | '/_station'
     | '/login'
     | '/styleguide'
-    | '/_authed/historia'
-    | '/_authed/raportit'
-    | '/_authed/sanomat'
-    | '/_authed/vertailu'
-    | '/_authed/'
+    | '/_station/_authed'
+    | '/_station/historia'
+    | '/_station/raportit'
+    | '/_station/vertailu'
+    | '/_station/'
+    | '/_station/_authed/sanomat'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  AuthedRoute: typeof AuthedRouteWithChildren
+  StationRoute: typeof StationRouteWithChildren
   LoginRoute: typeof LoginRoute
   StyleguideRoute: typeof StyleguideRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/_authed': {
-      id: '/_authed'
+    '/_station': {
+      id: '/_station'
       path: ''
       fullPath: '/'
-      preLoaderRoute: typeof AuthedRouteImport
+      preLoaderRoute: typeof StationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -147,65 +154,84 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StyleguideRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authed/': {
-      id: '/_authed/'
+    '/_station/': {
+      id: '/_station/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof AuthedIndexRouteImport
-      parentRoute: typeof AuthedRoute
+      preLoaderRoute: typeof StationIndexRouteImport
+      parentRoute: typeof StationRoute
     }
-    '/_authed/historia': {
-      id: '/_authed/historia'
+    '/_station/_authed': {
+      id: '/_station/_authed'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof StationAuthedRouteImport
+      parentRoute: typeof StationRoute
+    }
+    '/_station/historia': {
+      id: '/_station/historia'
       path: '/historia'
       fullPath: '/historia'
-      preLoaderRoute: typeof AuthedHistoriaRouteImport
-      parentRoute: typeof AuthedRoute
+      preLoaderRoute: typeof StationHistoriaRouteImport
+      parentRoute: typeof StationRoute
     }
-    '/_authed/raportit': {
-      id: '/_authed/raportit'
+    '/_station/raportit': {
+      id: '/_station/raportit'
       path: '/raportit'
       fullPath: '/raportit'
-      preLoaderRoute: typeof AuthedRaportitRouteImport
-      parentRoute: typeof AuthedRoute
+      preLoaderRoute: typeof StationRaportitRouteImport
+      parentRoute: typeof StationRoute
     }
-    '/_authed/sanomat': {
-      id: '/_authed/sanomat'
-      path: '/sanomat'
-      fullPath: '/sanomat'
-      preLoaderRoute: typeof AuthedSanomatRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/vertailu': {
-      id: '/_authed/vertailu'
+    '/_station/vertailu': {
+      id: '/_station/vertailu'
       path: '/vertailu'
       fullPath: '/vertailu'
-      preLoaderRoute: typeof AuthedVertailuRouteImport
-      parentRoute: typeof AuthedRoute
+      preLoaderRoute: typeof StationVertailuRouteImport
+      parentRoute: typeof StationRoute
+    }
+    '/_station/_authed/sanomat': {
+      id: '/_station/_authed/sanomat'
+      path: '/sanomat'
+      fullPath: '/sanomat'
+      preLoaderRoute: typeof StationAuthedSanomatRouteImport
+      parentRoute: typeof StationAuthedRoute
     }
   }
 }
 
-interface AuthedRouteChildren {
-  AuthedHistoriaRoute: typeof AuthedHistoriaRoute
-  AuthedRaportitRoute: typeof AuthedRaportitRoute
-  AuthedSanomatRoute: typeof AuthedSanomatRoute
-  AuthedVertailuRoute: typeof AuthedVertailuRoute
-  AuthedIndexRoute: typeof AuthedIndexRoute
+interface StationAuthedRouteChildren {
+  StationAuthedSanomatRoute: typeof StationAuthedSanomatRoute
 }
 
-const AuthedRouteChildren: AuthedRouteChildren = {
-  AuthedHistoriaRoute: AuthedHistoriaRoute,
-  AuthedRaportitRoute: AuthedRaportitRoute,
-  AuthedSanomatRoute: AuthedSanomatRoute,
-  AuthedVertailuRoute: AuthedVertailuRoute,
-  AuthedIndexRoute: AuthedIndexRoute,
+const StationAuthedRouteChildren: StationAuthedRouteChildren = {
+  StationAuthedSanomatRoute: StationAuthedSanomatRoute,
 }
 
-const AuthedRouteWithChildren =
-  AuthedRoute._addFileChildren(AuthedRouteChildren)
+const StationAuthedRouteWithChildren = StationAuthedRoute._addFileChildren(
+  StationAuthedRouteChildren,
+)
+
+interface StationRouteChildren {
+  StationAuthedRoute: typeof StationAuthedRouteWithChildren
+  StationHistoriaRoute: typeof StationHistoriaRoute
+  StationRaportitRoute: typeof StationRaportitRoute
+  StationVertailuRoute: typeof StationVertailuRoute
+  StationIndexRoute: typeof StationIndexRoute
+}
+
+const StationRouteChildren: StationRouteChildren = {
+  StationAuthedRoute: StationAuthedRouteWithChildren,
+  StationHistoriaRoute: StationHistoriaRoute,
+  StationRaportitRoute: StationRaportitRoute,
+  StationVertailuRoute: StationVertailuRoute,
+  StationIndexRoute: StationIndexRoute,
+}
+
+const StationRouteWithChildren =
+  StationRoute._addFileChildren(StationRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
-  AuthedRoute: AuthedRouteWithChildren,
+  StationRoute: StationRouteWithChildren,
   LoginRoute: LoginRoute,
   StyleguideRoute: StyleguideRoute,
 }

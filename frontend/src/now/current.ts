@@ -54,15 +54,17 @@ export type NowModel = {
     freshness: { text: string; stale: boolean };
 };
 
-/** The /api/series fields the tiles draw; the view asks for these. */
-export const SPARK_FIELDS = [
-    "temp_in_c",
+const OUTDOOR_SPARK_FIELDS = [
     "humidity",
     "wind_speed",
     "pressure",
     "rain",
     "wind_dir",
 ];
+
+/** The /api/series fields the tiles draw; indoor only when `indoor` says the view shows it. */
+export const sparkFields = (indoor: boolean) =>
+    indoor ? ["temp_in_c", ...OUTDOOR_SPARK_FIELDS] : OUTDOOR_SPARK_FIELDS;
 
 const SECONDS_PER_MINUTE = 60;
 const MINUTES_PER_HOUR = 60;
@@ -228,17 +230,19 @@ function tiles(dto: CurrentDto, series: SeriesDto | null): Tile[] {
 
 /**
  * Everything the view shows; `ageSeconds` is the record's age at this moment and
- * `series` the last 24 hours, null while it is not loaded.
+ * `series` the last 24 hours, null while it is not loaded. The indoor tile shows only when
+ * `indoor` says /api/meta lists the indoor readings (see metaHasIndoor).
  */
 export function buildNow(
     dto: CurrentDto,
     ageSeconds: number,
     series: SeriesDto | null = null,
+    indoor = true,
 ): NowModel {
     return {
         temperature: formatValue(dto.values.temp_c, "°C"),
         feelsLike: `${strings.now.feelsLike} ${formatValue(dto.values.feels_like, "°")}`,
-        tiles: tiles(dto, series),
+        tiles: tiles(dto, series).filter((t) => indoor || t.key !== "indoor"),
         freshness: freshness(ageSeconds),
     };
 }
