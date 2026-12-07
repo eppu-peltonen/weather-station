@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { calendarSpec, type DailyDto } from "../history/patterns";
+import type { DailyDto } from "../daily";
+import { calendarSpec } from "../history/patterns";
 import { fixtures } from "./fixtures";
 import { buildOption } from "./option";
 import { palette } from "./testPalette";
