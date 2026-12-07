@@ -4,7 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"log"
+	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"saa-asema/api/localday"
@@ -22,7 +25,7 @@ func loadDaySamples(ctx context.Context, weather *sql.DB, day localday.Day) ([]w
 	for i, m := range metaMeasures {
 		cols[i] = m.column
 	}
-	query := "SELECT date_utc, " + strings.Join(cols, ", ") + " FROM weather WHERE date >= ? AND date < ? ORDER BY date_utc"
+	query := "SELECT date_utc, " + strings.Join(cols, ", ") + " FROM weather WHERE date >= ? AND date < ? ORDER BY date"
 	rows, err := weather.QueryContext(ctx, query, day.StartText, day.EndText)
 	if err != nil {
 		return nil, err
@@ -30,36 +33,69 @@ func loadDaySamples(ctx context.Context, weather *sql.DB, day localday.Day) ([]w
 	defer rows.Close()
 
 	var samples []weatherSample
+	var atMs int64
+	values := make([]*float64, len(metaMeasures))
+	dest := []any{&atMs}
+	for i := range values {
+		dest = append(dest, &values[i])
+	}
 	for rows.Next() {
-		smp := weatherSample{Values: make([]*float64, len(metaMeasures))}
-		dest := []any{&smp.AtMs}
-		for i := range smp.Values {
-			dest = append(dest, &smp.Values[i])
-		}
 		if err := rows.Scan(dest...); err != nil {
 			return nil, err
 		}
-		samples = append(samples, smp)
+		samples = append(samples, weatherSample{AtMs: atMs, Values: slices.Clone(values)})
 	}
 	return samples, rows.Err()
 }
 
+// summaryReaders is how many days are read and summarised at a time. Days are independent,
+// and reading them one by one makes a rebuild of a year several times slower.
+const summaryReaders = 2
+
+// summarizeDays summarises each day from its rows, in the order given; a day without rows is nil.
+func summarizeDays(ctx context.Context, weather *sql.DB, days []localday.Day) ([]*daySummary, error) {
+	summaries := make([]*daySummary, len(days))
+	failures := make([]error, len(days))
+	var next atomic.Int64
+	var readers sync.WaitGroup
+	for range summaryReaders {
+		readers.Go(func() {
+			for i := int(next.Add(1)) - 1; i < len(days); i = int(next.Add(1)) - 1 {
+				samples, err := loadDaySamples(ctx, weather, days[i])
+				if err != nil {
+					failures[i] = err
+				} else if len(samples) > 0 {
+					summary := summarizeDay(days[i], samples)
+					summaries[i] = &summary
+				}
+			}
+		})
+	}
+	readers.Wait()
+	for _, err := range failures {
+		if err != nil {
+			return nil, err
+		}
+	}
+	return summaries, nil
+}
+
 // refreshDays recomputes the given days and writes them in one transaction. Days without rows are skipped.
 func refreshDays(ctx context.Context, weather, derived *sql.DB, days []localday.Day) error {
+	summaries, err := summarizeDays(ctx, weather, days)
+	if err != nil {
+		return err
+	}
 	tx, err := derived.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	for _, day := range days {
-		samples, err := loadDaySamples(ctx, weather, day)
-		if err != nil {
-			return err
-		}
-		if len(samples) == 0 {
+	for i, day := range days {
+		if summaries[i] == nil {
 			continue
 		}
-		if err := storeDaySummary(ctx, tx, day, summarizeDay(day, samples)); err != nil {
+		if err := storeDaySummary(ctx, tx, day, *summaries[i]); err != nil {
 			return err
 		}
 	}
