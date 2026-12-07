@@ -122,6 +122,33 @@ func TestMonthReportSpells(t *testing.T) {
 	}
 }
 
+func TestMonthReportEarlierYears(t *testing.T) {
+	weather := newTestDB(t)
+	for _, s := range []recordDaySpec{
+		{2024, 11, 1, 288, 2, -2, 1, 1010, 1000, 4},
+		{2025, 11, 1, 288, 8, 2, 1, 1010, 1000, 7},
+		{2025, 12, 1, 288, 8, 2, 1, 1010, 1000, 50},
+		{2026, 11, 1, 288, 8, 2, 1, 1010, 1000, 1},
+		{2027, 11, 1, 288, 8, 2, 1, 1010, 1000, 9},
+	} {
+		insertRecordDay(t, weather, s)
+	}
+	var rep MonthReport
+	if code := getJSON(t, "/api/reports/month/2026-11", nil, weather, &rep); code != http.StatusOK {
+		t.Fatalf("status = %d", code)
+	}
+	if rep.Days != 1 || !closeTo(rep.Summary.RainTotal, 1) {
+		t.Errorf("month days %d rain %v, want 1 and 1", rep.Days, rep.Summary.RainTotal)
+	}
+	if len(rep.EarlierYears) != 2 {
+		t.Fatalf("earlier years = %+v, want 2025 and 2024", rep.EarlierYears)
+	}
+	last, first := rep.EarlierYears[0], rep.EarlierYears[1]
+	if last.Period != "2025-11" || !closeTo(last.Summary.RainTotal, 7) || first.Period != "2024-11" || !first.SnowCaveat {
+		t.Errorf("earlier years = %+v", rep.EarlierYears)
+	}
+}
+
 func TestYearReportMatchesMonths(t *testing.T) {
 	year := getYearReport(t, reportFixture(t))
 	checkIndicators(t, "year", year.Indicators, wantIndicators{

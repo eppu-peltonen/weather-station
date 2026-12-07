@@ -6,11 +6,11 @@ import {
     formatTime,
     formatValue,
     isoDayOf,
-    shiftDay,
     startOfDay,
     type Unit,
 } from "../format";
 import { strings } from "../strings";
+import { monthDays, monthTitle } from "./calendarMonth";
 
 const s = strings.reports.records;
 
@@ -90,7 +90,7 @@ export const recordsPath = (query: RecordsQuery) =>
  * One record of /api/records. `date` is a day, or a month (`2026-11`) for the wettest month;
  * `at` is the instant of a point record in epoch milliseconds, `until` a dry spell's last day.
  */
-type RecordDto = {
+export type RecordDto = {
     value: number;
     date: string;
     at?: number;
@@ -138,13 +138,8 @@ export type RecordRow = {
 const dayText = (day: string) => formatDateWithYear(startOfDay(day));
 
 function monthWhen(month: string): When {
-    const [year, number] = month.split("-").map(Number);
-    const nextMonth = new Date(Date.UTC(year, number, 1)).toISOString();
-    return {
-        text: `${strings.reports.months[number - 1]} ${year}`,
-        from: `${month}-01`,
-        to: shiftDay(nextMonth.slice(0, 10), -1),
-    };
+    const { first, last } = monthDays(month);
+    return { text: monthTitle(month), from: first, to: last };
 }
 
 function whenOf(kind: Kind, record: RecordDto): When {
@@ -152,7 +147,8 @@ function whenOf(kind: Kind, record: RecordDto): When {
     const from = record.date;
     const to = record.until ?? from;
     if (to !== from) {
-        return { text: s.span(dayText(from), dayText(to)), from, to };
+        const text = strings.reports.span(dayText(from), dayText(to));
+        return { text, from, to };
     }
     const time =
         record.at === undefined ? "" : ` ${formatTime(new Date(record.at))}`;
@@ -163,7 +159,7 @@ const valueText = (kind: Kind, value: number | undefined) =>
     kind === "dry_spell"
         ? value === undefined
             ? formatNumber(null)
-            : s.days(value)
+            : strings.reports.days(value)
         : formatValue(value, UNITS[kind]);
 
 /** One row per kind of record, in a fixed order. */
