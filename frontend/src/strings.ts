@@ -127,6 +127,8 @@ export const strings = {
         updated: (span: string) => `päivitetty ${span} sitten`,
         updatedJustNow: "päivitetty juuri nyt",
         stale: "Tiedot ovat vanhoja:",
+        newRecord: (records: string) =>
+            `Uusi aseman ennätys tänään: ${records}`,
         errorHint:
             "Havaintoja ei voitu ladata. Tarkista yhteys ja yritä uudelleen.",
     },
