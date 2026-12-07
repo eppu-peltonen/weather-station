@@ -26,10 +26,10 @@ type weatherSync struct {
 	pause func()
 }
 
-func newWeatherSync(queries *weather.Queries) *weatherSync {
+func newWeatherSync(queries *weather.Queries, fetch historyFetcher) *weatherSync {
 	return &weatherSync{
 		queries: queries,
-		fetch:   fetchWeatherData,
+		fetch:   fetch,
 		pause:   func() { time.Sleep(RATE_LIMIT_DELAY_MS * time.Millisecond) },
 	}
 }
@@ -126,47 +126,46 @@ func nextFetchStart(batch []WeatherData, previousStart time.Time) (time.Time, bo
 	return next, next.Before(previousStart)
 }
 
-func fetchWeatherData(ctx context.Context, startDate time.Time, limit int) ([]WeatherData, error) {
-	cfg, err := LoadConfig()
-	if err != nil {
-		return nil, fmt.Errorf("failed to load config: %w", err)
+// newHistoryFetcher returns a historyFetcher that reads from the Ambient Weather history API
+// with the given settings.
+func newHistoryFetcher(aw AWConfig) historyFetcher {
+	return func(ctx context.Context, startDate time.Time, limit int) ([]WeatherData, error) {
+		url := fmt.Sprintf("%s/%s?apiKey=%s&applicationKey=%s&limit=%d&endDate=%d",
+			aw.BaseUrl,
+			aw.DeviceMacAddress,
+			aw.APIKey,
+			aw.APPKey,
+			limit,
+			startDate.UnixMilli())
+
+		log.Printf("Fetching weather data from URL: %s", maskAPIKeys(url))
+
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+		if err != nil {
+			return nil, fmt.Errorf("failed to create HTTP request: %w", err)
+		}
+
+		client := &http.Client{
+			Timeout: 30 * time.Second,
+		}
+
+		res, err := client.Do(req)
+		if err != nil {
+			return nil, fmt.Errorf("HTTP request failed: %w", err)
+		}
+
+		defer res.Body.Close()
+
+		if res.StatusCode != http.StatusOK {
+			return nil, fmt.Errorf("unexpected status: %s", res.Status)
+		}
+
+		var weatherData []WeatherData
+
+		if err := json.NewDecoder(res.Body).Decode(&weatherData); err != nil {
+			return nil, fmt.Errorf("failed to decode response: %w", err)
+		}
+
+		return weatherData, nil
 	}
-
-	url := fmt.Sprintf("%s/%s?apiKey=%s&applicationKey=%s&limit=%d&endDate=%d",
-		cfg.AWConfig.BaseUrl,
-		cfg.AWConfig.DeviceMacAddress,
-		cfg.AWConfig.APIKey,
-		cfg.AWConfig.APPKey,
-		limit,
-		startDate.UnixMilli())
-
-	log.Printf("Fetching weather data from URL: %s", maskAPIKeys(url))
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create HTTP request: %w", err)
-	}
-
-	client := &http.Client{
-		Timeout: 30 * time.Second,
-	}
-
-	res, err := client.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("HTTP request failed: %w", err)
-	}
-
-	defer res.Body.Close()
-
-	if res.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("unexpected status: %s", res.Status)
-	}
-
-	var weatherData []WeatherData
-
-	if err := json.NewDecoder(res.Body).Decode(&weatherData); err != nil {
-		return nil, fmt.Errorf("failed to decode response: %w", err)
-	}
-
-	return weatherData, nil
 }
