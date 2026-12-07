@@ -45,6 +45,10 @@ export const hasNoDays = (report: PeriodReportDto) =>
 const ofDays = (report: PeriodReportDto, value: number) =>
     report.days === 0 ? null : value;
 
+/** The rain total, missing when the period has no complete days. */
+export const rainTotalOf = (report: PeriodReportDto) =>
+    ofDays(report, report.summary.rain_total);
+
 export const dayText = (day: string) => formatDate(startOfDay(day));
 
 export type Item = { key: string; label: string; value: string };
@@ -73,7 +77,7 @@ export function summaryTiles(report: PeriodReportDto): Item[] {
         {
             key: "rain_total",
             label: t.rainTotal,
-            value: formatValue(ofDays(report, sum.rain_total), "mm"),
+            value: formatValue(rainTotalOf(report), "mm"),
         },
         {
             key: "wettest_day",
@@ -153,7 +157,7 @@ export const periodCells = (report: PeriodReportDto) => ({
     mean: formatValue(report.summary.temp_mean, "°C"),
     min: formatValue(report.summary.temp_min?.value, "°C"),
     max: formatValue(report.summary.temp_max?.value, "°C"),
-    rain: formatValue(ofDays(report, report.summary.rain_total), "mm"),
+    rain: formatValue(rainTotalOf(report), "mm"),
     rainDays: formatNumber(ofDays(report, report.indicators.rain_days), 0),
     frostDays: formatNumber(ofDays(report, report.indicators.frost_days), 0),
 });
