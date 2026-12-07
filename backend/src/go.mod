@@ -1,4 +1,4 @@
-module saa-asema/api
+module weather-station/api
 
 go 1.25.7
 

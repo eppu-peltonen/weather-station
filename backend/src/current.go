@@ -7,7 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"saa-asema/api/localday"
+	"weather-station/api/localday"
 )
 
 // pressureChangeWindow is how far back the pressure change looks.

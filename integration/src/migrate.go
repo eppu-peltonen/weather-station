@@ -3,7 +3,7 @@ package main
 import (
 	"database/sql"
 	"log"
-	"saa-asema/integration/db/migrations"
+	"weather-station/integration/db/migrations"
 
 	"github.com/pressly/goose/v3"
 )

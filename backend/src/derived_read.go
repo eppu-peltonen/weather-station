@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"saa-asema/api/localday"
+	"weather-station/api/localday"
 )
 
 // dayKey is the daily_summary key of a local day, for example 2026-12-05.

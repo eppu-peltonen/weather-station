@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"strings"
 
-	"saa-asema/api/localday"
+	"weather-station/api/localday"
 )
 
 // seriesRange bounds the indexed text date column; the text form sorts like the time does.

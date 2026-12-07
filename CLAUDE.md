@@ -1,4 +1,4 @@
-# sääasema
+# Weather Station Dashboard
 
 ## Working with Paja
 

@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"time"
 
-	"saa-asema/integration/weather"
+	"weather-station/integration/weather"
 )
 
 func convertWeatherDataToDb(data WeatherData) weather.InsertWeatherParams {

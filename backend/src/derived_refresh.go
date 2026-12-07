@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"saa-asema/api/localday"
+	"weather-station/api/localday"
 )
 
 // derivedRefreshEvery is how often the most recent days are recomputed.

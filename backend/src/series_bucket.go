@@ -3,7 +3,7 @@ package main
 import (
 	"time"
 
-	"saa-asema/api/localday"
+	"weather-station/api/localday"
 )
 
 const (

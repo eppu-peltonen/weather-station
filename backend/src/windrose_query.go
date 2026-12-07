@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 
-	"saa-asema/api/localday"
+	"weather-station/api/localday"
 )
 
 // loadWindSamples reads wind speed and direction of the records in [From, To) through the indexed date column.

@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"log"
-	"saa-asema/integration/weather"
+	"weather-station/integration/weather"
 )
 
 // logErrorWithMessage writes msg, with its secrets masked, to stdout and to weather_log.
