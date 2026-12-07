@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/url"
 	"saa-asema/integration/weather"
 	"time"
 )
@@ -138,7 +139,7 @@ func newHistoryFetcher(aw AWConfig) historyFetcher {
 			limit,
 			startDate.UnixMilli())
 
-		log.Printf("Fetching weather data from URL: %s", maskAPIKeys(url))
+		log.Printf("Fetching weather data from URL: %s", maskSecrets(url))
 
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 		if err != nil {
@@ -151,7 +152,7 @@ func newHistoryFetcher(aw AWConfig) historyFetcher {
 
 		res, err := client.Do(req)
 		if err != nil {
-			return nil, fmt.Errorf("HTTP request failed: %w", err)
+			return nil, fmt.Errorf("HTTP request failed: %w", withMaskedURL(err))
 		}
 
 		defer res.Body.Close()
@@ -168,4 +169,14 @@ func newHistoryFetcher(aw AWConfig) historyFetcher {
 
 		return weatherData, nil
 	}
+}
+
+// withMaskedURL replaces the request address a *url.Error carries with its masked form, so
+// the error never holds the API keys or the station's MAC address.
+func withMaskedURL(err error) error {
+	var urlErr *url.Error
+	if !errors.As(err, &urlErr) {
+		return err
+	}
+	return &url.Error{Op: urlErr.Op, URL: maskSecrets(urlErr.URL), Err: urlErr.Err}
 }
