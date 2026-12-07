@@ -1,12 +1,12 @@
 # Runs the whole station: the integration fetches readings into SQLite, the API serves them, and
 # the web app is served as static files with /api proxied to the API, so the browser sees one
 # origin. Copy .env.example to .env, fill it in, then: docker compose up -d --build
-name: weather-station
+name: saa-asema
 services:
     integration:
         build:
             context: ./integration
-        container_name: weather-station-integration
+        container_name: saa-asema-integration
         restart: unless-stopped
         environment:
             - DB_PATH=/data/weather/integration.db
@@ -21,7 +21,7 @@ services:
     api:
         build:
             context: ./backend/src
-        container_name: weather-station-api
+        container_name: saa-asema-api
         restart: unless-stopped
         environment:
             - API_PORT=${API_PORT:?set API_PORT in .env}
@@ -41,7 +41,7 @@ services:
             context: ./frontend
             args:
                 VITE_API_URL: ${VITE_API_URL}
-        container_name: weather-station-web
+        container_name: saa-asema-web
         restart: unless-stopped
         environment:
             - API_PORT=${API_PORT:?set API_PORT in .env}
